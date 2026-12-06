@@ -1,0 +1,10 @@
+import { getCommentary, getCrossrefs, getLanguage } from "@/lib/data.server";
+import { books, chapterHref, type Translation } from "@/lib/model";
+import { commentaryExcerpt } from "@/lib/commentary";
+
+export async function ChapterContext({ book, chapter, translation }: { book: string; chapter: number; translation: Translation }) {
+  const [commentary, crossrefs, language] = await Promise.all([getCommentary(book, chapter), getCrossrefs(book, chapter), getLanguage(book, chapter)]);
+  const excerpt = commentaryExcerpt(commentary), refs = Object.entries(crossrefs.verses).flatMap(([verse, rows]) => rows.slice(0, 2).map(row => ({ verse, row }))).slice(0, 8);
+  const strongs = [...new Set(language.verses.flatMap(verse => verse.tokens.flatMap(token => token[5])))].slice(0, 12);
+  return <section id="chapter-study" className="chapter-context"><p className="eyebrow">Stay with the passage</p><h2>Read a little closer.</h2><div className="context-grid"><section><h3>Matthew Henry</h3>{excerpt && <><p className="source-credit">{excerpt.title} · verses {excerpt.startVerse}–{excerpt.endVerse}</p><div className="context-prose"><p>{excerpt.text}</p></div></>}<p className="source-credit">Complete Commentary · Public domain. Open Study, then Commentary, for the full source section.</p></section><section><h3>Connected passages</h3><ul className="context-links">{refs.map(({ verse, row }, index) => <li key={index}><a href={chapterHref(books[row[0] - 1].slug, row[1], translation, row[2])}>{books[row[0] - 1].name} {row[1]}:{row[2]}</a> <small className="muted">from verse {verse}</small></li>)}</ul><p className="source-credit">OpenBible.info cross-references · CC BY.</p></section></div><h3>Words in this chapter</h3><div className="lexical-links">{strongs.map(id => <a className="pill" key={id} href={`/strongs/${id.toLowerCase()}`}>{id}</a>)}</div><p className="source-credit">Berean alignments; <a href="https://www.stepbible.org/">STEP Bible</a> lexicons (CC BY 4.0). <a href="/credits">All sources</a>.</p></section>;
+}
