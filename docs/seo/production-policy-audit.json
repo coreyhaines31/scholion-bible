@@ -1,0 +1,13 @@
+{
+  "origin": "https://scholion-review.localhost:1355",
+  "indexingEnabled": true,
+  "sourceRevision": "8bfcb387150aef6c",
+  "eligibleHash": "e4e684464eba2a764f13eb29f0d964a0ab93d89720330c34f112458e217de5ff",
+  "eligibleCandidates": 16643,
+  "renderedHubsAudited": 403,
+  "responseSamples": 16,
+  "reachableCandidates": 16643,
+  "sitemapUrls": 16643,
+  "orphanRoutes": [],
+  "errors": []
+}
