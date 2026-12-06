@@ -43,4 +43,34 @@ describe('the shipped source collection', () => {
     expect(greek.G3056.occurrences).toBe(331);
     expect(greek.G3056.verseCount).toBe(318);
   });
+
+  it('anchors every cross-reference range to real canonical verses', () => {
+    const books = read('books.json') as { slug: string; chapters: number }[];
+    const canonical = new Map<string, number>();
+    for (const [index, book] of books.entries()) {
+      for (let chapter = 1; chapter <= book.chapters; chapter++) {
+        for (const verse of (read(`translations/kjv/${book.slug}/${chapter}.json`) as Chapter).verses) {
+          canonical.set(`${index + 1}.${chapter}.${verse.verse}`, canonical.size);
+        }
+      }
+    }
+    let count = 0;
+    const invalid: string[] = [];
+    for (const [index, book] of books.entries()) {
+      for (let chapter = 1; chapter <= book.chapters; chapter++) {
+        const data = read(`crossrefs/${book.slug}/${chapter}.json`) as { verses: Record<string, number[][]> };
+        for (const [verse, references] of Object.entries(data.verses)) {
+          if (!canonical.has(`${index + 1}.${chapter}.${verse}`)) invalid.push('source');
+          for (const ref of references) {
+            const start = canonical.get(ref.slice(0, 3).join('.'));
+            const end = canonical.get(ref.slice(3, 6).join('.'));
+            if (start === undefined || end === undefined || end < start || !Number.isInteger(ref[6])) invalid.push(ref.join('.'));
+            count++;
+          }
+        }
+      }
+    }
+    expect(invalid).toEqual([]);
+    expect(count).toBe(344799);
+  });
 });

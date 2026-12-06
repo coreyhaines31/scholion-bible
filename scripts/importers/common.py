@@ -24,7 +24,8 @@ def register_source(source, paths):
         'files': [{'path': str(Path(path).relative_to(ROOT)), 'sha256': hashlib.sha256(Path(path).read_bytes()).hexdigest()} for path in sorted(set(map(Path, paths)))],
     }
     if source.get('sha256'):
-        entry['upstream'] = {'url': source.get('sourceUrl', source.get('url')), 'sha256': source['sha256']}
+        download_url = source.get('url') if source.get('rawFile') else source.get('sourceUrl', source.get('url'))
+        entry['upstream'] = {'url': download_url, 'sha256': source['sha256']}
     assert entry['files'], entry['id']
     manifest['sources'] = [s for s in manifest['sources'] if s['id'] != entry['id']] + [entry]
     manifest['sources'].sort(key=lambda s: s['id'])
