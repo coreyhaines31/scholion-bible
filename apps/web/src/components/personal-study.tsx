@@ -5,10 +5,10 @@ import { findBook, type Translation } from "@/lib/model";
 import { useRecords } from "@/lib/use-records";
 import { archiveRecord, deleteRecord, putRecord, saveNote, type NoteRecord, type BookmarkRecord, type HighlightRecord } from "@/lib/storage";
 
-export function BookmarkButton({ book, chapter, translation, verse }: { book: string; chapter: number; translation: Translation; verse?: number }) {
+export function BookmarkButton({ book, chapter, translation, verse, label }: { book: string; chapter: number; translation: Translation; verse?: number; label?: string }) {
   const { records, error } = useRecords<BookmarkRecord>("bookmark"), [message, setMessage] = useState("");
   const id = `bookmark:${translation}:${book}.${chapter}${verse ? `.${verse}` : ""}`, active = records.some(record => record.id === id);
-  return <><button className={`icon-button ${active ? "is-active" : ""}`} aria-label={`${active ? "Remove" : "Add"} ${verse ? "verse" : "chapter"} bookmark`} title={active ? "Bookmarked" : "Bookmark"} aria-pressed={active} disabled={!!error} onClick={async () => { try { if (active) await deleteRecord(id); else await putRecord({ id, type: "bookmark", book, chapter, ...(verse ? { verse } : {}), translation, modifiedAt: new Date().toISOString() }); setMessage(""); } catch { setMessage("The bookmark couldn’t be saved."); } }}><Bookmark size={19} fill={active ? "currentColor" : "none"}/></button>{message && <span className="sr-only" role="status">{message}</span>}</>;
+  return <><button className={`${label ? "reader-menu-action" : "icon-button"} ${active ? "is-active" : ""}`} aria-label={`${active ? "Remove" : "Add"} ${verse ? "verse" : "chapter"} bookmark`} title={active ? "Bookmarked" : "Bookmark"} aria-pressed={active} disabled={!!error} onClick={async () => { try { if (active) await deleteRecord(id); else await putRecord({ id, type: "bookmark", book, chapter, ...(verse ? { verse } : {}), translation, modifiedAt: new Date().toISOString() }); setMessage(""); } catch { setMessage("The bookmark couldn’t be saved."); } }}><Bookmark size={19} fill={active ? "currentColor" : "none"}/>{label && (active ? "Remove chapter bookmark" : label)}</button>{message && <span className="sr-only" role="status">{message}</span>}</>;
 }
 function NoteForm({ initial, book, chapter, verse, onSaved }: { initial?: NoteRecord; book: string; chapter: number; verse: number; onSaved: (id: string, message: string) => void }) {
   const draftKey = `scholion.draft.${book}.${chapter}.${verse}.${initial?.id ?? "new"}`;
