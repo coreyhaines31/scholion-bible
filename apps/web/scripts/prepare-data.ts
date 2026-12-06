@@ -38,7 +38,7 @@ for (const asset of [...unique.values()].sort((a, b) => a.path.localeCompare(b.p
     if (relative === 'books.json') { stats.books = data.length; stats.chapters = data.reduce((sum: number, book: { chapters: number }) => sum + book.chapters, 0); }
     if (category === 'translations') { translations.add(relative.split('/')[1]); if (relative.startsWith('translations/kjv/')) stats.versesPerTranslation += data.verses.length; }
     if (category === 'language' && relative !== 'language/morphology.json') stats.alignedTokens += data.verses.reduce((sum: number, verse: { tokens: unknown[] }) => sum + verse.tokens.length, 0);
-    if (category === 'lexicon' && relative !== 'lexicon/index.json') stats.lexicalEntries += Object.values(data as Record<string, { entries: unknown[] }>).reduce((sum, group) => sum + group.entries.length, 0);
+    if (category === 'lexicon' && relative !== 'lexicon/index.json' && !relative.startsWith('lexicon/chunks/')) stats.lexicalEntries += Object.values(data as Record<string, { entries: unknown[] }>).reduce((sum, group) => sum + group.entries.length, 0);
     if (category === 'crossrefs') stats.crossReferences += Object.values(data.verses as Record<string, unknown[]>).reduce((sum, refs) => sum + refs.length, 0);
     if (category === 'commentary') stats.commentarySections += data.sections.length;
     if (relative === 'places/places.json' || relative === 'places/places-osm.json') stats.places += data.length;

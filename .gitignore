@@ -11,3 +11,4 @@ data/raw/
 __pycache__/
 apps/web/public/data/
 apps/web/public/wasm/
+apps/web/public/sw.js
