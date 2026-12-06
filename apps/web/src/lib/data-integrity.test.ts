@@ -84,4 +84,21 @@ describe('the shipped source collection', () => {
       expect(section!.paragraphs.join('\n')).not.toContain('<p>');
     }
   });
+
+  it('keeps OSM-derived coordinates separate and preserves unknown locations', () => {
+    type Place = { latitude: number | null; longitude: number | null; osmDerivedFields: string[] };
+    const main = read('places/places.json') as Place[];
+    const osm = read('places/places-osm.json') as Place[];
+    expect(main).toHaveLength(1322);
+    expect(osm).toHaveLength(20);
+    expect(main.every(place => place.osmDerivedFields.length === 0)).toBe(true);
+    expect(osm.every(place => place.osmDerivedFields.length > 0)).toBe(true);
+    expect([...main, ...osm].filter(place => place.latitude === null)).toHaveLength(7);
+    for (const place of [...main, ...osm]) {
+      if (place.latitude !== null) {
+        expect(Math.abs(place.latitude)).toBeLessThanOrEqual(90);
+        expect(Math.abs(place.longitude!)).toBeLessThanOrEqual(180);
+      }
+    }
+  });
 });
