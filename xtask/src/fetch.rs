@@ -41,11 +41,11 @@ pub fn run(root: &Path, selected: Option<&str>) -> Result<(), String> {
             ));
         }
         let path = root.join(&source.path);
-        if let Ok(bytes) = fs::read(&path) {
-            if check_hash(&source.id, &bytes, &source.sha256).is_ok() {
-                println!("Verified cached {}", source.id);
-                continue;
-            }
+        if let Ok(bytes) = fs::read(&path)
+            && check_hash(&source.id, &bytes, &source.sha256).is_ok()
+        {
+            println!("Verified cached {}", source.id);
+            continue;
         }
         let result = Command::new("curl")
             .args([
