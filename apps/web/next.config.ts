@@ -62,7 +62,8 @@ const config: NextConfig = {
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
       {
-        source: "/:path(library|settings|search|offline|today|brand-review)",
+        source:
+          "/:path(library|settings|search|offline|today|brand-review|review)",
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
       {
