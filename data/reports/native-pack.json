@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "packVersion": "1.0.0",
+  "sqliteVersion": "3.54.1",
+  "inputMode": "committed-web-pack-v1",
+  "main": {
+    "file": "scholion-v1.sqlite",
+    "sha256": "c262d1f1628d85baac7eeae2793bdb672479c2aeb54eb92942e9ff7e867059e9",
+    "bytes": 530112512,
+    "counts": {
+      "books": 66,
+      "chapters": 1189,
+      "verse_keys": 31102,
+      "translations": 3,
+      "verse_text": 93306,
+      "lexical_groups": 19570,
+      "lexical_entries": 22717,
+      "tokens": 443626,
+      "token_lexical_ids": 867243,
+      "lemma_postings": 429656,
+      "cross_references": 344799,
+      "commentary_chapters": 1189,
+      "commentary_sections": 4249,
+      "places": 1322,
+      "place_references": 8700,
+      "artwork": 13,
+      "artwork_passages": 19,
+      "maps": 3
+    }
+  },
+  "odblCompanion": {
+    "file": "places-odbl.sqlite",
+    "sha256": "4194c6ca69d722b362ec32cb5f1cd1475a49f1d3bc3c99ac0f870626cfefdb50",
+    "bytes": 4882432,
+    "counts": {
+      "books": 66,
+      "chapters": 1189,
+      "verse_keys": 31102,
+      "translations": 0,
+      "verse_text": 0,
+      "lexical_groups": 0,
+      "lexical_entries": 0,
+      "tokens": 0,
+      "token_lexical_ids": 0,
+      "lemma_postings": 0,
+      "cross_references": 0,
+      "commentary_chapters": 0,
+      "commentary_sections": 0,
+      "places": 20,
+      "place_references": 42,
+      "artwork": 0,
+      "artwork_passages": 0,
+      "maps": 0
+    }
+  },
+  "sourceManifestCount": 5,
+  "sourceRecordCount": 68,
+  "hashedInputFiles": 7156,
+  "checks": {
+    "integrity": "ok",
+    "foreignKeys": "ok",
+    "canonicalFixtures": "ok",
+    "allEnglishRanges": "ok",
+    "fractionalSourceOrder": "ok",
+    "strongAndLemmaLookups": "ok",
+    "sourceVotePreservation": "ok"
+  }
+}
