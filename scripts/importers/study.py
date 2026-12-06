@@ -34,7 +34,11 @@ def run(source_root, kind):
     register_source(source, paths)
     copy_file(source_root / 'report.json', ROOT / 'data/reports/study-sources.json')
     write_json(ROOT / 'data/provenance/study.json', sources)
-    copy_file(source_root / 'import_study.py', ROOT / 'scripts/importers/import-study-source.py')
+    importer = (source_root / 'import_study.py').read_text()
+    importer = importer.replace('def main():\n    parser', 'def main():\n    global ROOT\n    parser')
+    importer = importer.replace("parser.add_argument('--fetch'", "parser.add_argument('--root', type=Path, default=ROOT)\n    parser.add_argument('--fetch'")
+    importer = importer.replace('options = parser.parse_args()', 'options = parser.parse_args()\n    ROOT = options.root.resolve()')
+    (ROOT / 'scripts/importers/import-study-source.py').write_text(importer)
     print(f'Imported {count:,} {kind} records in {len(paths):,} chapters')
 
 
