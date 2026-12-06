@@ -1,0 +1,14 @@
+[
+  {
+    "id": "openbible-crossrefs",
+    "url": "https://a.openbible.info/data/cross-references.zip",
+    "path": "data/raw/cross-references.zip",
+    "sha256": "bae14b4b409c00551173115e44c0376611739849a74f3837517a7792ec7141d9"
+  },
+  {
+    "id": "mhc",
+    "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/MHC.zip",
+    "path": "data/raw/MHC.zip",
+    "sha256": "6bcb936873ca144e317805e5c1677940fd86e2403f7c14517752e44f25c8882b"
+  }
+]
