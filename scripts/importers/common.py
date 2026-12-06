@@ -57,3 +57,16 @@ def copy_file(source, target):
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, target)
     return target
+
+
+def append_source_files(source_id, paths):
+    path = ROOT / 'data/sources.json'
+    manifest = json.loads(path.read_text())
+    source = next(source for source in manifest['sources'] if source['id'] == source_id)
+    current = {file['path']: file for file in source['files']}
+    for file in paths:
+        file = Path(file)
+        relative = str(file.relative_to(ROOT))
+        current[relative] = {'path': relative, 'sha256': hashlib.sha256(file.read_bytes()).hexdigest()}
+    source['files'] = sorted(current.values(), key=lambda file: file['path'])
+    write_json(path, manifest)

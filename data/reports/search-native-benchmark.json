@@ -1,0 +1,44 @@
+{
+  "corpus": "BSB · 31,102 canonical positions",
+  "environment": "native release binary on Corey's Mac; not a browser/WASM measurement",
+  "iterationsPerQuery": 100,
+  "loadMs": 239.06975,
+  "results": [
+    {
+      "p50Ms": 1.0040419999999999,
+      "p95Ms": 1.186,
+      "query": "light",
+      "total": 199
+    },
+    {
+      "p50Ms": 0.553792,
+      "p95Ms": 0.6835,
+      "query": "\"in the beginning\"",
+      "total": 5
+    },
+    {
+      "p50Ms": 0.078584,
+      "p95Ms": 0.09545899999999999,
+      "query": "love -world book:john",
+      "total": 18
+    },
+    {
+      "p50Ms": 0.008167,
+      "p95Ms": 0.011583000000000001,
+      "query": "G3056",
+      "total": 318
+    },
+    {
+      "p50Ms": 0.002125,
+      "p95Ms": 0.0024590000000000002,
+      "query": "H7225",
+      "total": 49
+    },
+    {
+      "p50Ms": 0.0047079999999999995,
+      "p95Ms": 0.006167000000000001,
+      "query": "lemma:λόγος",
+      "total": 317
+    }
+  ]
+}
