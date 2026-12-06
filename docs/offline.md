@@ -8,4 +8,4 @@ Browser storage can be evicted or cleared. Export personal study from the librar
 
 An updated worker waits until the reader chooses **Update the offline reader** in Settings. Versioned caches preserve older open pages. No offline source or personal annotation is uploaded to a server.
 
-If browser cache writes fail, the download stops without recording completion. Previously verified files remain resumable. Settings explains how to retry; the developer console names the source file for diagnosis. A storage-related failure on the launch-review Mac is tracked in #72 and is not treated as a passed download check.
+If browser cache writes fail, the download stops without recording completion. Previously verified files remain resumable. Settings explains how to retry; the developer console names the source file for diagnosis. The complete package passed in a fresh Safari installation after disk cleanup. The earlier Chrome cache-write failure and its browser-specific follow-up are documented in #72; a Chrome repeat is not claimed.
