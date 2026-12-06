@@ -5,13 +5,15 @@
     "apps/web"
   ],
   "scripts": {
-    "dev": "npm run data:prepare && npm run dev --workspace @scholion/web",
+    "dev": "npm run data:prepare && npm run wasm:build && npm run dev --workspace @scholion/web",
     "lint": "npm run lint --workspace @scholion/web",
     "typecheck": "npm run typecheck --workspace @scholion/web",
     "test": "npm run test --workspace @scholion/web",
-    "build": "npm run data:prepare && npm run build --workspace @scholion/web",
+    "build": "npm run data:prepare && npm run wasm:build && npm run build --workspace @scholion/web",
     "data:validate": "node --experimental-strip-types apps/web/scripts/xtask.ts validate",
-    "data:prepare": "npm run data:validate && node --experimental-strip-types apps/web/scripts/prepare-data.ts && npm run data:validate"
+    "data:prepare": "npm run data:validate && node --experimental-strip-types apps/web/scripts/prepare-data.ts && npm run data:validate",
+    "wasm:build": "node --experimental-strip-types apps/web/scripts/build-wasm.ts",
+    "test:wasm": "node --experimental-strip-types apps/web/scripts/verify-wasm.ts"
   },
   "engines": {
     "node": ">=22.13"
