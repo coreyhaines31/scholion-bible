@@ -10,3 +10,4 @@ data/raw/
 .DS_Store
 __pycache__/
 apps/web/public/data/
+apps/web/public/wasm/
