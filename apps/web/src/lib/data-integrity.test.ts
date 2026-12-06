@@ -73,4 +73,15 @@ describe('the shipped source collection', () => {
     expect(invalid).toEqual([]);
     expect(count).toBe(344799);
   });
+
+  it('retains Matthew Henry text anchored to the requested passage', () => {
+    for (const [book, chapter, verse] of [['genesis', 1, 1], ['psalms', 23, 1], ['john', 3, 16]] as const) {
+      const data = read(`commentary/${book}/${chapter}.json`) as { sourceId: string; sections: { startVerse: number; endVerse: number; paragraphs: string[] }[] };
+      expect(data.sourceId).toBe('mhc');
+      const section = data.sections.find(section => section.startVerse <= verse && section.endVerse >= verse);
+      expect(section).toBeDefined();
+      expect(section!.paragraphs.join('\n').length).toBeGreaterThan(500);
+      expect(section!.paragraphs.join('\n')).not.toContain('<p>');
+    }
+  });
 });
