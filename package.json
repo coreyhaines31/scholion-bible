@@ -1,0 +1,17 @@
+{
+  "name": "scholion-bible",
+  "private": true,
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @scholion/web",
+    "lint": "npm run lint --workspace @scholion/web",
+    "typecheck": "npm run typecheck --workspace @scholion/web",
+    "test": "npm run test --workspace @scholion/web",
+    "build": "npm run build --workspace @scholion/web"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
