@@ -1,7 +1,16 @@
-import { BookOpen, Map, CalendarDays } from "lucide-react";
-import { getArt, getChapter } from "@/lib/data.server";
-export default async function Home() {
-  const [art, john] = await Promise.all([getArt(), getChapter("bsb", "john", 1)]);
-  const hero = art.find(work => work.id === "walking-on-sea")!;
-  return <main id="main-content" className="page-shell"><section className="home-hero"><div><p className="eyebrow">A free, open study Bible</p><h1>A closer<br/><em>reading.</em></h1><p className="hero-copy">Read the text. Follow its connections. Original words, commentary, maps, and art, with room to stay in the passage.</p><div className="hero-actions"><a className="button primary" href="/bible/bsb/john/1">Open the Bible</a><a className="button quiet" href="/strongs/g3056">Explore a word</a></div><p className="small-note">No account. No subscription. Just begin.</p></div><figure className="hero-art"><div className="art-mat"><img src={`/${hero.image}`} alt={hero.title} width={hero.width} height={hero.height} fetchPriority="high"/></div><div className="hero-reference"><p className="eyebrow">John 6:20</p><p>“It is I; do not be afraid.”</p></div><figcaption>{hero.artist} · {hero.title}<br/>{hero.date} · <a className="text-link" href="/bible/bsb/john/6#v16">Read the passage</a></figcaption></figure></section><section className="home-study-row"><div className="continue-card"><p className="eyebrow">An open place to begin</p><h2>The Gospel of John</h2><p className="muted">The Word. The light. The life.</p><blockquote>“{john.verses[0].text}”</blockquote><div className="card-bottom"><span className="pill">John 1 · BSB</span><a className="button primary" href="/bible/bsb/john/1">Begin reading</a></div></div><div className="word-intro"><p className="eyebrow">Behind the English</p><div className="greek" lang="grc">λόγος</div><p><span className="serif word-name">logos</span> &nbsp;·&nbsp; word, speech, account</p><p>Follow a word into its language, its use, and the passages around it.</p><a className="text-link" href="/strongs/g3056">Open the word study</a></div></section><section className="home-tools"><div className="section-head"><h2>Follow the passage.</h2></div><div className="tool-links"><a className="tool-link" href="/bible"><BookOpen className="icon" size={24}/><div><h3>Read in context</h3><p>Keep the original words and connected passages beside the text.</p></div></a><a className="tool-link" href="/explore"><Map className="icon" size={24}/><div><h3>Find your bearings</h3><p>Explore the places and historical art connected to Scripture.</p></div></a><a className="tool-link" href="/plans"><CalendarDays className="icon" size={24}/><div><h3>Make a little room</h3><p>A simple reading plan, at a pace you can return to.</p></div></a></div></section></main>;
+import { connection } from "next/server";
+import { getChapter, getLanguage } from "@/lib/data.server";
+import { findBook, chapterHref } from "@/lib/model";
+import { chooseOpening, dailySelection } from "@/lib/daily";
+import { Reader } from "@/components/reader";
+import { ChapterContext } from "@/components/chapter-context";
+import { DailyDiscovery } from "@/components/daily-discovery";
+import { Onboarding } from "@/components/onboarding";
+
+export const metadata = { alternates: { canonical: "/" } };
+export default async function Home({ searchParams }: { searchParams: Promise<{ after?: string }> }) {
+  await connection();
+  const { after } = await searchParams, opening = chooseOpening(typeof after === "string" ? after : undefined), book = findBook(opening.book)!, chapter = opening.chapter;
+  const [bsb, kjv, web, language] = await Promise.all([getChapter("bsb", book.slug, chapter), getChapter("kjv", book.slug, chapter), getChapter("web", book.slug, chapter), getLanguage(book.slug, chapter)]);
+  return <Reader key={`${book.slug}.${chapter}`} homeMode book={book} chapter={chapter} translation="bsb" language={language} chapters={{ bsb, kjv, web }} intro={<div className="home-reader-intro"><div><span className="eyebrow">A place to begin</span><a href={chapterHref(book.slug, chapter)}>{book.name} {chapter}</a></div><nav aria-label="Today in Scholion"><a className="text-link" href={`/?after=${book.slug}.${chapter}`}>Another chapter</a><a className="text-link" href="#daily">Today’s verse & fact</a><Onboarding/></nav></div>} context={<><DailyDiscovery selection={dailySelection()}/><ChapterContext book={book.slug} chapter={chapter} translation="bsb"/></>}/>;
 }
