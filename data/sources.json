@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "shippedRoots": [
+    "data/packs",
+    "apps/web/public/data",
+    "apps/web/public/art",
+    "apps/web/public/maps",
+    "apps/web/public/fonts"
+  ],
+  "sources": []
+}
