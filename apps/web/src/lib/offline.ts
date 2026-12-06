@@ -65,6 +65,7 @@ export async function downloadPack(
     try {
       await cache.put(url, response);
     } catch (cause) {
+      console.warn("An offline source could not be cached:", url, cause);
       throw new Error(
         "The browser couldn’t save a downloaded file. Check available storage, then save again to resume.",
         { cause },

@@ -22,7 +22,10 @@ const catalog = (assets: PackAsset[]): Catalog => ({
   revision: "1234567890abcdef",
   assets,
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 it("selects chosen translations and study chunks without duplicate aggregate lexicons", () => {
   const source = catalog([
     asset("/data/translations/bsb/john/1.json", "translations", "bsb"),
@@ -86,6 +89,7 @@ it("checks source bytes before caching and resumes a verified file without downl
 });
 
 it("keeps verified files resumable after a browser cache write fails", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
   const files = new Map<string, Response>();
   const fetcher = vi.fn(async () => new Response("text"));
   const saved = vi.fn();
