@@ -2094,7 +2094,7 @@ dialog::backdrop {
   margin-top: 1.4rem;
   gap: 1.1rem;
 }
-.appearance-dialog .settings-fields label[for="text-size"] {
+.appearance-dialog .settings-fields .text-size-control {
   grid-template-columns: 1fr auto;
   gap: 0.5rem;
 }
@@ -5111,4 +5111,234 @@ body:has(.reader-bar) .compact-brand {
   .identity-refinements .concept-lockup > span {
     font-size: 2rem;
   }
+}
+.toolbar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  border-radius: 4px;
+}
+.toolbar-brand-art,
+.sidebar-brand-art {
+  display: block;
+  width: 164px;
+  height: 28px;
+  background: currentColor;
+  mask: url("/brand/wordmark.svg") center/contain no-repeat;
+}
+.sidebar-brand-art {
+  width: 182px;
+  height: 36px;
+}
+.sidebar-heading > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.toolbar-section-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.875rem;
+  color: var(--muted);
+  white-space: nowrap;
+  max-width: calc(100vw - 440px);
+}
+body:has(.reader-bar) .toolbar-section-title {
+  display: none;
+}
+.reader-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 56px;
+  z-index: 21;
+  padding: 0;
+  pointer-events: none;
+  background: transparent;
+  border: 0;
+}
+.reader-bar .passage-controls {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  height: 56px;
+  gap: 4px;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.reader-bar .passage-control {
+  flex: none;
+  gap: 8px;
+  padding: 0 8px;
+  min-height: 44px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.passage-label {
+  display: inline;
+  white-space: nowrap;
+}
+.passage-book-compact {
+  display: none;
+}
+.reader-bar .passage-control > svg {
+  flex: none;
+  color: var(--muted);
+}
+.reader-bar .select-wrap {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 44px;
+}
+.reader-bar .select-wrap:after {
+  display: none;
+}
+.reader-bar .select-wrap > svg {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+  color: var(--muted);
+}
+.reader-bar .select-wrap select {
+  height: 44px;
+  min-height: 44px;
+  width: 64px;
+  max-width: none;
+  padding: 0 24px 0 6px;
+  font-size: 0.875rem;
+  line-height: 1;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+  border: 0;
+}
+.reader-bar .reader-actions {
+  position: absolute;
+  right: 108px;
+  top: 0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  pointer-events: auto;
+}
+.reader-menu-action .appearance-symbol {
+  width: 18px;
+  flex-shrink: 0;
+  font-size: 1rem;
+  letter-spacing: -0.06em;
+}
+.reader-menu-action.is-active {
+  color: var(--accent);
+}
+@media (max-width: 1000px) {
+  .toolbar-brand-art {
+    width: 32px;
+    height: 32px;
+    mask-image: url("/brand/mark.svg");
+  }
+  .toolbar-section-title {
+    max-width: calc(100vw - 240px);
+  }
+}
+@media (max-width: 760px) {
+  .toolbar-brand-art {
+    width: 28px;
+    height: 28px;
+  }
+  body:has(.reader-bar) .app-header .header-actions {
+    display: none;
+  }
+  .reader-bar {
+    height: 52px;
+    inset: 0 0 auto;
+  }
+  .reader-bar .passage-controls {
+    height: 52px;
+    gap: 0;
+  }
+  .reader-bar .desktop-only,
+  .reader-bar .study-tools-trigger {
+    display: none;
+  }
+  .reader-bar .passage-control {
+    font-size: 0.8125rem;
+    padding-inline: 6px;
+    gap: 6px;
+  }
+  .reader-bar .select-wrap select {
+    width: 60px;
+    font-size: 0.8125rem;
+  }
+  .reader-bar .reader-actions {
+    right: 8px;
+    height: 52px;
+    gap: 0;
+  }
+  .reader-bar .reader-actions .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+  .toolbar-section-title {
+    font-size: 0.8125rem;
+    max-width: calc(100vw - 200px);
+  }
+  .sidebar-heading {
+    padding-left: 8px;
+  }
+  .reader-menu {
+    right: 12px;
+    max-height: calc(100dvh - 72px);
+  }
+}
+@media (max-width: 380px) {
+  .passage-book-name {
+    display: none;
+  }
+  .passage-book-compact {
+    display: inline;
+  }
+}
+
+.passage-dialog {
+  width: min(480px, calc(100vw - 32px));
+  padding: 24px;
+}
+.passage-dialog .dialog-top {
+  margin-bottom: 20px;
+}
+.passage-dialog .dialog-top h2 {
+  font: 400 1.125rem var(--sans);
+  letter-spacing: 0;
+}
+.passage-dialog .field-label {
+  font-size: 0.8125rem;
+}
+.passage-book-select {
+  position: relative;
+}
+.passage-book-select > svg {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--muted);
+}
+.passage-book-select select {
+  padding-right: 40px;
+  min-height: 44px;
+}
+.passage-dialog .chapter-grid {
+  margin: 20px 0;
+}
+.passage-dialog > .text-link {
+  font-size: 0.8125rem;
 }

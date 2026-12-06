@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Columns2,
@@ -31,9 +32,26 @@ import {
 import { alignedSegments, lexicalId } from "@/lib/study";
 import { StudyPanel, type Selection, type StudyTab } from "./study-panel";
 
+import { Appearance } from "./appearance";
 import { BookmarkButton } from "./personal-study";
 import { useRecords } from "@/lib/use-records";
 import type { HighlightRecord } from "@/lib/storage";
+
+const compactBookNames: Record<string, string> = {
+  deuteronomy: "Deut",
+  "1-chronicles": "1 Chron",
+  "2-chronicles": "2 Chron",
+  ecclesiastes: "Eccl",
+  "song-of-songs": "Song",
+  lamentations: "Lam",
+  "1-corinthians": "1 Cor",
+  "2-corinthians": "2 Cor",
+  philippians: "Phil",
+  colossians: "Col",
+  "1-thessalonians": "1 Thess",
+  "2-thessalonians": "2 Thess",
+  revelation: "Rev",
+};
 
 export type ReaderProps = {
   book: Book;
@@ -96,7 +114,19 @@ export function Reader({
     };
   }, [openTool]);
   const picker = useRef<HTMLDialogElement>(null),
-    options = useRef<HTMLDialogElement>(null);
+    options = useRef<HTMLDialogElement>(null),
+    menuTrigger = useRef<HTMLButtonElement>(null);
+  function showStudy(trigger: HTMLElement | null) {
+    const verse = language.verses.find((row) =>
+      row.tokens.some((token) => lexicalId(token)),
+    );
+    const token = verse?.tokens.find((token) => lexicalId(token));
+    if (!verse || !token) return false;
+    wordTrigger.current = trigger;
+    setTab("word");
+    setSelected({ verse: verse.verse, token });
+    return true;
+  }
   const [selectedBook, setSelectedBook] = useState(book.slug);
   const targetBook = books.find((item) => item.slug === selectedBook)!;
   const previous = neighborChapter(book, chapter, -1),
@@ -179,10 +209,17 @@ export function Reader({
           ) : null}
           <button
             className="passage-control"
+            aria-label={`Choose passage: ${book.name} ${chapter}`}
             onClick={() => picker.current?.showModal()}
           >
-            {book.name} {chapter}
-            <span aria-hidden>⌄</span>
+            <span className="passage-label">
+              <span className="passage-book-name">{`${book.name} ${chapter}`}</span>
+              <span
+                className="passage-book-compact"
+                aria-hidden="true"
+              >{`${compactBookNames[book.slug] ?? book.name} ${chapter}`}</span>
+            </span>
+            <ChevronDown size={14} aria-hidden="true" />
           </button>
           <label className="select-wrap">
             <span className="sr-only">Bible translation</span>
@@ -204,6 +241,7 @@ export function Reader({
                 ),
               )}
             </select>
+            <ChevronDown size={14} aria-hidden="true" />
           </label>
           {next && (
             <a
@@ -217,26 +255,18 @@ export function Reader({
         </div>
         <div className="reader-actions">
           <a
-            className="icon-button"
+            className="icon-button study-tools-trigger"
             aria-label="Open study tools"
             title="Study tools"
             href="#chapter-study"
             onClick={(event) => {
-              const verse = language.verses.find((row) =>
-                row.tokens.some((token) => lexicalId(token)),
-              );
-              const token = verse?.tokens.find((token) => lexicalId(token));
-              if (verse && token) {
-                event.preventDefault();
-                wordTrigger.current = event.currentTarget;
-                setTab("word");
-                setSelected({ verse: verse.verse, token });
-              }
+              if (showStudy(event.currentTarget)) event.preventDefault();
             }}
           >
             <BookOpen size={20} />
           </a>
           <button
+            ref={menuTrigger}
             className="icon-button"
             aria-label="Reading menu"
             title="Reading menu"
@@ -435,14 +465,23 @@ export function Reader({
             <X size={18} />
           </button>
         </div>
-        <div className="reader-menu-bookmark">
-          <BookmarkButton
-            book={book.slug}
-            chapter={chapter}
-            translation={translation}
-          />
-          <span>Bookmark this chapter</span>
-        </div>
+        <a
+          className="reader-menu-action"
+          href="#chapter-study"
+          onClick={(event) => {
+            options.current?.close();
+            if (showStudy(menuTrigger.current)) event.preventDefault();
+          }}
+        >
+          <BookOpen size={18} />
+          Study this passage
+        </a>
+        <BookmarkButton
+          book={book.slug}
+          chapter={chapter}
+          translation={translation}
+          label="Bookmark this chapter"
+        />
         <button
           className="reader-menu-action"
           disabled={!alternate}
@@ -464,6 +503,10 @@ export function Reader({
         <a className="reader-menu-action" href="/today">
           Today’s verse & fact
         </a>
+        <a className="reader-menu-action" href="/search">
+          Search the Bible
+        </a>
+        <Appearance label="Reading appearance" />
         <a className="reader-menu-action" href="/settings">
           Offline & settings
         </a>
@@ -486,17 +529,20 @@ export function Reader({
         <label className="field-label" htmlFor="book-select">
           Book
         </label>
-        <select
-          id="book-select"
-          value={selectedBook}
-          onChange={(event) => setSelectedBook(event.target.value)}
-        >
-          {books.map((item) => (
-            <option value={item.slug} key={item.slug}>
-              {item.name}
-            </option>
-          ))}
-        </select>
+        <div className="passage-book-select">
+          <select
+            id="book-select"
+            value={selectedBook}
+            onChange={(event) => setSelectedBook(event.target.value)}
+          >
+            {books.map((item) => (
+              <option value={item.slug} key={item.slug}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={16} aria-hidden="true" />
+        </div>
         <div className="chapter-grid">
           {Array.from({ length: targetBook.chapters }, (_, index) => (
             <a

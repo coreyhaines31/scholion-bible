@@ -18,11 +18,13 @@ export function BookmarkButton({
   chapter,
   translation,
   verse,
+  label,
 }: {
   book: string;
   chapter: number;
   translation: Translation;
   verse?: number;
+  label?: string;
 }) {
   const { records, error } = useRecords<BookmarkRecord>("bookmark"),
     [message, setMessage] = useState("");
@@ -31,7 +33,7 @@ export function BookmarkButton({
   return (
     <>
       <button
-        className={`icon-button ${active ? "is-active" : ""}`}
+        className={`${label ? "reader-menu-action" : "icon-button"} ${active ? "is-active" : ""}`}
         aria-label={`${active ? "Remove" : "Add"} ${verse ? "verse" : "chapter"} bookmark`}
         title={active ? "Bookmarked" : "Bookmark"}
         aria-pressed={active}
@@ -56,6 +58,7 @@ export function BookmarkButton({
         }}
       >
         <Bookmark size={19} fill={active ? "currentColor" : "none"} />
+        {label && (active ? "Remove chapter bookmark" : label)}
       </button>
       {message && (
         <span className="sr-only" role="status">

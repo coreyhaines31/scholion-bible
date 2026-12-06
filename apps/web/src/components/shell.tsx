@@ -2,7 +2,6 @@
 import { useRef } from "react";
 import { usePathname } from "next/navigation";
 import {
-  PanelLeft,
   Search,
   BookOpen,
   CalendarDays,
@@ -17,6 +16,7 @@ import { Onboarding } from "./onboarding";
 import { Appearance } from "./appearance";
 const navigation = [
   { href: "/", label: "Open a chapter", icon: BookOpen },
+  { href: "/search", label: "Search", icon: Search },
   { href: "/bible", label: "Books & translations", icon: BookOpen },
   { href: "/plans", label: "Reading plans", icon: CalendarDays },
   { href: "/library", label: "Your library", icon: Bookmark },
@@ -36,17 +36,31 @@ export function Header() {
       <header className="app-header">
         <div className="app-toolbar-start">
           <button
-            className="icon-button"
-            aria-label="Open sidebar"
+            className="toolbar-brand"
+            aria-label="Open Scholion sidebar"
             title="Open sidebar"
             onClick={() => sidebar.current?.showModal()}
           >
-            <PanelLeft size={20} />
+            <span className="toolbar-brand-art" aria-hidden="true" />
           </button>
-          <a className="compact-brand" href="/">
-            Scholion
-          </a>
         </div>
+        <span className="toolbar-section-title">
+          {(
+            {
+              bible: "Bible",
+              search: "Search",
+              plans: "Reading plans",
+              library: "Library",
+              today: "Today",
+              strongs: "Lexicon",
+              explore: "Explore",
+              settings: "Settings",
+              about: "About",
+              credits: "Sources",
+              "brand-review": "Identity",
+            } as Record<string, string>
+          )[path.split("/")[1]] ?? ""}
+        </span>
         <div className="header-actions">
           <Appearance />
           <a
@@ -65,8 +79,8 @@ export function Header() {
         aria-labelledby="sidebar-title"
       >
         <div className="sidebar-heading">
-          <a href="/" id="sidebar-title">
-            Scholion <span>Bible</span>
+          <a href="/" id="sidebar-title" aria-label="Scholion Bible home">
+            <span className="sidebar-brand-art" aria-hidden="true" />
           </a>
           <button
             className="icon-button"

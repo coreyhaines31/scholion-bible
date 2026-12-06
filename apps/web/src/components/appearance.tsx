@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useSyncExternalStore } from "react";
+import { useId, useRef, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 
 const defaults = {
@@ -28,7 +28,8 @@ function snapshot() {
     return initial;
   }
 }
-export function Appearance() {
+export function Appearance({ label }: { label?: string } = {}) {
+  const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const raw = useSyncExternalStore(subscribe, snapshot, () => initial);
   let settings = defaults;
@@ -50,19 +51,24 @@ export function Appearance() {
   return (
     <>
       <button
-        className="icon-button appearance-button"
+        className={
+          label ? "reader-menu-action" : "icon-button appearance-button"
+        }
         aria-label="Reading appearance"
         onClick={() => dialog.current?.showModal()}
       >
-        Aa
+        <span className="appearance-symbol" aria-hidden="true">
+          Aa
+        </span>
+        {label}
       </button>
       <dialog
         className="appearance-dialog"
         ref={dialog}
-        aria-labelledby="appearance-title"
+        aria-labelledby={`${id}-title`}
       >
         <div className="dialog-top">
-          <h2 id="appearance-title">Make room to read.</h2>
+          <h2 id={`${id}-title`}>Make room to read.</h2>
           <button
             className="icon-button"
             aria-label="Close appearance"
@@ -122,10 +128,10 @@ export function Appearance() {
           </div>
         </fieldset>
         <div className="settings-fields">
-          <label htmlFor="text-size">
+          <label className="text-size-control" htmlFor={`${id}-text-size`}>
             Text size <output>{settings.size} px</output>
             <input
-              id="text-size"
+              id={`${id}-text-size`}
               type="range"
               min="18"
               max="34"

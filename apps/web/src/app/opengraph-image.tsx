@@ -21,8 +21,18 @@ export default async function OpenGraphImage() {
         padding: "90px",
       }}
     >
-      <div style={{ fontFamily: "Crimson", fontSize: 88, letterSpacing: -3 }}>
-        Scholion Bible
+      <div style={{ display: "flex", alignItems: "center", gap: 32 }}>
+        <svg width="104" height="104" viewBox="0 0 64 64">
+          <path
+            fill="#282c30"
+            d="M7 21h29v5H7zm0 12h23v5H7zm0 12h29v5H7zM48.50 5.00L51.50 5.00L51.50 21.00L48.50 21.00zM56.18 7.70L57.68 10.30L43.82 18.30L42.32 15.70zM57.68 15.70L56.18 18.30L42.32 10.30L43.82 7.70z"
+          />
+        </svg>
+        <span
+          style={{ fontFamily: "Crimson", fontSize: 88, letterSpacing: -3 }}
+        >
+          Scholion Bible
+        </span>
       </div>
       <div style={{ fontFamily: "Crimson", fontSize: 48, marginTop: 18 }}>
         A closer reading.

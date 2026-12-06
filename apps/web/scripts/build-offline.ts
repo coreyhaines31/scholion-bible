@@ -60,8 +60,13 @@ for (const file of (await files(path.join(web, ".next/static"))).filter(
       .update(await readFile(file))
       .digest("hex"),
   });
-for (const asset of catalog.assets.filter((asset) =>
-  ["fonts", "brand"].includes(asset.category),
+for (const asset of catalog.assets.filter(
+  (asset) =>
+    asset.category === "fonts" ||
+    (asset.category === "brand" &&
+      /\/(mark|mark-inverse|wordmark|wordmark-inverse|favicon)\.svg$|\/(app-icon-(192|512)|apple-touch-icon)\.png$/.test(
+        asset.url,
+      )),
 ))
   assets.push({ url: asset.url, sha256: asset.sha256 });
 for (const name of ["bible_wasm.js", "bible_wasm_bg.wasm"])

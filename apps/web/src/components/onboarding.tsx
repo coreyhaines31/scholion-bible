@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   BookOpen,
   Languages,
@@ -45,6 +45,7 @@ export function Onboarding({
   showTrigger?: boolean;
   onOpen?: () => void;
 }) {
+  const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null),
     [step, setStep] = useState(0);
   const key =
@@ -89,7 +90,7 @@ export function Onboarding({
       <dialog
         ref={dialog}
         className="onboarding-dialog"
-        aria-labelledby="tour-title"
+        aria-labelledby={titleId}
         onCancel={finish}
       >
         <div className="tour-top">
@@ -107,7 +108,7 @@ export function Onboarding({
         <div className="tour-icon">
           <Icon size={27} />
         </div>
-        <h2 id="tour-title">{current.title}</h2>
+        <h2 id={titleId}>{current.title}</h2>
         <p className="tour-copy">{current.body}</p>
         <div className="tour-example" aria-hidden="true">
           {step === 0 ? (

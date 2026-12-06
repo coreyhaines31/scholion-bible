@@ -131,7 +131,9 @@ function Lockup({ id }: { id: string }) {
 }
 export function LogoConcepts({ original = false }: { original?: boolean }) {
   const directions = original ? originalConcepts : concepts;
-  const [active, setActive] = useState<string>(directions[0].id),
+  const [active, setActive] = useState<string>(
+      original ? directions[0].id : "reference",
+    ),
     [reverse, setReverse] = useState(false);
   return (
     <>
@@ -139,9 +141,8 @@ export function LogoConcepts({ original = false }: { original?: boolean }) {
         <p className="eyebrow">Margin studies · round two</p>
         <h1>A note beside the text.</h1>
         <p>
-          Four refinements of the marginal-note idea. Lighter rules, clearer
-          spacing, and a more deliberate relationship between the passage and
-          its note.
+          C — The reference mark is the selected Scholion identity. The other
+          margin studies remain here as design history.
         </p>
       </div>
       <div
@@ -156,7 +157,7 @@ export function LogoConcepts({ original = false }: { original?: boolean }) {
               <span>
                 {concept.number} · {concept.category}
               </span>
-              {concept.id === "rule" && <span>Starting point</span>}
+              {concept.id === "reference" && <span>Selected direction</span>}
             </div>
             <div className="concept-stage">
               <Lockup id={concept.id} />
@@ -271,17 +272,25 @@ export function LogoConcepts({ original = false }: { original?: boolean }) {
           </div>
         </div>
         <p className="identity-note">
-          This preview changes only this comparison. The app’s identity stays as
-          it is until you choose a direction.
+          C is now the app’s identity. Changing a preview here does not change
+          the reader.
         </p>
       </section>
       <section className="identity-review-notes">
-        <h2>The idea, made quieter.</h2>
+        <h2>The reference mark.</h2>
         <p>
-          <strong>A — The margin rule</strong> makes the distinction between
-          text and note clearest. <strong>B — The editorial bracket</strong> is
-          the simpler, more compact alternative. C and D explore the same idea
-          through familiar reading marks.
+          Selected by Corey on 6 December 2026. The final kit includes outlined
+          vector wordmarks, light and inverse marks, transparent PNGs, a vector
+          PDF, favicons and app icons.
+        </p>
+        <p>
+          <a
+            className="button"
+            href="/brand/scholion-bible-logo-kit.zip"
+            download
+          >
+            Download the logo kit
+          </a>
         </p>
         <p>
           <a
@@ -294,10 +303,8 @@ export function LogoConcepts({ original = false }: { original?: boolean }) {
           </a>
         </p>
         <p>
-          These are original SVG concept sketches, not final logo artwork or a
-          trademark clearance. After your selection: refine the geometry and
-          wordmark, test against other Bible app identities, and package the
-          approved light, dark, favicon, Mac, and iOS variants.
+          The application uses one solid ink with the reference mark beside the
+          Scholion wordmark. Earlier studies are retained for reference.
         </p>
         <p>
           Process: Zach’s logo-design skill · Simple, Appropriate, Distinct.
