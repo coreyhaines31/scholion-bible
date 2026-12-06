@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const root = resolve(process.cwd(), '../../data/packs');
+const read = (path: string) => JSON.parse(readFileSync(resolve(root, path), 'utf8'));
+type Verse = { verse: number; text: string; sourceReference?: string };
+type Chapter = { verses: Verse[] };
+type Group = { entries: { id: string }[]; occurrences: number; verseCount: number; references: string[] };
+
+describe('the shipped source collection', () => {
+  it('preserves the complete common verse grid in every translation', () => {
+    const books = read('books.json') as { slug: string; chapters: number }[];
+    expect(books).toHaveLength(66);
+    expect(books.reduce((sum, book) => sum + book.chapters, 0)).toBe(1189);
+    for (const translation of ['bsb', 'kjv', 'web']) {
+      let count = 0;
+      for (const book of books) {
+        for (let chapter = 1; chapter <= book.chapters; chapter++) {
+          const data = read(`translations/${translation}/${book.slug}/${chapter}.json`) as Chapter;
+          const baseline = read(`translations/kjv/${book.slug}/${chapter}.json`) as Chapter;
+          expect(data.verses.map(v => v.verse)).toEqual(baseline.verses.map(v => v.verse));
+          count += data.verses.length;
+        }
+      }
+      expect(count).toBe(31102);
+    }
+  });
+
+  it('retains original WEB reference metadata for the mapped doxology', () => {
+    const chapter = read('translations/web/romans/16.json') as Chapter;
+    expect(chapter.verses.find(v => v.verse === 27)?.sourceReference).toBe('Romans 14:26');
+    expect(chapter.verses.find(v => v.verse === 27)?.text).toContain('God');
+  });
+
+  it('keeps unused lexical entries without inventing BSB occurrences', () => {
+    const greek = read('lexicon/greek.json') as Record<string, Group>;
+    const hebrew = read('lexicon/hebrew.json') as Record<string, Group>;
+    expect(Object.keys(greek).length + Object.keys(hebrew).length).toBe(19570);
+    expect([...Object.values(greek), ...Object.values(hebrew)].reduce((n, group) => n + group.entries.length, 0)).toBe(22717);
+    expect(greek.G1002.occurrences).toBe(0);
+    expect(greek.G1002.references).toEqual([]);
+    expect(greek.G3056.occurrences).toBe(331);
+    expect(greek.G3056.verseCount).toBe(318);
+  });
+});
