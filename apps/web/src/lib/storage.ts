@@ -1,14 +1,22 @@
 import { openDB, type DBSchema } from "idb";
 import type { PlanSpec, ReadingDay } from "./plan-engine";
 export type SavedPlan = { id: string; type: "plan"; spec: PlanSpec; days: ReadingDay[]; completed: number[]; modifiedAt: string; slug?: string };
-export type StudyRecord = SavedPlan;
+export type NoteRecord = { id: string; type: "note"; book: string; chapter: number; verse: number; text: string; modifiedAt: string };
+export type HighlightRecord = { id: string; type: "highlight"; book: string; chapter: number; verse: number; color: "gold" | "rose" | "sage" | "blue"; modifiedAt: string };
+export type BookmarkRecord = { id: string; type: "bookmark"; book: string; chapter: number; verse?: number; translation: "bsb" | "web" | "kjv"; modifiedAt: string };
+export type StudyRecord = (SavedPlan | NoteRecord | HighlightRecord | BookmarkRecord) & { archived?: boolean };
 type StudyDatabase = DBSchema & { entries: { key: string; value: StudyRecord; indexes: { type: string } } };
+let channel: BroadcastChannel | undefined;
+export function notifyDataChanged() { window.dispatchEvent(new Event("scholion-data")); channel?.postMessage("changed"); }
 let pending: ReturnType<typeof openDatabase> | undefined;
-function openDatabase() { return openDB<StudyDatabase>(process.env.NEXT_PUBLIC_QA_STORAGE === "1" ? "scholion-review-qa-v1" : "scholion-study-v1", 1, { upgrade(db) { const entries = db.createObjectStore("entries", { keyPath: "id" }); entries.createIndex("type", "type"); } }); }
+function openDatabase() { if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined" && !channel && typeof document !== "undefined") { channel = new BroadcastChannel(process.env.NEXT_PUBLIC_QA_STORAGE === "1" ? "scholion-qa-study" : "scholion-study"); channel.onmessage = () => window.dispatchEvent(new Event("scholion-data")); } return openDB<StudyDatabase>(process.env.NEXT_PUBLIC_QA_STORAGE === "1" ? "scholion-review-qa-v1" : "scholion-study-v1", 1, { upgrade(db) { const entries = db.createObjectStore("entries", { keyPath: "id" }); entries.createIndex("type", "type"); } }); }
 export function database() { pending ??= openDatabase().catch(error => { pending = undefined; throw error; }); return pending; }
-export async function readRecords<T extends StudyRecord>(type: T["type"]) { const db = await database(); return await db.getAllFromIndex("entries", "type", type) as T[]; }
+export async function readRecords<T extends StudyRecord>(type: T["type"] | "all", includeArchived = false) { const db = await database(); const records = type === "all" ? await db.getAll("entries") : await db.getAllFromIndex("entries", "type", type); return records.filter(record => includeArchived || !record.archived) as T[]; }
 export async function getRecord(id: string) { return (await database()).get("entries", id); }
-export async function putRecord(record: StudyRecord) { const db = await database(); await db.put("entries", record); window.dispatchEvent(new Event("scholion-data")); }
-export async function deleteRecord(id: string) { const db = await database(); await db.delete("entries", id); window.dispatchEvent(new Event("scholion-data")); }
-export async function insertRecordIfMissing(record: StudyRecord) { const db = await database(), tx = db.transaction("entries", "readwrite"); const existing = await tx.store.get(record.id); if (!existing) await tx.store.add(record); await tx.done; window.dispatchEvent(new Event("scholion-data")); return existing ?? record; }
-export async function updateSavedPlan(id: string, update: (plan: SavedPlan) => SavedPlan) { const db = await database(), tx = db.transaction("entries", "readwrite"); const current = await tx.store.get(id); if (!current || current.type !== "plan") throw new Error("This reading plan is no longer available."); await tx.store.put(update(current)); await tx.done; window.dispatchEvent(new Event("scholion-data")); }
+export async function putRecord(record: StudyRecord) { const db = await database(); await db.put("entries", record); notifyDataChanged(); }
+export async function deleteRecord(id: string) { const db = await database(); await db.delete("entries", id); notifyDataChanged(); }
+export async function insertRecordIfMissing(record: StudyRecord) { const db = await database(), tx = db.transaction("entries", "readwrite"); const existing = await tx.store.get(record.id); if (!existing) await tx.store.add(record); await tx.done; notifyDataChanged(); return existing ?? record; }
+export async function updateSavedPlan(id: string, update: (plan: SavedPlan) => SavedPlan) { const db = await database(), tx = db.transaction("entries", "readwrite"); const current = await tx.store.get(id); if (!current || current.type !== "plan") throw new Error("This reading plan is no longer available."); await tx.store.put(update(current)); await tx.done; notifyDataChanged(); }
+export async function saveNote(note: NoteRecord, expectedModifiedAt?: string) { const db = await database(), tx = db.transaction("entries", "readwrite"); const current = await tx.store.get(note.id); const saved = current && current.modifiedAt !== expectedModifiedAt && current.type === "note" && current.text !== note.text ? { ...note, id: `note:copy-${crypto.randomUUID()}` } : note; await tx.store.put(saved); await tx.done; notifyDataChanged(); return saved; }
+export async function allRecords() { return (await database()).getAll("entries"); }
+export async function archiveRecord(id: string, archived: boolean) { const db = await database(), tx = db.transaction("entries", "readwrite"); const record = await tx.store.get(id); if (record) await tx.store.put({ ...record, archived, modifiedAt: new Date().toISOString() }); await tx.done; notifyDataChanged(); }
