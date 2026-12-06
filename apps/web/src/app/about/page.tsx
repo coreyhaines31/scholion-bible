@@ -1,5 +1,6 @@
 import { seoMetadata } from "@/lib/seo.server";
 import { PageSchema } from "@/components/page-schema";
+import { configuredAnalytics } from "@/lib/analytics-policy";
 export const generateMetadata = () => seoMetadata("/about");
 export default function About() {
   return (
@@ -62,8 +63,24 @@ export default function About() {
         </p>
         <p>
           Shared plan links contain the plan definition, with no personal notes
-          or progress. The site host may keep ordinary request logs. This
-          release has no analytics or advertising trackers.
+          or progress. The site host may keep ordinary request logs. There are
+          no advertising trackers.
+        </p>
+        <p>
+          {configuredAnalytics(process.env) ? (
+            <>
+              Fathom measures visits to public reading pages. We send the page
+              path and referring site, with no search terms, plan links, notes,
+              or progress. Private library, plan, search, and settings pages are
+              excluded.{" "}
+              <a href="https://usefathom.com/privacy">
+                Fathom’s privacy policy
+              </a>
+              .
+            </>
+          ) : (
+            "Analytics is disabled in this build."
+          )}
         </p>
         <div className="hero-actions">
           <a className="button" href="/library">

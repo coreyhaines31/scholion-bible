@@ -3,6 +3,8 @@ import "./globals.css";
 import { OfflineRegistration } from "@/components/offline-registration";
 import { Header, Footer } from "@/components/shell";
 import { appearanceScript } from "@/components/appearance";
+import { Analytics } from "@/components/analytics";
+import { configuredAnalytics } from "@/lib/analytics-policy";
 export const metadata: Metadata = {
   metadataBase: new URL("https://scholionbible.com"),
   title: {
@@ -24,6 +26,7 @@ export default function RootLayout({
       </head>
       <body>
         <OfflineRegistration />
+        <Analytics siteId={configuredAnalytics(process.env)} />
         <Header />
         {children}
         <Footer />
