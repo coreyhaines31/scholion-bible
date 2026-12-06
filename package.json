@@ -9,12 +9,14 @@
     "lint": "npm run lint --workspace @scholion/web",
     "typecheck": "npm run typecheck --workspace @scholion/web",
     "test": "npm run test --workspace @scholion/web",
-    "build": "npm run data:prepare && npm run wasm:build && npm run build --workspace @scholion/web && npm run offline:build",
+    "build": "npm run data:prepare && npm run wasm:build && npm run seo:prepare && npm run build --workspace @scholion/web && npm run offline:build",
     "data:validate": "node --experimental-strip-types apps/web/scripts/xtask.ts validate",
     "data:prepare": "npm run data:validate && node --experimental-strip-types apps/web/scripts/prepare-data.ts && npm run data:validate",
     "wasm:build": "node --experimental-strip-types apps/web/scripts/build-wasm.ts",
     "test:wasm": "node --experimental-strip-types apps/web/scripts/verify-wasm.ts",
-    "offline:build": "node --experimental-strip-types apps/web/scripts/build-offline.ts"
+    "offline:build": "node --experimental-strip-types apps/web/scripts/build-offline.ts",
+    "seo:prepare": "node --experimental-strip-types apps/web/scripts/prepare-seo.ts",
+    "seo:audit": "node --experimental-strip-types apps/web/scripts/audit-seo.ts"
   },
   "engines": {
     "node": ">=22.13"
