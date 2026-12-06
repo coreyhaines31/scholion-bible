@@ -2,14 +2,171 @@
 import { useState } from "react";
 import { chapterHref, findBook, type Basemap, type Place } from "@/lib/model";
 
-export function MapView({ maps, places, compact = false }: { maps: Basemap[]; places: Place[]; compact?: boolean }) {
-  const [region, setRegion] = useState(maps[0].id), [selected, setSelected] = useState<string | null>(null), [query, setQuery] = useState("");
-  const map = maps.find(item => item.id === region)!, bounds = map.bounds;
-  const matched = places.filter(place => place.name.toLowerCase().includes(query.trim().toLowerCase()));
-  const visible = matched.filter(place => place.longitude !== null && place.latitude !== null && place.longitude >= bounds.west && place.longitude <= bounds.east && place.latitude >= bounds.south && place.latitude <= bounds.north).sort((a, b) => Number(b.id === selected) - Number(a.id === selected)).slice(0, compact ? 25 : 50);
-  const active = places.find(place => place.id === selected);
-  return <div className={`map-view ${compact ? "compact" : ""}`}><div className="map-controls"><label><span className="sr-only">Map region</span><select aria-label="Map region" value={region} onChange={event => { setRegion(event.target.value); setSelected(null); }}>{maps.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>{!compact && <label className="map-search"><span className="sr-only">Find a place</span><input aria-label="Find a place" type="search" placeholder="Find a place…" value={query} onChange={event => setQuery(event.target.value)}/></label>}</div><div className="geographic-map" style={{ aspectRatio: `${map.width}/${map.height}` }}><img src={`/${map.file}`} alt={`${map.title}: geographic context map`} width={map.width} height={map.height}/>{visible.map(place => <button className={`map-marker ${selected === place.id ? "selected" : ""}`} key={place.id} style={{ left: `${(place.longitude! - bounds.west) / (bounds.east - bounds.west) * 100}%`, top: `${(bounds.north - place.latitude!) / (bounds.north - bounds.south) * 100}%` }} aria-label={`${place.name}, approximate location (${place.confidence.label})`} aria-pressed={selected === place.id} onClick={() => setSelected(place.id)} title={place.name}><span/></button>)}</div>
-    {active && <div className="map-place-card" aria-live="polite"><h3>{active.name}</h3><p className="muted">Approximate site · {active.confidence.label} source association</p><div className="lexical-links">{active.references.slice(0, 6).map((ref, i) => <a className="text-link" key={i} href={chapterHref(ref.bookSlug, ref.chapter, "bsb", ref.verse)}>{findBook(ref.bookSlug)?.name} {ref.chapter}:{ref.verse}</a>)}</div><a className="source-credit" href={active.sourceUrl}>Source record ↗</a></div>}
-    <p className="source-credit">{visible.length} mapped {visible.length === 1 ? "place" : "places"} shown. Modern geographic context; ancient borders are not reconstructed. Positions are approximate. <a href={map.sourceUrl}>Natural Earth</a> basemap (public domain); <a href="https://www.openbible.info/geo/">OpenBible.info</a> places (CC BY). OSM-derived coordinates: © OpenStreetMap contributors, ODbL.</p>{!visible.length && <p className="muted">No mapped places for this selection in this region. Try a wider region.</p>}
-    <ul className="place-list">{matched.slice(0, compact ? 12 : 50).map(place => <li key={place.id}><button className="text-link" onClick={() => { setSelected(place.id); if (!visible.some(item => item.id === place.id)) { const containing = [...maps].reverse().find(item => place.longitude !== null && place.latitude !== null && place.longitude >= item.bounds.west && place.longitude <= item.bounds.east && place.latitude >= item.bounds.south && place.latitude <= item.bounds.north); if (containing) setRegion(containing.id); } }}>{place.name}</button><small>{place.latitude === null ? "Location unresolved" : `${place.confidence.label} · approximate`}</small></li>)}</ul>{matched.length > (compact ? 12 : 50) && <p className="source-credit">Showing the first {compact ? 12 : 50} of {matched.length} places. Narrow the search to find a name.</p>}</div>;
+export function MapView({
+  maps,
+  places,
+  compact = false,
+}: {
+  maps: Basemap[];
+  places: Place[];
+  compact?: boolean;
+}) {
+  const [region, setRegion] = useState(maps[0].id),
+    [selected, setSelected] = useState<string | null>(null),
+    [query, setQuery] = useState("");
+  const map = maps.find((item) => item.id === region)!,
+    bounds = map.bounds;
+  const matched = places.filter((place) =>
+    place.name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const visible = matched
+    .filter(
+      (place) =>
+        place.longitude !== null &&
+        place.latitude !== null &&
+        place.longitude >= bounds.west &&
+        place.longitude <= bounds.east &&
+        place.latitude >= bounds.south &&
+        place.latitude <= bounds.north,
+    )
+    .sort((a, b) => Number(b.id === selected) - Number(a.id === selected))
+    .slice(0, compact ? 25 : 50);
+  const active = places.find((place) => place.id === selected);
+  return (
+    <div className={`map-view ${compact ? "compact" : ""}`}>
+      <div className="map-controls">
+        <label>
+          <span className="sr-only">Map region</span>
+          <select
+            aria-label="Map region"
+            value={region}
+            onChange={(event) => {
+              setRegion(event.target.value);
+              setSelected(null);
+            }}
+          >
+            {maps.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!compact && (
+          <label className="map-search">
+            <span className="sr-only">Find a place</span>
+            <input
+              aria-label="Find a place"
+              type="search"
+              placeholder="Find a place…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+        )}
+      </div>
+      <div
+        className="geographic-map"
+        style={{ aspectRatio: `${map.width}/${map.height}` }}
+      >
+        <img
+          src={`/${map.file}`}
+          alt={`${map.title}: geographic context map`}
+          width={map.width}
+          height={map.height}
+        />
+        {visible.map((place) => (
+          <button
+            className={`map-marker ${selected === place.id ? "selected" : ""}`}
+            key={place.id}
+            style={{
+              left: `${((place.longitude! - bounds.west) / (bounds.east - bounds.west)) * 100}%`,
+              top: `${((bounds.north - place.latitude!) / (bounds.north - bounds.south)) * 100}%`,
+            }}
+            aria-label={`${place.name}, approximate location (${place.confidence.label})`}
+            aria-pressed={selected === place.id}
+            onClick={() => setSelected(place.id)}
+            title={place.name}
+          >
+            <span />
+          </button>
+        ))}
+      </div>
+      {active && (
+        <div className="map-place-card" aria-live="polite">
+          <h3>{active.name}</h3>
+          <p className="muted">
+            Approximate site · {active.confidence.label} source association
+          </p>
+          <div className="lexical-links">
+            {active.references.slice(0, 6).map((ref, i) => (
+              <a
+                className="text-link"
+                key={i}
+                href={chapterHref(ref.bookSlug, ref.chapter, "bsb", ref.verse)}
+              >
+                {findBook(ref.bookSlug)?.name} {ref.chapter}:{ref.verse}
+              </a>
+            ))}
+          </div>
+          <a className="source-credit" href={active.sourceUrl}>
+            Source record ↗
+          </a>
+        </div>
+      )}
+      <p className="source-credit">
+        {visible.length} mapped {visible.length === 1 ? "place" : "places"}{" "}
+        shown. Modern geographic context; ancient borders are not reconstructed.
+        Positions are approximate. <a href={map.sourceUrl}>Natural Earth</a>{" "}
+        basemap (public domain);{" "}
+        <a href="https://www.openbible.info/geo/">OpenBible.info</a> places (CC
+        BY). OSM-derived coordinates: © OpenStreetMap contributors, ODbL.
+      </p>
+      {!visible.length && (
+        <p className="muted">
+          No mapped places for this selection in this region. Try a wider
+          region.
+        </p>
+      )}
+      <ul className="place-list">
+        {matched.slice(0, compact ? 12 : 50).map((place) => (
+          <li key={place.id}>
+            <button
+              className="text-link"
+              onClick={() => {
+                setSelected(place.id);
+                if (!visible.some((item) => item.id === place.id)) {
+                  const containing = [...maps]
+                    .reverse()
+                    .find(
+                      (item) =>
+                        place.longitude !== null &&
+                        place.latitude !== null &&
+                        place.longitude >= item.bounds.west &&
+                        place.longitude <= item.bounds.east &&
+                        place.latitude >= item.bounds.south &&
+                        place.latitude <= item.bounds.north,
+                    );
+                  if (containing) setRegion(containing.id);
+                }
+              }}
+            >
+              {place.name}
+            </button>
+            <small>
+              {place.latitude === null
+                ? "Location unresolved"
+                : `${place.confidence.label} · approximate`}
+            </small>
+          </li>
+        ))}
+      </ul>
+      {matched.length > (compact ? 12 : 50) && (
+        <p className="source-credit">
+          Showing the first {compact ? 12 : 50} of {matched.length} places.
+          Narrow the search to find a name.
+        </p>
+      )}
+    </div>
+  );
 }

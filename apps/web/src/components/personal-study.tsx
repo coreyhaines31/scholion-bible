@@ -3,22 +3,317 @@ import { useState } from "react";
 import { Bookmark, Check, Archive } from "lucide-react";
 import { findBook, type Translation } from "@/lib/model";
 import { useRecords } from "@/lib/use-records";
-import { archiveRecord, deleteRecord, putRecord, saveNote, type NoteRecord, type BookmarkRecord, type HighlightRecord } from "@/lib/storage";
+import {
+  archiveRecord,
+  deleteRecord,
+  putRecord,
+  saveNote,
+  type NoteRecord,
+  type BookmarkRecord,
+  type HighlightRecord,
+} from "@/lib/storage";
 
-export function BookmarkButton({ book, chapter, translation, verse, label }: { book: string; chapter: number; translation: Translation; verse?: number; label?: string }) {
-  const { records, error } = useRecords<BookmarkRecord>("bookmark"), [message, setMessage] = useState("");
-  const id = `bookmark:${translation}:${book}.${chapter}${verse ? `.${verse}` : ""}`, active = records.some(record => record.id === id);
-  return <><button className={`${label ? "reader-menu-action" : "icon-button"} ${active ? "is-active" : ""}`} aria-label={`${active ? "Remove" : "Add"} ${verse ? "verse" : "chapter"} bookmark`} title={active ? "Bookmarked" : "Bookmark"} aria-pressed={active} disabled={!!error} onClick={async () => { try { if (active) await deleteRecord(id); else await putRecord({ id, type: "bookmark", book, chapter, ...(verse ? { verse } : {}), translation, modifiedAt: new Date().toISOString() }); setMessage(""); } catch { setMessage("The bookmark couldn’t be saved."); } }}><Bookmark size={19} fill={active ? "currentColor" : "none"}/>{label && (active ? "Remove chapter bookmark" : label)}</button>{message && <span className="sr-only" role="status">{message}</span>}</>;
+export function BookmarkButton({
+  book,
+  chapter,
+  translation,
+  verse,
+  label,
+}: {
+  book: string;
+  chapter: number;
+  translation: Translation;
+  verse?: number;
+  label?: string;
+}) {
+  const { records, error } = useRecords<BookmarkRecord>("bookmark"),
+    [message, setMessage] = useState("");
+  const id = `bookmark:${translation}:${book}.${chapter}${verse ? `.${verse}` : ""}`,
+    active = records.some((record) => record.id === id);
+  return (
+    <>
+      <button
+        className={`${label ? "reader-menu-action" : "icon-button"} ${active ? "is-active" : ""}`}
+        aria-label={`${active ? "Remove" : "Add"} ${verse ? "verse" : "chapter"} bookmark`}
+        title={active ? "Bookmarked" : "Bookmark"}
+        aria-pressed={active}
+        disabled={!!error}
+        onClick={async () => {
+          try {
+            if (active) await deleteRecord(id);
+            else
+              await putRecord({
+                id,
+                type: "bookmark",
+                book,
+                chapter,
+                ...(verse ? { verse } : {}),
+                translation,
+                modifiedAt: new Date().toISOString(),
+              });
+            setMessage("");
+          } catch {
+            setMessage("The bookmark couldn’t be saved.");
+          }
+        }}
+      >
+        <Bookmark size={19} fill={active ? "currentColor" : "none"} />
+        {label && (active ? "Remove chapter bookmark" : label)}
+      </button>
+      {message && (
+        <span className="sr-only" role="status">
+          {message}
+        </span>
+      )}
+    </>
+  );
 }
-function NoteForm({ initial, book, chapter, verse, onSaved }: { initial?: NoteRecord; book: string; chapter: number; verse: number; onSaved: (id: string, message: string) => void }) {
+function NoteForm({
+  initial,
+  book,
+  chapter,
+  verse,
+  onSaved,
+}: {
+  initial?: NoteRecord;
+  book: string;
+  chapter: number;
+  verse: number;
+  onSaved: (id: string, message: string) => void;
+}) {
   const draftKey = `scholion.draft.${book}.${chapter}.${verse}.${initial?.id ?? "new"}`;
-  const [text, setText] = useState(() => { try { return localStorage.getItem(draftKey) ?? initial?.text ?? ""; } catch { return initial?.text ?? ""; } }), [expectedAt, setExpectedAt] = useState(initial?.modifiedAt), [message, setMessage] = useState(""), [busy, setBusy] = useState(false);
-  return <form className="passage-note-form" onSubmit={async event => { event.preventDefault(); if (!text.trim()) { setMessage("Write a note before saving."); return; } setBusy(true); try { const saved = await saveNote({ id: initial?.id ?? `note:${crypto.randomUUID()}`, type: "note", book, chapter, verse, text, modifiedAt: new Date().toISOString() }, expectedAt); setExpectedAt(saved.modifiedAt); try { localStorage.removeItem(draftKey); } catch { /* The note is already committed to IndexedDB. */ } onSaved(saved.id, saved.id !== initial?.id && initial ? "Saved as another note to preserve the other edit." : "Note saved in this browser."); } catch { setMessage("The note couldn’t be saved. Keep this tab open and copy your draft before leaving."); } finally { setBusy(false); } }}><label className="field-label" htmlFor="passage-note">What are you noticing?</label><textarea id="passage-note" className="note-field" rows={8} maxLength={100000} value={text} onChange={event => { setText(event.target.value); try { localStorage.setItem(draftKey, event.target.value); } catch { /* The editor retains the draft until Save is used. */ } }} placeholder="A thought, a question, a connection…"/><div className="note-form-footer"><button className="button primary" disabled={busy}>{busy ? "Saving…" : "Save note"}</button>{initial && <button type="button" className="icon-button" aria-label="Archive this note" title="Archive note" onClick={async () => { try { await archiveRecord(initial.id, true); onSaved("new", "Note moved to the archive."); } catch { setMessage("The note couldn’t be archived."); } }}><Archive size={18}/></button>}</div><p className="form-message" role="status">{message}</p></form>;
+  const [text, setText] = useState(() => {
+      try {
+        return localStorage.getItem(draftKey) ?? initial?.text ?? "";
+      } catch {
+        return initial?.text ?? "";
+      }
+    }),
+    [expectedAt, setExpectedAt] = useState(initial?.modifiedAt),
+    [message, setMessage] = useState(""),
+    [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="passage-note-form"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (!text.trim()) {
+          setMessage("Write a note before saving.");
+          return;
+        }
+        setBusy(true);
+        try {
+          const saved = await saveNote(
+            {
+              id: initial?.id ?? `note:${crypto.randomUUID()}`,
+              type: "note",
+              book,
+              chapter,
+              verse,
+              text,
+              modifiedAt: new Date().toISOString(),
+            },
+            expectedAt,
+          );
+          setExpectedAt(saved.modifiedAt);
+          try {
+            localStorage.removeItem(draftKey);
+          } catch {
+            /* The note is already committed to IndexedDB. */
+          }
+          onSaved(
+            saved.id,
+            saved.id !== initial?.id && initial
+              ? "Saved as another note to preserve the other edit."
+              : "Note saved in this browser.",
+          );
+        } catch {
+          setMessage(
+            "The note couldn’t be saved. Keep this tab open and copy your draft before leaving.",
+          );
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <label className="field-label" htmlFor="passage-note">
+        What are you noticing?
+      </label>
+      <textarea
+        id="passage-note"
+        className="note-field"
+        rows={8}
+        maxLength={100000}
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          try {
+            localStorage.setItem(draftKey, event.target.value);
+          } catch {
+            /* The editor retains the draft until Save is used. */
+          }
+        }}
+        placeholder="A thought, a question, a connection…"
+      />
+      <div className="note-form-footer">
+        <button className="button primary" disabled={busy}>
+          {busy ? "Saving…" : "Save note"}
+        </button>
+        {initial && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Archive this note"
+            title="Archive note"
+            onClick={async () => {
+              try {
+                await archiveRecord(initial.id, true);
+                onSaved("new", "Note moved to the archive.");
+              } catch {
+                setMessage("The note couldn’t be archived.");
+              }
+            }}
+          >
+            <Archive size={18} />
+          </button>
+        )}
+      </div>
+      <p className="form-message" role="status">
+        {message}
+      </p>
+    </form>
+  );
 }
-export function PassageNotes({ book, chapter, verse, translation }: { book: string; chapter: number; verse: number; translation: Translation }) {
-  const notes = useRecords<NoteRecord>("note"), highlights = useRecords<HighlightRecord>("highlight"), [selectedId, setSelectedId] = useState<string | undefined>(), [message, setMessage] = useState("");
-  const matching = notes.records.filter(note => note.book === book && note.chapter === chapter && note.verse === verse).sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
-  const selected = selectedId === "new" ? undefined : matching.find(note => note.id === selectedId) ?? (selectedId ? undefined : matching[0]);
-  const highlightId = `highlight:${book}.${chapter}.${verse}`, color = highlights.records.find(record => record.id === highlightId)?.color;
-  return <><p className="eyebrow">Your study</p><div className="personal-study-heading"><h3>{findBook(book)?.name} {chapter}:{verse}</h3><BookmarkButton book={book} chapter={chapter} verse={verse} translation={translation}/></div><p className="source-credit">Kept in this browser. Export a backup from <a href="/library">your library</a>.</p><fieldset className="highlight-choices"><legend>Highlight the verse</legend>{(["gold", "rose", "sage", "blue"] as const).map(value => <button className="highlight-choice" type="button" key={value} data-color={value} aria-label={`${value} highlight`} aria-pressed={color === value} onClick={async () => { try { await putRecord({ id: highlightId, type: "highlight", book, chapter, verse, color: value, modifiedAt: new Date().toISOString() }); setMessage(""); } catch { setMessage("The highlight couldn’t be saved."); } }}>{color === value && <Check size={17}/>}</button>)}{color && <button className="text-link" onClick={async () => { try { await deleteRecord(highlightId); } catch { setMessage("The highlight couldn’t be removed."); } }}>Clear</button>}</fieldset><p role="status" className="form-message">{message || notes.error || highlights.error}</p>{!notes.loaded ? <p role="status" className="muted">Opening your notes…</p> : notes.error ? null : <><label className="field-label" htmlFor="choose-note">Notes on this verse</label><select id="choose-note" value={selected?.id ?? "new"} onChange={event => setSelectedId(event.target.value)}><option value="new">New note</option>{matching.map((note, index) => <option key={note.id} value={note.id}>{index + 1}. {note.text.slice(0, 45)}</option>)}</select><NoteForm key={selected?.id ?? "new"} initial={selected} book={book} chapter={chapter} verse={verse} onSaved={(id, status) => { setSelectedId(id); setMessage(status); }}/></>}</>;
+export function PassageNotes({
+  book,
+  chapter,
+  verse,
+  translation,
+}: {
+  book: string;
+  chapter: number;
+  verse: number;
+  translation: Translation;
+}) {
+  const notes = useRecords<NoteRecord>("note"),
+    highlights = useRecords<HighlightRecord>("highlight"),
+    [selectedId, setSelectedId] = useState<string | undefined>(),
+    [message, setMessage] = useState("");
+  const matching = notes.records
+    .filter(
+      (note) =>
+        note.book === book && note.chapter === chapter && note.verse === verse,
+    )
+    .sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
+  const selected =
+    selectedId === "new"
+      ? undefined
+      : (matching.find((note) => note.id === selectedId) ??
+        (selectedId ? undefined : matching[0]));
+  const highlightId = `highlight:${book}.${chapter}.${verse}`,
+    color = highlights.records.find(
+      (record) => record.id === highlightId,
+    )?.color;
+  return (
+    <>
+      <p className="eyebrow">Your study</p>
+      <div className="personal-study-heading">
+        <h3>
+          {findBook(book)?.name} {chapter}:{verse}
+        </h3>
+        <BookmarkButton
+          book={book}
+          chapter={chapter}
+          verse={verse}
+          translation={translation}
+        />
+      </div>
+      <p className="source-credit">
+        Kept in this browser. Export a backup from{" "}
+        <a href="/library">your library</a>.
+      </p>
+      <fieldset className="highlight-choices">
+        <legend>Highlight the verse</legend>
+        {(["gold", "rose", "sage", "blue"] as const).map((value) => (
+          <button
+            className="highlight-choice"
+            type="button"
+            key={value}
+            data-color={value}
+            aria-label={`${value} highlight`}
+            aria-pressed={color === value}
+            onClick={async () => {
+              try {
+                await putRecord({
+                  id: highlightId,
+                  type: "highlight",
+                  book,
+                  chapter,
+                  verse,
+                  color: value,
+                  modifiedAt: new Date().toISOString(),
+                });
+                setMessage("");
+              } catch {
+                setMessage("The highlight couldn’t be saved.");
+              }
+            }}
+          >
+            {color === value && <Check size={17} />}
+          </button>
+        ))}
+        {color && (
+          <button
+            className="text-link"
+            onClick={async () => {
+              try {
+                await deleteRecord(highlightId);
+              } catch {
+                setMessage("The highlight couldn’t be removed.");
+              }
+            }}
+          >
+            Clear
+          </button>
+        )}
+      </fieldset>
+      <p role="status" className="form-message">
+        {message || notes.error || highlights.error}
+      </p>
+      {!notes.loaded ? (
+        <p role="status" className="muted">
+          Opening your notes…
+        </p>
+      ) : notes.error ? null : (
+        <>
+          <label className="field-label" htmlFor="choose-note">
+            Notes on this verse
+          </label>
+          <select
+            id="choose-note"
+            value={selected?.id ?? "new"}
+            onChange={(event) => setSelectedId(event.target.value)}
+          >
+            <option value="new">New note</option>
+            {matching.map((note, index) => (
+              <option key={note.id} value={note.id}>
+                {index + 1}. {note.text.slice(0, 45)}
+              </option>
+            ))}
+          </select>
+          <NoteForm
+            key={selected?.id ?? "new"}
+            initial={selected}
+            book={book}
+            chapter={chapter}
+            verse={verse}
+            onSaved={(id, status) => {
+              setSelectedId(id);
+              setMessage(status);
+            }}
+          />
+        </>
+      )}
+    </>
+  );
 }
