@@ -1,14 +1,1 @@
-[
-  {
-    "id": "openbible-crossrefs",
-    "url": "https://a.openbible.info/data/cross-references.zip",
-    "path": "data/raw/cross-references.zip",
-    "sha256": "bae14b4b409c00551173115e44c0376611739849a74f3837517a7792ec7141d9"
-  },
-  {
-    "id": "mhc",
-    "url": "https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/MHC.zip",
-    "path": "data/raw/MHC.zip",
-    "sha256": "6bcb936873ca144e317805e5c1677940fd86e2403f7c14517752e44f25c8882b"
-  }
-]
+[{"id":"bsb-tables","path":"data/raw/bsb_tables.tsv","sha256":"aa2a9a0f004d015738cd1839c7c56c3be2549e0d4f4537090c2017268c223c60","url":"https://bereanbible.com/bsb_tables.tsv"},{"id":"bsb-text","path":"data/raw/bsb.txt","sha256":"2ac3af1de52d4e68261cba91d85c320b7eadc6560e830d99e591767b8ff5ca96","url":"https://bereanbible.com/bsb.txt"},{"id":"bsb-usfm","path":"data/raw/bsb_usfm.zip","sha256":"be31ef23eb38492de9e6e17983b7d46a1a4abe010bd1ff2ad3e338795d21233d","url":"https://bereanbible.com/bsb_usfm.zip"},{"id":"kjv-usfm","path":"data/raw/eng-kjv_usfm.zip","sha256":"9d37aa78180ceefd5e4aeeaedceccf16f21484e5eb17d5662e8beff31bc3d8a5","url":"https://ebible.org/Scriptures/eng-kjv_usfm.zip"},{"id":"kjv-usfx","path":"data/raw/eng-kjv_usfx.zip","sha256":"0f0df18d7fe9f6f9c27c5028b8af656971941fa8d34a5473830c5d2c40df6fdd","url":"https://ebible.org/Scriptures/eng-kjv_usfx.zip"},{"id":"mhc","path":"data/raw/MHC.zip","sha256":"6bcb936873ca144e317805e5c1677940fd86e2403f7c14517752e44f25c8882b","url":"https://www.crosswire.org/ftpmirror/pub/sword/packages/rawzip/MHC.zip"},{"id":"openbible-crossrefs","path":"data/raw/cross-references.zip","sha256":"bae14b4b409c00551173115e44c0376611739849a74f3837517a7792ec7141d9","url":"https://a.openbible.info/data/cross-references.zip"},{"id":"web-usfm","path":"data/raw/engwebp_usfm.zip","sha256":"a78b49d0faf717d128ff95ed89c237722197eaf70ba4f0c169d708795a43964d","url":"https://ebible.org/Scriptures/engwebp_usfm.zip"},{"id":"web-usfx","path":"data/raw/engwebp_usfx.zip","sha256":"21e3b4fb18cc6627e8f9251ee4273f1182e3540bc5cf78c84ac74eddeb5a72d2","url":"https://ebible.org/Scriptures/engwebp_usfx.zip"}]
