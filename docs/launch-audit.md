@@ -29,7 +29,7 @@ With DevTools set to **Go offline**, the final plan retest loaded an unvisited p
 
 **Full source package: passed in Safari after storage cleanup.** The final normal-storage preview saved all 4,985 selected files (151.4 MB: BSB, study tools, maps and art), showed “Ready for offline reading,” and reported 159.3 MB browser usage including the shell. This was a fresh Safari installation, with checksum verification in the actual download path.
 
-Earlier Chrome downloads stopped with `Cache.put() encountered a network error`; a smaller translation-only retry also failed. No new completion was recorded and verified files stayed resumable. DevTools showed 154 MB cached and a much larger origin quota, ruling out a small configured origin quota. The Mac had 2.5–2.9 GB free and Corey subsequently freed about 11 GB. Disk pressure remains the leading hypothesis rather than a proven Chrome diagnosis. Chrome’s accessibility control then stopped responding, so the exact Chrome repeat could not be completed. That browser-specific manual follow-up remains in #72. The failure now has a readable recovery message, source-level console diagnostics, and a regression test proving resumability without false completion.
+Earlier Chrome downloads stopped with `Cache.put() encountered a network error`; a smaller translation-only retry also failed. No new completion was recorded and verified files stayed resumable. DevTools showed 154 MB cached and a much larger origin quota, ruling out a small configured origin quota. The Mac had 2.5–2.9 GB free and Corey subsequently made about 11 GB available. Disk pressure remains the leading hypothesis rather than a proven Chrome diagnosis. Chrome’s accessibility control then stopped responding, so Corey completed the exact repeat manually: BSB, study tools, and maps/art selected, followed by **Save for offline reading**. He confirmed “Ready for offline reading” in this conversation on 6 December 2026. This Chrome result is user-reported; the Safari result above was directly observed by the agent. The follow-up in #72 is resolved. The failure path has a readable recovery message, source-level console diagnostics, and a regression test proving resumability without false completion.
 
 ## Performance and limits
 
@@ -43,7 +43,7 @@ The starter collection has 13 artworks and 19 passage associations, not an image
 - #67: Corey reviews the 13 starter artworks, 55 daily verse selections, 14 factual cards, and six reading plans.
 - #68: Corey approves the release, domain, main merge, hosting setup, DNS, and public availability.
 - #69: post-launch Search Console and optional Fathom setup. Analytics is disabled without an explicit production public site ID. Private/search/plan paths and query data are excluded.
-- #72: storage cleanup and a complete Safari download are done; manually confirm the Chrome repeat because its automation controls remain unresponsive.
+- #72: resolved after storage cleanup, a directly observed complete Safari download, and Corey’s confirmation of the complete Chrome repeat.
 - #54 and #57: future Chrome new-tab extension and native Mac/iOS shells.
 
-The production release should stay unapproved until the browser follow-up and content/release decisions are resolved. See `deployment.md` for the exact main-only workflow and its one-time setup. No production approval is inferred from the earlier instruction to build the app.
+The browser follow-up is resolved. The production release still awaits the content/release decisions above. See `deployment.md` for the exact main-only workflow and its one-time setup. No production approval is inferred from the earlier instruction to build the app.
