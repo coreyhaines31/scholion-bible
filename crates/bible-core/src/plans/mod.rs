@@ -199,3 +199,5 @@ pub fn catch_up(
     Ok(days)
 }
 
+#[cfg(test)]
+mod tests;

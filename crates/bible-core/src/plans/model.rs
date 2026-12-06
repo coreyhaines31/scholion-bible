@@ -52,4 +52,3 @@ pub struct ReadingDay {
     pub date: Option<String>,
     pub attachments: Vec<Attachment>,
 }
-
