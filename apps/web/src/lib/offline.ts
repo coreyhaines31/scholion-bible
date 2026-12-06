@@ -61,6 +61,16 @@ export async function downloadPack(
     throw new Error("Choose at least one translation.");
   const assets = selectedAssets(catalog, choice),
     cache = await caches.open(dataCacheName(catalog.revision));
+  async function store(url: string, response: Response) {
+    try {
+      await cache.put(url, response);
+    } catch (cause) {
+      throw new Error(
+        "The browser couldn’t save a downloaded file. Check available storage, then save again to resume.",
+        { cause },
+      );
+    }
+  }
   let cursor = 0,
     done = 0,
     bytes = 0;
@@ -95,7 +105,7 @@ export async function downloadPack(
           throw new Error(
             "A source file changed during download. Refresh before trying again.",
           );
-        await cache.put(asset.url, response);
+        await store(asset.url, response);
       }
       done++;
       bytes += asset.bytes;
@@ -109,7 +119,7 @@ export async function downloadPack(
     await Promise.allSettled(jobs);
     throw error;
   }
-  await cache.put(
+  await store(
     "/data/catalog.json",
     new Response(JSON.stringify(catalog), {
       headers: { "Content-Type": "application/json" },

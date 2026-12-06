@@ -84,3 +84,41 @@ it("checks source bytes before caching and resumes a verified file without downl
   expect(files.has(source.assets[1].url)).toBe(false);
   expect(saved).toHaveBeenCalledTimes(2);
 });
+
+it("keeps verified files resumable after a browser cache write fails", async () => {
+  const files = new Map<string, Response>();
+  const fetcher = vi.fn(async () => new Response("text"));
+  const saved = vi.fn();
+  let fail = true;
+  vi.stubGlobal("location", { origin: "https://example.test" });
+  vi.stubGlobal("caches", {
+    open: async () => ({
+      match: async (url: string) => files.get(url),
+      put: async (url: string, response: Response) => {
+        if (fail && url.endsWith("/2.json"))
+          throw new TypeError("Cache.put() encountered a network error");
+        files.set(url, response);
+      },
+    }),
+  });
+  vi.stubGlobal("fetch", fetcher);
+  vi.stubGlobal("localStorage", { setItem: saved });
+  const source = catalog([
+    asset("/data/translations/bsb/john/1.json", "translations", "bsb"),
+    asset("/data/translations/bsb/john/2.json", "translations", "bsb"),
+  ]);
+  const save = () =>
+    downloadPack(
+      source,
+      { translations: ["bsb"], study: false, visuals: false },
+      new AbortController().signal,
+      () => {},
+    );
+  await expect(save()).rejects.toThrow("Check available storage");
+  expect(saved).not.toHaveBeenCalled();
+  expect(files.has(source.assets[0].url)).toBe(true);
+  fail = false;
+  await save();
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(saved).toHaveBeenCalledTimes(1);
+});
