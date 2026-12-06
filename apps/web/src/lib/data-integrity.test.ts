@@ -101,4 +101,18 @@ describe('the shipped source collection', () => {
       }
     }
   });
+
+  it('ships only credited local artwork with explicit passage relationships', () => {
+    type Art = { id: string; artist: string; image: string; sourceUrl: string; license: string; credit: string; date: string; passages: { relation: string; bookSlug: string }[] };
+    const works = read('art.json') as Art[];
+    expect(works).toHaveLength(13);
+    for (const work of works) {
+      expect(work.image).toMatch(/^art\/[a-z0-9-]+\.webp$/);
+      expect(work.sourceUrl).toMatch(/^https:\/\//);
+      expect(work.credit.length).toBeGreaterThan(10);
+      expect(['Public Domain', 'CC0-1.0']).toContain(work.license);
+      expect(work.passages.every(p => ['scene', 'thematic'].includes(p.relation) && p.bookSlug)).toBe(true);
+    }
+    expect(works.find(work => work.artist === 'Eugène Delacroix')?.date).toBe('1853 or earlier');
+  });
 });
