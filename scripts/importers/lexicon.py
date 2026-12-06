@@ -42,9 +42,17 @@ def run(source_root):
     for language, prefix, source_id in [('greek', 'G', 'step-tbesg'), ('hebrew', 'H', 'step-tbesh')]:
         path = ROOT / f'data/packs/lexicon/{language}.json'
         write_json(path, groups[prefix])
+        chunks = {}
+        for strong, value in groups[prefix].items():
+            chunks.setdefault(int(strong[1:]) // 100, {})[strong] = value
+        chunk_paths = []
+        for number, values in sorted(chunks.items()):
+            chunk_path = ROOT / f'data/packs/lexicon/chunks/{prefix.lower()}{number}.json'
+            write_json(chunk_path, values)
+            chunk_paths.append(chunk_path)
         source = next(source for source in sources if source['id'] == source_id).copy()
         source['notes'] += ' Numeric lexical IDs include documented STEP additions; occurrence counts describe the shipped Berean alignment corpus, not every possible manuscript tradition.'
-        register_source(source, [path, index_path])
+        register_source(source, [path, index_path, *chunk_paths])
     print(f'Imported {len(all_entries):,} entries in {len(complete_index):,} lexical groups; every emitted token ID resolves')
     print('G3056:', groups['G']['G3056']['occurrences'], 'tokens in', groups['G']['G3056']['verseCount'], 'BSB verses')
 
