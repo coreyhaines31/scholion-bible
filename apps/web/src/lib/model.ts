@@ -17,7 +17,7 @@ export type Art = { id: string; title: string; artist: string; date: string; ima
 export type Place = { id: string; name: string; slug: string; latitude: number | null; longitude: number | null; confidence: { label: string }; sourceUrl: string; osmDerivedFields?: string[]; references: { bookSlug: string; chapter: number; verse: number }[] };
 export type Basemap = { id: string; title: string; file: string; width: number; height: number; bounds: { west: number; east: number; north: number; south: number }; credit: string; sourceUrl: string; license: string };
 
-export function isTranslation(value: string): value is Translation { return value in translations; }
+export function isTranslation(value: string): value is Translation { return Object.hasOwn(translations, value); }
 export function findBook(slug: string) { return books.find(book => book.slug === slug); }
 export function chapterHref(book: string, chapter = 1, translation: Translation = "bsb", verse?: number) { return `/bible/${translation}/${book}/${chapter}${verse ? `#v${verse}` : ""}`; }
 export function referenceHref(ref: string, translation: Translation = "bsb") { const [book, chapter, verse] = ref.split("."); return chapterHref(book, Number(chapter), translation, Number(verse)); }
