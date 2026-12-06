@@ -19,6 +19,7 @@ def register_source(source, paths):
         'id': source['id'], 'title': source.get('title', source.get('name', source['id'])),
         'license': source['license'], 'url': source.get('sourceHome', source.get('sourceUrl', source.get('url'))),
         'licenseUrl': source.get('licenseUrl', ''), 'attribution': source['attribution'],
+        'attributionUrl': source.get('attributionUrl', source.get('sourceHome', source.get('sourceUrl', source.get('url')))),
         'fetchedAt': source.get('fetchedAt', '2026-12-06'), 'notes': source.get('notes', ''),
         'files': [{'path': str(Path(path).relative_to(ROOT)), 'sha256': hashlib.sha256(Path(path).read_bytes()).hexdigest()} for path in sorted(set(map(Path, paths)))],
     }
