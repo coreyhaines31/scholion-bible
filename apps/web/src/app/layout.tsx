@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-export const metadata: Metadata = { title: "Scholion Bible", description: "A free, open study Bible. A closer reading." };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en"><body>{children}</body></html>; }
+import { Header, Footer } from "@/components/shell";
+import { appearanceScript } from "@/components/appearance";
+export const metadata: Metadata = { metadataBase: new URL("https://scholionbible.com"), title: { default: "Scholion Bible — A closer reading.", template: "%s | Scholion Bible" }, description: "A free, open study Bible with original words, commentary, cross-references, maps, art, and reading plans.", robots: { index: false, follow: false }, icons: { icon: "/brand/favicon.svg", apple: "/brand/apple-touch-icon.png" } };
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: appearanceScript }}/></head><body><Header/>{children}<Footer/></body></html>; }
