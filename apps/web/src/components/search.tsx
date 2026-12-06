@@ -3,10 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { Search as SearchIcon, ArrowRight, X } from "lucide-react";
 import { books, chapterHref, translations, type Translation } from "@/lib/model";
 import type { Reference, SearchPage } from "@/lib/search-fallback";
+import { useUrlParameter } from "@/lib/use-url-parameter";
 type Result = { seq: number; key?: string; reference?: Reference | null; page?: SearchPage; error?: string; engine?: string; milliseconds?: number };
 
 export function Search({ initialQuery = "" }: { initialQuery?: string }) {
-  const [query, setQuery] = useState(initialQuery), [translation, setTranslation] = useState<Translation>("bsb"), [scope, setScope] = useState("all"), [offset, setOffset] = useState(0), [result, setResult] = useState<Result | null>(null), [busy, setBusy] = useState(false);
+  const urlQuery = useUrlParameter("q", initialQuery).slice(0, 200);
+  const [draft, setQuery] = useState<string | undefined>(undefined), [translation, setTranslation] = useState<Translation>("bsb"), [scope, setScope] = useState("all"), [offset, setOffset] = useState(0), [result, setResult] = useState<Result | null>(null), [busy, setBusy] = useState(false);
+  const query = draft ?? urlQuery;
   const worker = useRef<Worker | null>(null), sequence = useRef(0), input = useRef<HTMLInputElement>(null);
   useEffect(() => { const instance = new Worker(new URL("../workers/search-worker.ts", import.meta.url)); worker.current = instance; instance.onmessage = event => { if (event.data.seq === sequence.current) { setResult(event.data); setBusy(false); } }; instance.onerror = () => { setResult({ seq: sequence.current, error: "Search couldn’t start. Reload this page to try again." }); setBusy(false); }; return () => { worker.current = null; instance.terminate(); }; }, []);
   const requestKey = JSON.stringify([query, translation, scope, offset]);
