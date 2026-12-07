@@ -3,10 +3,11 @@
 import { AppLink as Link } from "./app-link";
 import { useState } from "react";
 import { books, chapterHref } from "@/lib/model";
-import { useWorkspace } from "./workspace-context";
+import { useMobileNavigation, useWorkspace } from "./workspace-context";
 
 export function BookNavigation() {
   const { passage } = useWorkspace();
+  const dismissNavigation = useMobileNavigation();
   const [expanded, setExpanded] = useState<string | undefined>();
   const expandedBook = expanded ?? passage?.book;
   const translation = passage?.translation ?? "bsb";
@@ -57,7 +58,10 @@ export function BookNavigation() {
                             ? "page"
                             : undefined
                         }
-                        onClick={() => setExpanded(undefined)}
+                        onClick={(event) => {
+                          setExpanded(undefined);
+                          dismissNavigation(event);
+                        }}
                       >
                         {index + 1}
                       </Link>

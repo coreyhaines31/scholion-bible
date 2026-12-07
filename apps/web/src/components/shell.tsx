@@ -19,6 +19,7 @@ import { BookNavigation } from "./book-navigation";
 import {
   WorkspaceContext,
   useWorkspace,
+  useMobileNavigation,
   type WorkspacePane,
   type WorkspacePassage,
   type WorkspaceSearch,
@@ -178,6 +179,7 @@ function Header() {
 function NavigationPane() {
   const path = usePathname();
   const { pane, setPane, search, startTour } = useWorkspace();
+  const dismissNavigation = useMobileNavigation();
   function closeNavigation() {
     setPane(null);
     document
@@ -236,6 +238,7 @@ function NavigationPane() {
                 key={href}
                 href={href}
                 aria-current={path === href ? "page" : undefined}
+                onClick={dismissNavigation}
               >
                 <Icon size={18} />
                 {label}
@@ -253,10 +256,18 @@ function NavigationPane() {
             Quick tour
           </button>
           <div>
-            <Link href="/bible">All books & translations</Link>
-            <Link href="/strongs">Greek & Hebrew lexicon</Link>
-            <Link href="/about">About Scholion</Link>
-            <Link href="/credits">Sources & credits</Link>
+            <Link href="/bible" onClick={dismissNavigation}>
+              All books & translations
+            </Link>
+            <Link href="/strongs" onClick={dismissNavigation}>
+              Greek & Hebrew lexicon
+            </Link>
+            <Link href="/about" onClick={dismissNavigation}>
+              About Scholion
+            </Link>
+            <Link href="/credits" onClick={dismissNavigation}>
+              Sources & credits
+            </Link>
           </div>
           <p>
             A closer reading.

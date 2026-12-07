@@ -5,8 +5,10 @@ import {
   useContext,
   type Dispatch,
   type SetStateAction,
+  type MouseEvent,
 } from "react";
 import type { Translation } from "@/lib/model";
+import { writeWorkspaceSession } from "@/lib/workspace-session";
 
 export type WorkspacePassage = {
   book: string;
@@ -34,4 +36,22 @@ export function useWorkspace() {
   const workspace = useContext(WorkspaceContext);
   if (!workspace) throw new Error("Reader tools require the app workspace.");
   return workspace;
+}
+
+export function useMobileNavigation() {
+  const { setPane, search } = useWorkspace();
+  return (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      !window.matchMedia("(max-width: 760px)").matches
+    )
+      return;
+    setPane(null);
+    writeWorkspaceSession({ pane: null, search });
+  };
 }
