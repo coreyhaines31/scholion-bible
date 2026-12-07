@@ -964,3 +964,36 @@
 .geographic-map .map-marker.selected::after {
   display: block;
 }
+
+.workspace-page .daily-discovery {
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+.workspace-page .daily-discovery .section-head {
+  margin-bottom: 24px;
+}
+.workspace-page .daily-discovery time {
+  font-size: 0.8125rem;
+  max-width: none;
+  text-align: left;
+}
+.workspace-page .daily-grid {
+  gap: 16px;
+}
+.workspace-page .daily-grid > article {
+  padding: 20px;
+  border-radius: 8px;
+}
+.workspace-page .daily-grid .eyebrow {
+  font-size: 0.625rem;
+  margin-bottom: 16px;
+}
+.workspace-page .daily-verse blockquote {
+  font-size: 1.25rem;
+  line-height: 1.7;
+}
+.workspace-page .daily-fact h3 {
+  font: 500 1rem/1.4 var(--sans);
+  margin: 0 0 12px;
+}
