@@ -9,6 +9,13 @@
 .r3-lockup > svg {
   flex: none;
 }
+.colophon-wordmark {
+  display: block;
+  width: 156px;
+  height: 40px;
+  background: currentColor;
+  mask: url("/brand/wordmark.svg?v=colophon-1") center/contain no-repeat;
+}
 .r3-wordmark {
   font:
     400 28px/1 Crimson,

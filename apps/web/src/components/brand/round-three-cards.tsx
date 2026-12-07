@@ -24,11 +24,14 @@ export function RoundThreeCards({
           className="r3-card"
           key={concept.id}
           data-active={active === concept.id}
+          data-selected={concept.id === "colophon"}
         >
           <div className="r3-card-label">
             <span>
               <b>{concept.letter}</b>
-              {concept.category}
+              {concept.id === "colophon"
+                ? "Selected direction"
+                : concept.category}
             </span>
             <button
               onClick={() => onPreview(concept.id)}

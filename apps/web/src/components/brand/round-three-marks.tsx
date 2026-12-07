@@ -1,4 +1,5 @@
 import "./round-three-marks.css";
+import { colophonPath } from "@/lib/brand";
 
 export const roundThreeConcepts = [
   {
@@ -68,7 +69,7 @@ export const roundThreeConcepts = [
       "A round, balanced silhouette that differs from the book and letter options.",
     tradeoff:
       "Most expressive. The Bible connection comes through more subtly.",
-    path: "M28 6C16 6 6 16 6 28H20C25 28 28 25 28 20V6ZM36 6V20C36 25 39 28 44 28H58C58 16 48 6 36 6ZM58 36H44C39 36 36 39 36 44V58C48 58 58 48 58 36ZM28 58V44C28 39 25 36 20 36H6C6 48 16 58 28 58Z",
+    path: colophonPath,
     viewBox: "0 0 64 64",
   },
 ] as const;
@@ -96,6 +97,17 @@ export function RoundThreeMark({
 }
 
 export function RoundThreeLockup({ id }: { id: RoundThreeId }) {
+  if (id === "colophon") {
+    return (
+      <span
+        className="r3-lockup r3-colophon"
+        role="img"
+        aria-label="Scholion Bible"
+      >
+        <span className="colophon-wordmark" aria-hidden="true" />
+      </span>
+    );
+  }
   return (
     <span className={`r3-lockup r3-${id}`}>
       <RoundThreeMark id={id} size={34} />

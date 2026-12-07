@@ -141,8 +141,9 @@ export function LogoConcepts({ original = false }: { original?: boolean }) {
         <p className="eyebrow">Margin studies · round two</p>
         <h1>A note beside the text.</h1>
         <p>
-          C — The reference mark is the selected Scholion identity. The other
-          margin studies remain here as design history.
+          Earlier explorations of the margin and reference mark, kept as design
+          history. D — The colophon from round three is now the selected
+          identity.
         </p>
       </div>
       <div
@@ -157,7 +158,7 @@ export function LogoConcepts({ original = false }: { original?: boolean }) {
               <span>
                 {concept.number} · {concept.category}
               </span>
-              {concept.id === "reference" && <span>Selected direction</span>}
+              {concept.id === "reference" && <span>Earlier selection</span>}
             </div>
             <div className="concept-stage">
               <Lockup id={concept.id} />
@@ -272,16 +273,16 @@ export function LogoConcepts({ original = false }: { original?: boolean }) {
           </div>
         </div>
         <p className="identity-note">
-          C is now the app’s identity. Changing a preview here does not change
+          These are archived studies. Changing a preview here does not change
           the reader.
         </p>
       </section>
       <section className="identity-review-notes">
         <h2>The reference mark.</h2>
         <p>
-          Selected by Corey on 6 December 2026. The final kit includes outlined
-          vector wordmarks, light and inverse marks, transparent PNGs, a vector
-          PDF, favicons and app icons.
+          An earlier selection, superseded by the colophon in round three. The
+          current kit includes outlined vector wordmarks, light and inverse
+          marks, transparent PNGs, a vector PDF, favicons, and app icons.
         </p>
         <p>
           <a
@@ -289,13 +290,17 @@ export function LogoConcepts({ original = false }: { original?: boolean }) {
             href="/brand/scholion-bible-logo-kit.zip"
             download
           >
-            Download the logo kit
+            Download the current colophon kit
           </a>
         </p>
         <p>
           <a
             className="text-link"
-            href={original ? "/brand-review" : "/brand-review/original"}
+            href={
+              original
+                ? "/brand-review/margin-studies"
+                : "/brand-review/original"
+            }
           >
             {original
               ? "Return to the refinements"
@@ -303,8 +308,12 @@ export function LogoConcepts({ original = false }: { original?: boolean }) {
           </a>
         </p>
         <p>
-          The application uses one solid ink with the reference mark beside the
-          Scholion wordmark. Earlier studies are retained for reference.
+          <a
+            className="text-link"
+            href="/brand-review/round-three?concept=colophon"
+          >
+            See the selected colophon identity
+          </a>
         </p>
         <p>
           Process: Zach’s logo-design skill · Simple, Appropriate, Distinct.
