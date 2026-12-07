@@ -487,32 +487,67 @@
   margin-top: 28px;
 }
 .tour-coach {
-  flex: none;
+  position: fixed;
+  z-index: 20;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 20px;
+  width: 276px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100dvh - var(--header-height) - 40px);
+  overflow: auto;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 8%);
+}
+.tour-coach[data-expanded="false"] {
+  width: auto;
+  padding: 4px;
+}
+.tour-coach-header {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 14px 28px;
+  justify-content: space-between;
+  gap: 4px;
+}
+.tour-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 8px;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 7px;
+  font-size: 0.75rem;
+}
+.tour-toggle:hover {
   background: var(--subtle);
-  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.tour-count {
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+.tour-chevron {
+  transition: transform 180ms ease;
+}
+.tour-coach[data-expanded="true"] .tour-chevron {
+  transform: rotate(180deg);
 }
 .tour-coach-icon {
   flex-shrink: 0;
   color: var(--accent);
 }
 .tour-coach-copy {
-  flex: 1;
+  padding: 10px 12px 0;
 }
 .tour-coach h2 {
   font: 500 0.875rem var(--sans);
-  margin: 0 0 4px;
-}
-.tour-coach h2 span {
-  color: var(--muted);
-  margin-left: 8px;
-  font-size: 0.6875rem;
+  margin: 0 0 8px;
 }
 .tour-coach p {
-  max-width: 850px;
   font-size: 0.8125rem;
   line-height: 1.6;
   margin: 0;
@@ -521,15 +556,16 @@
 .tour-coach-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 12px;
-  flex-shrink: 0;
+  padding: 16px 12px 8px;
 }
 .tour-destinations {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 20px;
-  margin-top: 7px;
+  margin-top: 12px;
 }
 .tour-destinations .text-link {
   display: inline-flex;
@@ -543,7 +579,7 @@
   min-height: 36px;
   padding: 6px 10px;
 }
-.tour-coach-actions .icon-button {
+.tour-coach-header .icon-button {
   width: 32px;
   height: 32px;
 }
@@ -1023,17 +1059,9 @@
 }
 @media (max-width: 760px) {
   .tour-coach {
-    padding: 12px 16px;
-    align-items: flex-start;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .tour-coach-copy {
-    min-width: calc(100% - 40px);
-  }
-  .tour-coach-actions {
-    width: 100%;
-    justify-content: flex-end;
+    left: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 24px);
   }
   .tour-coach p {
     font-size: 0.75rem;
