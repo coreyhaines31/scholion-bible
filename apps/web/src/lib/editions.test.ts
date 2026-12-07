@@ -64,6 +64,7 @@ it("preserves lettered and additional-book annotations through both backup forma
   ]);
   for (const format of ["json", "markdown"] as const)
     expect(parseBackup(serializeBackup(backup, format))).toEqual(backup);
+  expect(serializeBackup(backup, "markdown")).toContain("Esther (Greek) 1:12a");
   expect(() =>
     recordSchema.parse({ ...backup.records[0], translation: undefined }),
   ).toThrow();

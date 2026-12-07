@@ -244,7 +244,7 @@ export function serializeBackup(backup: Backup, format: "json" | "markdown") {
     } else {
       const book = findBook(record.book, record.translation ?? "bsb")!;
       lines.push(
-        `## ${book.name} ${record.chapter}${record.verse ? `:${record.verse}` : ""}`,
+        `## ${book.name} ${record.chapter}${record.verse ? `:${record.anchor ?? record.verse}` : ""}${record.translation ? ` · ${translations[record.translation]}` : ""}`,
         "",
         record.type === "note"
           ? record.text

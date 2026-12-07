@@ -424,7 +424,7 @@ export function Search({
             >
               <div className="result-reference">
                 {books[hit.book - 1].name} {hit.chapter}:
-                {hit.label ?? hit.anchor ?? hit.verse}
+                {hit.anchor ?? hit.label ?? hit.verse}
                 <span>{translation.toUpperCase()}</span>
               </div>
               <p>

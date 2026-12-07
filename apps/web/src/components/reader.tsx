@@ -451,6 +451,12 @@ export function Reader({
                             >
                               <a
                                 className="verse-number"
+                                title={
+                                  verse.label &&
+                                  verse.label !== verseAnchor(verse)
+                                    ? `Publisher’s printed verse label: ${verse.label}`
+                                    : undefined
+                                }
                                 href={
                                   homeMode
                                     ? chapterHref(

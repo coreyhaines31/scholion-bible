@@ -79,7 +79,7 @@ export function translationPassage(
 }
 export const verseAnchor = (verse: Verse) =>
   verse.anchor ?? String(verse.verse);
-export const verseLabel = (verse: Verse) => verse.label ?? verseAnchor(verse);
+export const verseLabel = (verse: Verse) => verseAnchor(verse);
 export type Verse = {
   verse: number;
   anchor?: string;
