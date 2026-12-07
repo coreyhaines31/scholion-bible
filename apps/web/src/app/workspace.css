@@ -119,6 +119,24 @@
   background: transparent;
   backdrop-filter: none;
 }
+.passage-popover {
+  width: min(420px, calc(100vw - 24px));
+}
+.passage-popover .chapter-grid {
+  margin: 12px 0 0;
+  gap: 4px;
+}
+.passage-popover .chapter-choice {
+  min-height: 40px;
+  font-size: 0.8125rem;
+}
+.passage-popover .chapter-choice[aria-current="page"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.reading-options .reader-menu-action {
+  min-height: 40px;
+}
 .popover-heading {
   display: flex;
   align-items: center;

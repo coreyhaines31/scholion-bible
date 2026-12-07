@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink as Link } from "./app-link";
 import { books, chapterHref } from "@/lib/model";
 import { useWorkspace } from "./workspace-context";
 

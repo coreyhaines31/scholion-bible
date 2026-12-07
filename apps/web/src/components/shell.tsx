@@ -1,6 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import { AppLink as Link } from "./app-link";
 import { usePathname } from "next/navigation";
 import {
   Search,
