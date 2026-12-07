@@ -9,6 +9,7 @@ import {
   translationPassage,
   studyAvailable,
   neighborChapter,
+  referenceHref,
   type Chapter,
 } from "./model";
 import { canonicalBible } from "./canonical";
@@ -24,6 +25,16 @@ import {
 } from "./backup";
 
 const root = resolve(process.cwd(), "../../data/packs");
+it("keeps cross-references readable when the chosen edition lacks the passage", () => {
+  expect(referenceHref("luke.11.32", "e2t")).toBe("/bible/bsb/luke/11#v32");
+  expect(referenceHref("genesis.18.20", "e2t")).toBe(
+    "/bible/bsb/genesis/18#v20",
+  );
+  expect(referenceHref("john.3.16", "jps")).toBe("/bible/bsb/john/3#v16");
+  expect(referenceHref("jonah.1.2", "e2t")).toBe("/bible/e2t/jonah/1#v2");
+  expect(referenceHref("john.3.16", "ylt")).toBe("/bible/ylt/john/3#v16");
+});
+
 it("routes partial editions and additional books only to published chapters", () => {
   expect(translationIds).toHaveLength(72);
   expect(canonicalBible("weymouth", "genesis", "1")).toBeNull();
