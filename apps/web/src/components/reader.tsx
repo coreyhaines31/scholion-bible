@@ -336,6 +336,9 @@ export function Reader({
                       key={verse.verse}
                       id={`v${verse.verse}`}
                       data-highlight={highlight(verse.verse)}
+                      data-study-selected={
+                        studyVisible && selected.verse === verse.verse
+                      }
                     >
                       <p className="verse-paragraph">
                         <sup className="verse-number">{verse.verse}</sup>
@@ -369,6 +372,9 @@ export function Reader({
                             key={verse.verse}
                             id={`v${verse.verse}`}
                             data-highlight={highlight(verse.verse)}
+                            data-study-selected={
+                              studyVisible && selected.verse === verse.verse
+                            }
                           >
                             <a
                               className="verse-number"

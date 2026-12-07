@@ -296,6 +296,25 @@
   width: 100%;
   padding-top: 36px;
 }
+.verse-span {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  border-radius: 3px;
+}
+.verse-span[data-study-selected="true"]:not([data-highlight]),
+.parallel-verse[data-study-selected="true"]:not([data-highlight]) {
+  background: var(--accent-soft);
+}
+.verse-span[data-study-selected="true"],
+.parallel-verse[data-study-selected="true"] {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.verse-span[data-study-selected="true"] > .verse-number {
+  color: var(--accent);
+}
 .reader-page .study-panel {
   position: relative;
   inset: auto;
