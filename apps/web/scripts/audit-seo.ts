@@ -264,10 +264,12 @@ if (previewOrigin)
         /x-robots-tag:[^\r\n]*noindex/i.test(result.headers),
         `Review host ${route}: response header missing noindex`,
       );
+      const canonical = result.html.match(
+        /<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"/,
+      )?.[1];
       check(
-        result.html.includes(
-          `rel="canonical" href="${registry.origin}${route}"`,
-        ),
+        canonical &&
+          new URL(canonical).href === new URL(route, registry.origin).href,
         `Review host ${route}: incorrect canonical`,
       );
     },
