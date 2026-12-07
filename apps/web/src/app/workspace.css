@@ -940,3 +940,27 @@
   padding: 20px;
   margin: 16px 0 0;
 }
+
+.geographic-map .map-marker {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  box-shadow: none;
+}
+.geographic-map .map-marker::after {
+  content: attr(title);
+  display: none;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  left: 26px;
+  top: 2px;
+  padding: 4px 7px;
+  box-shadow: 0 2px 8px #0001;
+  pointer-events: none;
+}
+.geographic-map .map-marker:hover::after,
+.geographic-map .map-marker:focus-visible::after,
+.geographic-map .map-marker.selected::after {
+  display: block;
+}
