@@ -1,0 +1,15 @@
+export const compactBookNames: Record<string, string> = {
+  deuteronomy: "Deut",
+  "1-chronicles": "1 Chron",
+  "2-chronicles": "2 Chron",
+  ecclesiastes: "Eccl",
+  "song-of-songs": "Song",
+  lamentations: "Lam",
+  "1-corinthians": "1 Cor",
+  "2-corinthians": "2 Cor",
+  philippians: "Phil",
+  colossians: "Col",
+  "1-thessalonians": "1 Thess",
+  "2-thessalonians": "2 Thess",
+  revelation: "Rev",
+};

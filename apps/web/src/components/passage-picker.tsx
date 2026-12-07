@@ -5,22 +5,8 @@ import { ChevronDown, X } from "lucide-react";
 import { books, chapterHref, type Book, type Translation } from "@/lib/model";
 import { AppLink } from "./app-link";
 import { usePopover } from "./use-popover";
+import { compactBookNames } from "@/lib/book-names";
 
-const compactNames: Record<string, string> = {
-  deuteronomy: "Deut",
-  "1-chronicles": "1 Chron",
-  "2-chronicles": "2 Chron",
-  ecclesiastes: "Eccl",
-  "song-of-songs": "Song",
-  lamentations: "Lam",
-  "1-corinthians": "1 Cor",
-  "2-corinthians": "2 Cor",
-  philippians: "Phil",
-  colossians: "Col",
-  "1-thessalonians": "1 Thess",
-  "2-thessalonians": "2 Thess",
-  revelation: "Rev",
-};
 export function PassagePicker({
   book,
   chapter,
@@ -46,7 +32,7 @@ export function PassagePicker({
             {book.name} {chapter}
           </span>
           <span className="passage-book-compact" aria-hidden="true">
-            {compactNames[book.slug] ?? book.name} {chapter}
+            {compactBookNames[book.slug] ?? book.name} {chapter}
           </span>
         </span>
         <ChevronDown size={14} aria-hidden="true" />
