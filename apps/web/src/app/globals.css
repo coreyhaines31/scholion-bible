@@ -5129,7 +5129,7 @@ body:has(.reader-bar) .compact-brand {
   width: 156px;
   height: 36px;
   background: currentColor;
-  mask: url("/brand/wordmark.svg?v=colophon-1") center/contain no-repeat;
+  mask: url("/brand/colophon-1/wordmark.svg") center/contain no-repeat;
 }
 .sidebar-brand-art {
   width: 182px;
@@ -5242,7 +5242,7 @@ body:has(.reader-bar) .toolbar-section-title {
   .toolbar-brand-art {
     width: 32px;
     height: 32px;
-    mask-image: url("/brand/mark.svg?v=colophon-1");
+    mask-image: url("/brand/colophon-1/mark.svg");
   }
   .toolbar-section-title {
     max-width: calc(100vw - 240px);

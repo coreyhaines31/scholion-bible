@@ -156,10 +156,11 @@ worker.addEventListener("fetch", (event) => {
     event.respondWith(
       (async () => {
         const cache = await caches.open(shellName),
-          cached = await cache.match(url.pathname);
+          key = url.pathname + url.search,
+          cached = await cache.match(key);
         if (cached) return cached;
         const response = await fetch(request);
-        if (response.ok) await cache.put(url.pathname, response.clone());
+        if (response.ok) await cache.put(key, response.clone());
         return response;
       })(),
     );
