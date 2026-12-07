@@ -55,7 +55,7 @@ export default async function BookPage({ params }: Props) {
       <details>
         <summary>Also read in</summary>
         <div className="translation-links">
-          {translationIds
+          {(Object.keys(translations) as Translation[])
             .filter(
               (code) =>
                 code !== p.translation &&
