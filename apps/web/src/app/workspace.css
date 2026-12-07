@@ -371,6 +371,11 @@
 .panel-content .form-message:empty {
   display: none;
 }
+.panel-content > select {
+  width: 100%;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
 .panel-content .passage-note-form {
   margin-top: 16px;
 }
