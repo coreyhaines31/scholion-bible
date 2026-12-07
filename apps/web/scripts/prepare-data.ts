@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { constants } from "node:fs";
+import { gzipSync } from "node:zlib";
 import {
   readFile,
   writeFile,
@@ -233,7 +235,42 @@ if (
     path.join(root, ".data-cache", `previous-web-pack-${Date.now()}`),
   );
 }
-await cp(packRoot, target, { recursive: true });
+await cp(packRoot, target, {
+  recursive: true,
+  mode: constants.COPYFILE_FICLONE,
+});
+const serverRoot = path.join(root, "apps/web/server-data");
+const chapterGroups = new Map<string, string[]>();
+for (const relative of expected) {
+  if (relative.startsWith("search/") || relative === "catalog.json") continue;
+  if (relative.startsWith("translations/")) {
+    const key = path.dirname(relative);
+    chapterGroups.set(key, [...(chapterGroups.get(key) ?? []), relative]);
+  } else {
+    const destination = path.join(serverRoot, relative + ".gz");
+    await mkdir(path.dirname(destination), { recursive: true });
+    await writeFile(
+      destination,
+      gzipSync(await readFile(path.join(packRoot, relative)), { level: 9 }),
+    );
+  }
+}
+for (const [key, relatives] of chapterGroups) {
+  const chapters = Object.fromEntries(
+    await Promise.all(
+      relatives.map(async (relative) => [
+        path.basename(relative, ".json"),
+        JSON.parse(await readFile(path.join(packRoot, relative), "utf8")),
+      ]),
+    ),
+  );
+  const destination = path.join(serverRoot, key + ".json.gz");
+  await mkdir(path.dirname(destination), { recursive: true });
+  await writeFile(
+    destination,
+    gzipSync(JSON.stringify(chapters), { level: 9 }),
+  );
+}
 console.log(
   `Prepared data pack v1/${revision}: ${assets.length} assets, ${(assets.reduce((sum, asset) => sum + asset.bytes, 0) / 1_000_000).toFixed(1)} MB. Sources retain separate licenses.`,
 );

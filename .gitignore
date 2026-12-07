@@ -15,3 +15,4 @@ apps/web/public/wasm/
 apps/web/public/sw.js
 
 apps/web/next-env.d.ts
+apps/web/server-data/
