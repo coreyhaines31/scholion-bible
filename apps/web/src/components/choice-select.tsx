@@ -110,7 +110,10 @@ export function ChoiceSelect({
         aria-haspopup="listbox"
         aria-activedescendant={open ? `${id}-${active}` : undefined}
         popoverTarget={id}
-        onClick={() => setActive(selected)}
+        onClick={(event) => {
+          event.currentTarget.focus({ preventScroll: true });
+          setActive(selected);
+        }}
         onKeyDown={onKeyDown}
       >
         <span>{options[selected]?.label}</span>
