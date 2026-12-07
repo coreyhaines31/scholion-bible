@@ -44,6 +44,8 @@ npx --yes vercel@68.6.0 deploy --prod --skip-domain --archive=tgz --project scho
 
 The root prebuild hook installs the repository’s pinned Rust 1.100.1 toolchain and WASM target only inside Vercel’s build environment, using the [official rustup installer](https://rust-lang.org/tools/install/). Local builds and CI keep their existing toolchain setup. The normal license, WASM, SEO, function-size, and offline build gates still run. This path does not require copying the local login into GitHub or creating another credential.
 
+The root `.vercelignore` excludes local caches, private environment files, and generated output. Confirm the source list with `deploy --dry --json` before upload: the hosted build regenerates browser data, server packs, WASM, and the service worker from the pinned inputs. A local working copy’s generated assets must not be uploaded a second time.
+
 Verify the returned deployment URL before using `vercel promote <deployment-url> --scope coreys-apps` to assign production domains. `--skip-domain` keeps the previous production deployment serving while the build is checked. Do not use `--verify` if it would create a new protection-bypass secret; ordinary public HTTP checks suffice for this production target.
 
 ## Local production review
