@@ -38,6 +38,7 @@ const navigation = [
 export function AppShell({ children }: { children: ReactNode }) {
   const [pane, setPane] = useState<WorkspacePane>(null);
   const [passage, setPassage] = useState<WorkspacePassage | null>(null);
+  const [tourRequest, setTourRequest] = useState(0);
   const [search, setSearch] = useState<WorkspaceSearch>({
     query: "",
     translation: "bsb",
@@ -56,13 +57,22 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
   return (
     <WorkspaceContext
-      value={{ pane, setPane, passage, setPassage, search, setSearch }}
+      value={{
+        pane,
+        setPane,
+        passage,
+        setPassage,
+        search,
+        setSearch,
+        startTour: () => setTourRequest((value) => value + 1),
+      }}
     >
       <div
         className="app-shell"
         data-navigation={pane === "books" || pane === "search"}
       >
         <Header />
+        <Onboarding request={tourRequest} />
         <div className="app-workspace">
           <NavigationPane />
           <div className="app-content">
@@ -134,13 +144,12 @@ function Header() {
           </button>
         </div>
       </header>
-      <Onboarding autoStart showTrigger={false} />
     </>
   );
 }
 function NavigationPane() {
   const path = usePathname();
-  const { pane, setPane, search } = useWorkspace();
+  const { pane, setPane, search, startTour } = useWorkspace();
   return (
     <aside
       id="navigation-pane"
@@ -201,7 +210,15 @@ function NavigationPane() {
             ))}
         </nav>
         <div className="sidebar-bottom">
-          <Onboarding onOpen={() => setPane(null)} />
+          <button
+            className="text-link"
+            onClick={() => {
+              setPane(null);
+              startTour();
+            }}
+          >
+            Quick tour
+          </button>
           <div>
             <Link href="/about">About Scholion</Link>
             <Link href="/credits">Sources & credits</Link>

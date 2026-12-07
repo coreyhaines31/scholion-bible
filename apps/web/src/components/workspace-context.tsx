@@ -27,6 +27,7 @@ export const WorkspaceContext = createContext<{
   setPassage: Dispatch<SetStateAction<WorkspacePassage | null>>;
   search: WorkspaceSearch;
   setSearch: Dispatch<SetStateAction<WorkspaceSearch>>;
+  startTour: () => void;
 } | null>(null);
 
 export function useWorkspace() {

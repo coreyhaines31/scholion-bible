@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   Languages,
@@ -36,145 +36,88 @@ const steps = [
     icon: Download,
   },
 ];
-export function Onboarding({
-  autoStart = false,
-  showTrigger = true,
-  onOpen,
-}: {
-  autoStart?: boolean;
-  showTrigger?: boolean;
-  onOpen?: () => void;
-}) {
-  const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null),
-    [step, setStep] = useState(0);
+export function Onboarding({ request = 0 }: { request?: number }) {
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState(0);
+  const next = useRef<HTMLButtonElement>(null);
   const key =
     process.env.NEXT_PUBLIC_QA_STORAGE === "1"
       ? "scholion.qa.tour.v1"
       : "scholion.tour.v1";
   useEffect(() => {
-    if (!autoStart) return;
     const timer = window.setTimeout(() => {
       try {
-        if (!localStorage.getItem(key)) dialog.current?.showModal();
+        if (!localStorage.getItem(key)) setOpen(true);
       } catch {
-        dialog.current?.showModal();
+        setOpen(true);
       }
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [autoStart, key]);
+  }, [key]);
+  useEffect(() => {
+    if (!request) return;
+    const frame = requestAnimationFrame(() => {
+      setStep(0);
+      setOpen(true);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [request]);
+  useEffect(() => {
+    if (open && request) next.current?.focus({ preventScroll: true });
+  }, [open, request]);
   function finish() {
     try {
       localStorage.setItem(key, "seen");
     } catch {
-      /* The tour remains dismissible when browser storage is unavailable. */
+      /* The guide remains dismissible without browser storage. */
     }
-    dialog.current?.close();
+    setOpen(false);
   }
+  if (!open) return null;
   const current = steps[step],
     Icon = current.icon;
   return (
-    <>
-      {showTrigger && (
-        <button
-          className="text-link tour-trigger"
-          onClick={() => {
-            onOpen?.();
-            setStep(0);
-            dialog.current?.showModal();
-          }}
-        >
-          Quick tour
-        </button>
-      )}
-      <dialog
-        ref={dialog}
-        className="onboarding-dialog"
-        aria-labelledby={titleId}
-        onCancel={finish}
-      >
-        <div className="tour-top">
-          <span className="eyebrow">
-            A closer reading · {step + 1} of {steps.length}
+    <aside
+      className="tour-coach"
+      aria-label="Getting started"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") finish();
+      }}
+    >
+      <Icon size={22} className="tour-coach-icon" aria-hidden="true" />
+      <div className="tour-coach-copy">
+        <h2>
+          {current.title}{" "}
+          <span>
+            {step + 1} / {steps.length}
           </span>
-          <button
-            className="icon-button"
-            aria-label="Skip the tour"
-            onClick={finish}
-          >
-            <X size={20} />
+        </h2>
+        <p>{current.body}</p>
+      </div>
+      <div className="tour-coach-actions">
+        {step > 0 && (
+          <button className="text-link" onClick={() => setStep(step - 1)}>
+            Back
           </button>
-        </div>
-        <div className="tour-icon">
-          <Icon size={27} />
-        </div>
-        <h2 id={titleId}>{current.title}</h2>
-        <p className="tour-copy">{current.body}</p>
-        <div className="tour-example" aria-hidden="true">
-          {step === 0 ? (
-            <>
-              <span>John 3</span>
-              <span className="pill">BSB</span>
-              <span className="pill">Compare</span>
-            </>
-          ) : step === 1 ? (
-            <>
-              <span lang="grc" className="tour-greek">
-                λόγος
-              </span>
-              <span>G3056</span>
-              <span className="muted">word</span>
-            </>
-          ) : step === 2 ? (
-            <>
-              <PencilLine size={17} />
-              <span>A thought. A question. A connection.</span>
-            </>
-          ) : step === 3 ? (
-            <>
-              <CalendarDays size={20} />
-              <span>Seven days in John</span>
-            </>
-          ) : (
-            <>
-              <BookOpen size={20} />
-              <span>The Bible, wherever you are.</span>
-            </>
-          )}
-        </div>
-        <div className="tour-bottom">
-          <div
-            className="tour-progress"
-            aria-label={`Step ${step + 1} of ${steps.length}`}
-          >
-            {steps.map((_, index) => (
-              <span key={index} className={index === step ? "active" : ""} />
-            ))}
-          </div>
-          <div className="tour-actions">
-            {step > 0 && (
-              <button
-                className="button quiet"
-                onClick={() => setStep(step - 1)}
-              >
-                Back
-              </button>
-            )}
-            <button
-              className="button primary"
-              onClick={() =>
-                step === steps.length - 1 ? finish() : setStep(step + 1)
-              }
-            >
-              {step === steps.length - 1 ? "Begin reading" : "Next"}
-              <ArrowRight size={17} />
-            </button>
-          </div>
-        </div>
-        <button className="text-link tour-skip" onClick={finish}>
-          Skip for now
+        )}
+        <button
+          ref={next}
+          className="button"
+          onClick={() =>
+            step === steps.length - 1 ? finish() : setStep(step + 1)
+          }
+        >
+          {step === steps.length - 1 ? "Start reading" : "Next"}
+          <ArrowRight size={16} />
         </button>
-      </dialog>
-    </>
+        <button
+          className="icon-button"
+          aria-label="Skip the tour"
+          onClick={finish}
+        >
+          <X size={18} />
+        </button>
+      </div>
+    </aside>
   );
 }
