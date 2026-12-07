@@ -1,6 +1,7 @@
 import { seoMetadata } from "@/lib/seo.server";
 import { PageSchema } from "@/components/page-schema";
-import { books, translations } from "@/lib/model";
+import { books } from "@/lib/model";
+import { EditionCatalog } from "@/components/edition-catalog";
 export const generateMetadata = () => seoMetadata("/bible");
 export default function BiblePage() {
   return (
@@ -18,28 +19,25 @@ export default function BiblePage() {
           Find a passage
         </a>
       </div>
-      <div className="translation-links">
-        {Object.entries(translations).map(([code, name]) => (
-          <a href={`/bible/${code}`} key={code} className="button">
-            {name} <span className="pill">{code.toUpperCase()}</span>
-          </a>
+      <details className="default-book-browser">
+        <summary>Browse books in the Berean Standard Bible</summary>
+        {["OT", "NT"].map((testament) => (
+          <section key={testament} className="book-section">
+            <h2>{testament === "OT" ? "Old Testament" : "New Testament"}</h2>
+            <div className="book-grid">
+              {books
+                .filter((book) => book.testament === testament)
+                .map((book) => (
+                  <a key={book.slug} href={`/bible/bsb/${book.slug}`}>
+                    <span>{book.name}</span>
+                    <small>{book.chapters} chapters</small>
+                  </a>
+                ))}
+            </div>
+          </section>
         ))}
-      </div>
-      {["OT", "NT"].map((testament) => (
-        <section key={testament} className="book-section">
-          <h2>{testament === "OT" ? "Old Testament" : "New Testament"}</h2>
-          <div className="book-grid">
-            {books
-              .filter((book) => book.testament === testament)
-              .map((book) => (
-                <a key={book.slug} href={`/bible/bsb/${book.slug}`}>
-                  <span>{book.name}</span>
-                  <small>{book.chapters} chapters</small>
-                </a>
-              ))}
-          </div>
-        </section>
-      ))}
+      </details>
+      <EditionCatalog />
     </main>
   );
 }

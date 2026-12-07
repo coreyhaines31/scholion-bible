@@ -34,7 +34,7 @@ export const translationIds = [
     ),
 ] as Translation[];
 export const translations = Object.fromEntries(
-  translationIds.filter((id) => ["bsb", "web", "kjv"].includes(id)).map((id) => [id, editions[id].title]),
+  translationIds.map((id) => [id, editions[id].title]),
 ) as Record<Translation, string>;
 export const allBooks: Book[] = definitions;
 export const editionBooks = (translation: Translation = "bsb") =>

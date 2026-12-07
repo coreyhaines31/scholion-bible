@@ -119,7 +119,11 @@ export function parseReferenceFallback(
     endVerse: end ? (end.length > 1 ? end[1] : start[1] ? end[0] : null) : null,
   };
   const anchor = parts[0].split(":")[1];
-  if (anchor && /[a-z]/i.test(anchor)) ref.anchor = anchor.toLowerCase();
+  if (anchor && /[a-z]/i.test(anchor)) {
+    if (!book.anchors?.[String(ref.chapter)]?.includes(anchor.toLowerCase()))
+      throw new Error("Unknown source verse label");
+    ref.anchor = anchor.toLowerCase();
+  }
   for (const [chapter, verse] of [
     [ref.chapter, ref.verse],
     [ref.endChapter ?? ref.chapter, ref.endVerse],
