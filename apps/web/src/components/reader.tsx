@@ -423,8 +423,10 @@ export function Reader({
                   )}
                 >
                   <ChevronLeft size={17} />
-                  {books.find((item) => item.slug === previous.book)?.name}{" "}
-                  {previous.chapter}
+                  <span>
+                    {books.find((item) => item.slug === previous.book)?.name}{" "}
+                    {previous.chapter}
+                  </span>
                 </AppLink>
               ) : (
                 <span />
@@ -440,8 +442,10 @@ export function Reader({
                   className="button"
                   href={chapterHref(next.book, next.chapter, translation)}
                 >
-                  {books.find((item) => item.slug === next.book)?.name}{" "}
-                  {next.chapter}
+                  <span>
+                    {books.find((item) => item.slug === next.book)?.name}{" "}
+                    {next.chapter}
+                  </span>
                   <ChevronRight size={17} />
                 </AppLink>
               ) : (
