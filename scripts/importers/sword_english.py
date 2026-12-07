@@ -53,7 +53,7 @@ class Markup(HTMLParser):
 
 
 def verse_markup(raw, source_type):
-    notes = []
+    notes, headings = [], []
     if source_type == 'GBF':
         def note(match):
             parser = Markup()
@@ -61,13 +61,17 @@ def verse_markup(raw, source_type):
             notes.append(' '.join(''.join(parser.body).split()))
             return ''
         raw = re.sub(r'<RF>(.*?)<Rf>', note, raw, flags=re.S)
+        def heading(match):
+            headings.append(' '.join(re.sub(r'<[^>]*>', '', match[1]).split()))
+            return ''
+        raw = re.sub(r'<TS\d*>(.*?)<Ts>', heading, raw, flags=re.S)
     parser = Markup()
     parser.feed(raw)
     row = {'text': ' '.join(''.join(parser.body).split())}
     if notes or parser.notes:
         row['footnotes'] = notes + parser.notes
-    if parser.headings:
-        row['headings'] = parser.headings
+    if headings or parser.headings:
+        row['headings'] = headings + parser.headings
     return row
 
 
