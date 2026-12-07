@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Bookmark, Check, Archive } from "lucide-react";
-import { findBook, type Translation } from "@/lib/model";
+import type { Translation } from "@/lib/model";
 import { useRecords } from "@/lib/use-records";
 import {
   archiveRecord,
@@ -137,12 +137,12 @@ function NoteForm({
       }}
     >
       <label className="field-label" htmlFor="passage-note">
-        What are you noticing?
+        Note
       </label>
       <textarea
         id="passage-note"
         className="note-field"
-        rows={8}
+        rows={6}
         maxLength={100000}
         value={text}
         onChange={(event) => {
@@ -216,11 +216,52 @@ export function PassageNotes({
     )?.color;
   return (
     <>
-      <p className="eyebrow">Your study</p>
-      <div className="personal-study-heading">
-        <h3>
-          {findBook(book)?.name} {chapter}:{verse}
-        </h3>
+      <div className="personal-study-actions">
+        <fieldset className="highlight-choices">
+          <legend>Highlight the verse</legend>
+          {(["gold", "rose", "sage", "blue"] as const).map((value) => (
+            <button
+              className="highlight-choice"
+              type="button"
+              key={value}
+              data-color={value}
+              aria-label={`${value} highlight`}
+              aria-pressed={color === value}
+              onClick={async () => {
+                try {
+                  await putRecord({
+                    id: highlightId,
+                    type: "highlight",
+                    book,
+                    chapter,
+                    verse,
+                    color: value,
+                    modifiedAt: new Date().toISOString(),
+                  });
+                  setMessage("");
+                } catch {
+                  setMessage("The highlight couldn’t be saved.");
+                }
+              }}
+            >
+              {color === value && <Check size={17} />}
+            </button>
+          ))}
+          {color && (
+            <button
+              className="text-link"
+              onClick={async () => {
+                try {
+                  await deleteRecord(highlightId);
+                } catch {
+                  setMessage("The highlight couldn’t be removed.");
+                }
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </fieldset>
         <BookmarkButton
           book={book}
           chapter={chapter}
@@ -228,55 +269,6 @@ export function PassageNotes({
           translation={translation}
         />
       </div>
-      <p className="source-credit">
-        Kept in this browser. Export a backup from{" "}
-        <a href="/library">your library</a>.
-      </p>
-      <fieldset className="highlight-choices">
-        <legend>Highlight the verse</legend>
-        {(["gold", "rose", "sage", "blue"] as const).map((value) => (
-          <button
-            className="highlight-choice"
-            type="button"
-            key={value}
-            data-color={value}
-            aria-label={`${value} highlight`}
-            aria-pressed={color === value}
-            onClick={async () => {
-              try {
-                await putRecord({
-                  id: highlightId,
-                  type: "highlight",
-                  book,
-                  chapter,
-                  verse,
-                  color: value,
-                  modifiedAt: new Date().toISOString(),
-                });
-                setMessage("");
-              } catch {
-                setMessage("The highlight couldn’t be saved.");
-              }
-            }}
-          >
-            {color === value && <Check size={17} />}
-          </button>
-        ))}
-        {color && (
-          <button
-            className="text-link"
-            onClick={async () => {
-              try {
-                await deleteRecord(highlightId);
-              } catch {
-                setMessage("The highlight couldn’t be removed.");
-              }
-            }}
-          >
-            Clear
-          </button>
-        )}
-      </fieldset>
       <p role="status" className="form-message">
         {message || notes.error || highlights.error}
       </p>
@@ -286,21 +278,25 @@ export function PassageNotes({
         </p>
       ) : notes.error ? null : (
         <>
-          <label className="field-label" htmlFor="choose-note">
-            Notes on this verse
-          </label>
-          <select
-            id="choose-note"
-            value={selected?.id ?? "new"}
-            onChange={(event) => setSelectedId(event.target.value)}
-          >
-            <option value="new">New note</option>
-            {matching.map((note, index) => (
-              <option key={note.id} value={note.id}>
-                {index + 1}. {note.text.slice(0, 45)}
-              </option>
-            ))}
-          </select>
+          {matching.length > 0 && (
+            <>
+              <label className="field-label" htmlFor="choose-note">
+                Notes on this verse
+              </label>
+              <select
+                id="choose-note"
+                value={selected?.id ?? "new"}
+                onChange={(event) => setSelectedId(event.target.value)}
+              >
+                <option value="new">New note</option>
+                {matching.map((note, index) => (
+                  <option key={note.id} value={note.id}>
+                    {index + 1}. {note.text.slice(0, 45)}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           <NoteForm
             key={selected?.id ?? "new"}
             initial={selected}
@@ -314,6 +310,10 @@ export function PassageNotes({
           />
         </>
       )}
+      <p className="source-credit">
+        Kept in this browser. Export a backup from{" "}
+        <a href="/library">your library</a>.
+      </p>
     </>
   );
 }

@@ -1,14 +1,22 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { Search as SearchIcon, ArrowRight, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AppLink } from "./app-link";
+import { useWorkspace } from "./workspace-context";
+import { Search as SearchIcon, ArrowRight, ChevronDown, X } from "lucide-react";
 import {
   books,
   chapterHref,
   translations,
   type Translation,
 } from "@/lib/model";
-import type { Reference, SearchPage } from "@/lib/search-fallback";
+import {
+  parseReferenceFallback,
+  type Reference,
+  type SearchPage,
+} from "@/lib/search-fallback";
 import { useUrlParameter } from "@/lib/use-url-parameter";
+import { writeWorkspaceSession } from "@/lib/workspace-session";
 type Result = {
   seq: number;
   key?: string;
@@ -19,18 +27,36 @@ type Result = {
   milliseconds?: number;
 };
 
-export function Search({ initialQuery = "" }: { initialQuery?: string }) {
+export function Search({
+  initialQuery = "",
+  embedded = false,
+}: {
+  initialQuery?: string;
+  embedded?: boolean;
+}) {
+  const id = useId();
+  const router = useRouter();
+  const { pane, search, setSearch, setPane } = useWorkspace();
   const urlQuery = useUrlParameter("q", initialQuery).slice(0, 200);
   const [draft, setQuery] = useState<string | undefined>(undefined),
-    [translation, setTranslation] = useState<Translation>("bsb"),
-    [scope, setScope] = useState("all"),
-    [offset, setOffset] = useState(0),
+    [localTranslation, setTranslation] = useState<Translation>("bsb"),
+    [localScope, setScope] = useState("all"),
+    [localOffset, setOffset] = useState(0),
     [result, setResult] = useState<Result | null>(null),
     [busy, setBusy] = useState(false);
-  const query = draft ?? urlQuery;
+  const query = embedded ? search.query : (draft ?? urlQuery);
+  const translation = embedded ? search.translation : localTranslation;
+  const scope = embedded ? search.scope : localScope;
+  const offset = embedded ? search.offset : localOffset;
+  const [selectedHref, setSelectedHref] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const worker = useRef<Worker | null>(null),
     sequence = useRef(0),
     input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (embedded && pane === "search")
+      input.current?.focus({ preventScroll: true });
+  }, [embedded, pane]);
   useEffect(() => {
     const instance = new Worker(
       new URL("../workers/search-worker.ts", import.meta.url),
@@ -76,57 +102,106 @@ export function Search({ initialQuery = "" }: { initialQuery?: string }) {
         query,
         options,
       });
-      const url = new URL(window.location.href);
-      url.searchParams.set("q", query);
-      window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+      if (!embedded) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("q", query);
+        window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+      }
     }, 180);
     return () => window.clearTimeout(timeout);
-  }, [query, translation, scope, offset, requestKey]);
+  }, [query, translation, scope, offset, requestKey, embedded]);
   const current =
     result?.key === requestKey || (result?.error && !result.key)
       ? result
       : null;
   const page = current?.page,
-    reference = current?.reference,
     active = query.trim().length > 0;
+  let reference = current?.reference;
+  if (!reference && active) {
+    try {
+      reference = parseReferenceFallback(query);
+    } catch {
+      /* Word searches do not resolve to passages. */
+    }
+  }
   function changeQuery(value: string) {
-    setQuery(value);
-    setOffset(0);
+    if (embedded) setSearch({ ...search, query: value, offset: 0 });
+    else {
+      setQuery(value);
+      setOffset(0);
+    }
     if (!value) {
       setResult(null);
       setBusy(false);
-      window.history.replaceState(null, "", "/search");
+      if (!embedded) window.history.replaceState(null, "", "/search");
     }
   }
+  function keepResults(href: string) {
+    setSelectedHref(href);
+    if (!navigator.onLine)
+      writeWorkspaceSession({
+        pane: "search",
+        search: { query, translation, scope, offset },
+      });
+    if (!embedded) {
+      setSearch({ query, translation, scope, offset });
+      setPane("search");
+    }
+  }
+  function changeOffset(value: number) {
+    if (embedded) setSearch({ ...search, offset: value });
+    else setOffset(value);
+  }
   return (
-    <>
+    <div className={embedded ? "pane-search" : "search-interface"}>
       <form
         className="search-form"
         role="search"
         onSubmit={(event) => {
           event.preventDefault();
-          if (reference)
-            window.location.href = chapterHref(
+          if (reference) {
+            const href = chapterHref(
               books[reference.book - 1].slug,
               reference.chapter,
               translation,
               reference.verse ?? undefined,
             );
+            keepResults(href);
+            if (navigator.onLine) router.push(href);
+            else window.location.assign(href);
+          }
         }}
       >
-        <label className="sr-only" htmlFor="bible-search">
+        <label className="sr-only" htmlFor={`${id}-search`}>
           Search the Bible
         </label>
         <SearchIcon size={24} className="search-field-icon" />
         <input
-          id="bible-search"
+          id={`${id}-search`}
           ref={input}
           type="search"
           autoComplete="off"
           maxLength={200}
           value={query}
-          placeholder="A passage, a word, a connection…"
+          placeholder={
+            embedded
+              ? "Passage, word, or Strong’s…"
+              : "A passage, a word, a connection…"
+          }
           onChange={(event) => changeQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && query) {
+              event.preventDefault();
+              event.stopPropagation();
+              changeQuery("");
+            } else if (event.key === "ArrowDown" && page?.hits.length) {
+              event.preventDefault();
+              input.current
+                ?.closest(".pane-search, .search-interface")
+                ?.querySelector<HTMLAnchorElement>(".search-result")
+                ?.focus();
+            }
+          }}
         />
         {query && (
           <button
@@ -142,14 +217,44 @@ export function Search({ initialQuery = "" }: { initialQuery?: string }) {
           </button>
         )}
       </form>
-      <div className="search-filters">
+      {embedded && (
+        <button
+          className="search-filter-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls={`${id}-filters`}
+          onClick={() => setFiltersOpen(!filtersOpen)}
+        >
+          {translation.toUpperCase()} ·{" "}
+          {scope === "all"
+            ? "Whole Bible"
+            : scope === "OT"
+              ? "Old Testament"
+              : scope === "NT"
+                ? "New Testament"
+                : books.find((book) => String(book.order) === scope)?.name}
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
+      )}
+      <div
+        id={`${id}-filters`}
+        className="search-filters"
+        hidden={embedded && !filtersOpen}
+      >
         <label>
           Translation{" "}
           <select
             value={translation}
             onChange={(event) => {
-              setTranslation(event.target.value as Translation);
-              setOffset(0);
+              if (embedded)
+                setSearch({
+                  ...search,
+                  translation: event.target.value as Translation,
+                  offset: 0,
+                });
+              else {
+                setTranslation(event.target.value as Translation);
+                setOffset(0);
+              }
             }}
           >
             {Object.keys(translations).map((code) => (
@@ -164,8 +269,12 @@ export function Search({ initialQuery = "" }: { initialQuery?: string }) {
           <select
             value={scope}
             onChange={(event) => {
-              setScope(event.target.value);
-              setOffset(0);
+              if (embedded)
+                setSearch({ ...search, scope: event.target.value, offset: 0 });
+              else {
+                setScope(event.target.value);
+                setOffset(0);
+              }
             }}
           >
             <option value="all">Whole Bible</option>
@@ -214,16 +323,19 @@ export function Search({ initialQuery = "" }: { initialQuery?: string }) {
         </div>
       )}
       <div className="search-status" role="status" aria-live="polite">
-        {busy && active
-          ? "Searching the text…"
-          : current?.error && active
-            ? current.error
-            : page && active
-              ? `${page.total.toLocaleString()} ${page.total === 1 ? "verse" : "verses"} · ${translation.toUpperCase()}`
-              : ""}
+        {reference
+          ? "Press Enter to open this passage."
+          : busy && active
+            ? "Searching the text…"
+            : current?.error && active
+              ? current.error
+              : page && active
+                ? `${page.total.toLocaleString()} ${page.total === 1 ? "verse" : "verses"} · ${translation.toUpperCase()}`
+                : ""}
       </div>
       {active && reference && (
-        <a
+        <AppLink
+          prefetch={false}
           className="reference-jump"
           href={chapterHref(
             books[reference.book - 1].slug,
@@ -231,6 +343,15 @@ export function Search({ initialQuery = "" }: { initialQuery?: string }) {
             translation,
             reference.verse ?? undefined,
           )}
+          onClick={(event) => {
+            if (
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.shiftKey &&
+              !event.altKey
+            )
+              keepResults(event.currentTarget.getAttribute("href")!);
+          }}
         >
           <div>
             <span className="eyebrow">Open the passage</span>
@@ -240,7 +361,7 @@ export function Search({ initialQuery = "" }: { initialQuery?: string }) {
             </h2>
           </div>
           <ArrowRight size={24} />
-        </a>
+        </AppLink>
       )}
       {active && page && (
         <div
@@ -249,7 +370,8 @@ export function Search({ initialQuery = "" }: { initialQuery?: string }) {
           aria-busy={busy}
         >
           {page.hits.map((hit) => (
-            <a
+            <AppLink
+              prefetch={false}
               key={`${hit.book}.${hit.chapter}.${hit.verse}`}
               className="search-result"
               href={chapterHref(
@@ -258,6 +380,26 @@ export function Search({ initialQuery = "" }: { initialQuery?: string }) {
                 translation,
                 hit.verse,
               )}
+              aria-current={
+                selectedHref ===
+                chapterHref(
+                  books[hit.book - 1].slug,
+                  hit.chapter,
+                  translation,
+                  hit.verse,
+                )
+                  ? "location"
+                  : undefined
+              }
+              onClick={(event) => {
+                if (
+                  !event.metaKey &&
+                  !event.ctrlKey &&
+                  !event.shiftKey &&
+                  !event.altKey
+                )
+                  keepResults(event.currentTarget.getAttribute("href")!);
+              }}
             >
               <div className="result-reference">
                 {books[hit.book - 1].name} {hit.chapter}:{hit.verse}
@@ -272,7 +414,7 @@ export function Search({ initialQuery = "" }: { initialQuery?: string }) {
                   Source reference: {hit.sourceReference}
                 </small>
               )}
-            </a>
+            </AppLink>
           ))}
           {page.total === 0 && !reference && !busy && (
             <div className="empty-state">
@@ -288,7 +430,7 @@ export function Search({ initialQuery = "" }: { initialQuery?: string }) {
               <button
                 className="button"
                 disabled={offset === 0 || busy}
-                onClick={() => setOffset(Math.max(0, offset - 40))}
+                onClick={() => changeOffset(Math.max(0, offset - 40))}
               >
                 Previous
               </button>
@@ -299,7 +441,7 @@ export function Search({ initialQuery = "" }: { initialQuery?: string }) {
               <button
                 className="button"
                 disabled={offset + 40 >= page.total || busy}
-                onClick={() => setOffset(offset + 40)}
+                onClick={() => changeOffset(offset + 40)}
               >
                 Next
               </button>
@@ -307,6 +449,6 @@ export function Search({ initialQuery = "" }: { initialQuery?: string }) {
           )}
         </div>
       )}
-    </>
+    </div>
   );
 }

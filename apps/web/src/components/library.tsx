@@ -11,6 +11,7 @@ import {
   type Backup,
 } from "@/lib/backup";
 import { chapterHref, findBook } from "@/lib/model";
+import { AppLink } from "./app-link";
 
 export function Library() {
   const { records, error, loaded } = useRecords<StudyRecord>("all", true),
@@ -53,102 +54,108 @@ export function Library() {
   }
   return (
     <>
-      <div className="library-actions">
-        <button
-          className="button"
-          onClick={() => download("json")}
-          disabled={!loaded || !!error}
-        >
-          <Download size={17} />
-          Export JSON
-        </button>
-        <button
-          className="button"
-          onClick={() => download("markdown")}
-          disabled={!loaded || !!error}
-        >
-          <Download size={17} />
-          Export Markdown
-        </button>
-        <button className="button" onClick={() => file.current?.click()}>
-          <Upload size={17} />
-          Import a backup
-        </button>
-        <input
-          ref={file}
-          className="sr-only"
-          type="file"
-          accept=".json,.md,application/json,text/markdown"
-          aria-label="Choose a Scholion backup"
-          onChange={async (event) => {
-            const selected = event.target.files?.[0];
-            if (!selected) return;
-            setMessage("");
-            try {
-              if (selected.size > MAX_BACKUP_BYTES)
-                throw new Error("Choose a backup under 25 MB.");
-              setPending(parseBackup(await selected.text()));
-            } catch (error) {
-              setPending(null);
-              setMessage(
-                error instanceof Error
-                  ? error.message
-                  : "The backup couldn’t be read.",
-              );
-            }
-            event.target.value = "";
-          }}
-        />
-      </div>
-      <p className="source-credit">
-        Backups include your notes, bookmarks, highlights, archived items, and
-        plan progress. Keep a copy somewhere you control.
-      </p>
-      {pending && (
-        <section className="import-preview">
-          <p className="eyebrow">Check the backup</p>
-          <h2>{pending.records.length} saved items</h2>
-          <p className="muted">
-            Exported {new Date(pending.exportedAt).toLocaleDateString()}. Import
-            merges plan progress, preserves current highlights and bookmarks,
-            and keeps conflicting notes or plans as separate copies.
-          </p>
-          <div className="hero-actions">
-            <button
-              className="button primary"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  const result = await importBackup(pending);
-                  setPending(null);
-                  setMessage(
-                    `Imported ${result.added} new items; merged ${result.merged} plans; preserved ${result.copies} separate copies; kept ${result.kept} existing items.`,
-                  );
-                } catch {
-                  setMessage(
-                    "The import failed. Your existing library is unchanged.",
-                  );
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              Import backup
-            </button>
-            <button
-              className="button"
-              disabled={busy}
-              onClick={() => setPending(null)}
-            >
-              Cancel
-            </button>
-          </div>
-        </section>
+      <details className="library-backups">
+        <summary>Backups & import</summary>
+        <div className="library-actions">
+          <button
+            className="button"
+            onClick={() => download("json")}
+            disabled={!loaded || !!error}
+          >
+            <Download size={17} />
+            Export JSON
+          </button>
+          <button
+            className="button"
+            onClick={() => download("markdown")}
+            disabled={!loaded || !!error}
+          >
+            <Download size={17} />
+            Export Markdown
+          </button>
+          <button className="button" onClick={() => file.current?.click()}>
+            <Upload size={17} />
+            Import a backup
+          </button>
+          <input
+            ref={file}
+            className="sr-only"
+            type="file"
+            accept=".json,.md,application/json,text/markdown"
+            aria-label="Choose a Scholion backup"
+            onChange={async (event) => {
+              const selected = event.target.files?.[0];
+              if (!selected) return;
+              setMessage("");
+              try {
+                if (selected.size > MAX_BACKUP_BYTES)
+                  throw new Error("Choose a backup under 25 MB.");
+                setPending(parseBackup(await selected.text()));
+              } catch (error) {
+                setPending(null);
+                setMessage(
+                  error instanceof Error
+                    ? error.message
+                    : "The backup couldn’t be read.",
+                );
+              }
+              event.target.value = "";
+            }}
+          />
+        </div>
+        <p className="source-credit">
+          Backups include your notes, bookmarks, highlights, archived items, and
+          plan progress. Keep a copy somewhere you control.
+        </p>
+        {pending && (
+          <section className="import-preview">
+            <p className="eyebrow">Check the backup</p>
+            <h2>{pending.records.length} saved items</h2>
+            <p className="muted">
+              Exported {new Date(pending.exportedAt).toLocaleDateString()}.
+              Import merges plan progress, preserves current highlights and
+              bookmarks, and keeps conflicting notes or plans as separate
+              copies.
+            </p>
+            <div className="hero-actions">
+              <button
+                className="button primary"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const result = await importBackup(pending);
+                    setPending(null);
+                    setMessage(
+                      `Imported ${result.added} new items; merged ${result.merged} plans; preserved ${result.copies} separate copies; kept ${result.kept} existing items.`,
+                    );
+                  } catch {
+                    setMessage(
+                      "The import failed. Your existing library is unchanged.",
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Import backup
+              </button>
+              <button
+                className="button"
+                disabled={busy}
+                onClick={() => setPending(null)}
+              >
+                Cancel
+              </button>
+            </div>
+          </section>
+        )}
+      </details>
+      {(message || error) && (
+        <p className="form-message" role="status">
+          {message || error}
+        </p>
       )}
-      <p className="form-message" role="status">
-        {message || error}
-      </p>
       <div className="library-filters">
         <div className="library-type-filters">
           {[
@@ -185,17 +192,22 @@ export function Library() {
         <section className="empty-state">
           <h2>
             {showArchived
-              ? "Room to come back to."
-              : "A place for what you notice."}
+              ? "No archived items"
+              : filter === "all"
+                ? "Your library is empty"
+                : `No ${filter === "note" ? "notes" : filter === "highlight" ? "highlights" : filter === "bookmark" ? "bookmarks" : "plans"} yet`}
           </h2>
           <p className="muted">
             {showArchived
               ? "Archived notes and plans appear here. They stay in your backups and can be restored."
               : "Save a verse, highlight a line, or keep a note beside the passage. Your study will be here when you return."}
           </p>
-          <a className="button primary" href="/bible/bsb/john/1">
-            Open the Bible
-          </a>
+          <AppLink
+            className="button primary"
+            href={filter === "plan" ? "/plans" : "/bible/bsb/john/1"}
+          >
+            {filter === "plan" ? "Browse reading plans" : "Open the Bible"}
+          </AppLink>
         </section>
       ) : (
         <div className="library-list">
@@ -225,9 +237,9 @@ export function Library() {
                       ? " · preserved copy"
                       : ""}
                   </p>
-                  <a href={href}>
+                  <AppLink href={href}>
                     <h3>{title}</h3>
-                  </a>
+                  </AppLink>
                   {record.type === "note" ? (
                     <p className="library-note">{record.text}</p>
                   ) : record.type === "plan" ? (

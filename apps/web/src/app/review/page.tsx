@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { AppLink } from "@/components/app-link";
 
 export const metadata = {
   title: "Review Scholion Bible",
@@ -10,7 +11,7 @@ const journeys = [
   [
     "Read and study",
     "/bible/bsb/john/1",
-    "Choose a word, open its Greek entry, follow cross-references, or read Matthew Henry beside the passage.",
+    "Choose a word to open its Greek entry beside the passage. Books, search, and study have their own space and scrolling; Scripture stays visible.",
   ],
   [
     "Compare translations",
@@ -20,22 +21,22 @@ const journeys = [
   [
     "Find a connection",
     "/search",
-    'Try G3056, lemma:λόγος, or "in the beginning". Search works across the full selected translation.',
+    'Try G3056, lemma:λόγος, or "in the beginning". Follow a result and keep the search available. Cmd+K returns to search; a passage reference opens on Enter.',
   ],
   [
     "Return with a plan",
     "/plans/seven-days-in-john",
-    "Start a plan, complete a day, and reload. Copy its share link and import it in another tab.",
+    "Start a plan, complete a reading, and reload. Share plan opens its link in the page. Open the link in another tab to preview and import it.",
   ],
   [
     "Maps and art",
     "/explore",
-    "Review the starter artwork and source credits. The first collection contains 13 works; many passages do not have a curated image yet.",
+    "Search for Jerusalem, select its marker, and follow its passage links. Review the starter art and credits: 13 works, with more passages still to curate.",
   ],
   [
     "Keep your study",
     "/library",
-    "Export your notes, highlights, bookmarks, and plan progress. Import the JSON backup to review its contents before merging.",
+    "Filter your notes, highlights, bookmarks, and plans. Backups & import holds the export controls. Archived items can be restored with their progress intact.",
   ],
   [
     "Take it offline",
@@ -60,9 +61,9 @@ export default function Review() {
         passage, then follow what catches your attention.
       </p>
       <div className="hero-actions">
-        <a className="button primary" href="/">
+        <AppLink className="button primary" href="/">
           Open a chapter
-        </a>
+        </AppLink>
         <a
           className="text-link"
           href="/brand/scholion-bible-logo-kit.zip"
@@ -74,7 +75,7 @@ export default function Review() {
       {journeys.map(([title, href, description]) => (
         <section className="about-section" key={href}>
           <h2>
-            <a href={href}>{title}</a>
+            <AppLink href={href}>{title}</AppLink>
           </h2>
           <p>{description}</p>
         </section>

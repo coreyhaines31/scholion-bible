@@ -22,7 +22,7 @@ export default async function PlanPage({ params }: Props) {
   if (!plan) notFound();
   const days = planDays(plan.spec);
   return (
-    <main id="main-content" className="page-shell">
+    <main id="main-content" className="page-shell workspace-page">
       <PageSchema path={`/plans/${slug}`} />
       <p className="eyebrow">
         <a href="/plans">Reading plans</a> / {plan.category}
@@ -34,11 +34,10 @@ export default async function PlanPage({ params }: Props) {
         <span className="pill">
           {days.reduce((sum, day) => sum + day.chapters.length, 0)} chapters
         </span>
-        <span className="pill">At your pace</span>
       </div>
       <div className="plan-detail-grid">
         <section>
-          <h2>The readings.</h2>
+          <h2>Readings</h2>
           <PlanReadings days={days} />
         </section>
         <PlanActions spec={plan.spec} slug={slug} />

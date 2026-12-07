@@ -8,8 +8,10 @@ import {
   type LexiconGroup,
   type PackedToken,
 } from "@/lib/model";
+import { useWorkspace } from "./workspace-context";
 
 export function WordStudy({ token }: { token: PackedToken }) {
+  const { setPane, setSearch } = useWorkspace();
   const [result, setResult] = useState<{
     group?: LexiconGroup;
     error?: string;
@@ -107,7 +109,27 @@ export function WordStudy({ token }: { token: PackedToken }) {
             {group.occurrences.toLocaleString()} tokens in{" "}
             {group.verseCount.toLocaleString()} verses.
           </p>
-          <a className="text-link" href={`/search?q=${id}`}>
+          <a
+            className="text-link"
+            href={`/search?q=${id}`}
+            onClick={(event) => {
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              )
+                return;
+              event.preventDefault();
+              setSearch({
+                query: id ?? "",
+                translation: "bsb",
+                scope: "all",
+                offset: 0,
+              });
+              setPane("search");
+            }}
+          >
             Find every occurrence
           </a>
           <div className="word-reference-list">

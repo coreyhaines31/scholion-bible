@@ -12,5 +12,7 @@ export function DailyToday({ initial }: { initial: DailySelection }) {
     () => new Date().toISOString().slice(0, 10),
     () => initial.date,
   );
-  return <DailyDiscovery selection={dailySelection(date)} />;
+  return (
+    <DailyDiscovery selection={dailySelection(date)} showHeading={false} />
+  );
 }

@@ -4,9 +4,11 @@ import {
   useRef,
   useState,
   useEffect,
+  useLayoutEffect,
   useCallback,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import {
   ChevronDown,
   ChevronLeft,
@@ -32,26 +34,16 @@ import {
 import { alignedSegments, lexicalId } from "@/lib/study";
 import { StudyPanel, type Selection, type StudyTab } from "./study-panel";
 
-import { Appearance } from "./appearance";
+import { AppearanceControls } from "./appearance";
 import { BookmarkButton } from "./personal-study";
 import { useRecords } from "@/lib/use-records";
 import type { HighlightRecord } from "@/lib/storage";
-
-const compactBookNames: Record<string, string> = {
-  deuteronomy: "Deut",
-  "1-chronicles": "1 Chron",
-  "2-chronicles": "2 Chron",
-  ecclesiastes: "Eccl",
-  "song-of-songs": "Song",
-  lamentations: "Lam",
-  "1-corinthians": "1 Cor",
-  "2-corinthians": "2 Cor",
-  philippians: "Phil",
-  colossians: "Col",
-  "1-thessalonians": "1 Thess",
-  "2-thessalonians": "2 Thess",
-  revelation: "Rev",
-};
+import { useWorkspace } from "./workspace-context";
+import { PassagePicker } from "./passage-picker";
+import { AppLink } from "./app-link";
+import { usePopover } from "./use-popover";
+import { Footer } from "./shell";
+import { compactBookNames } from "@/lib/book-names";
 
 export type ReaderProps = {
   book: Book;
@@ -75,6 +67,11 @@ export function Reader({
   offlineMode = false,
   context,
 }: ReaderProps) {
+  const { pane, setPassage, setPane } = useWorkspace();
+  const router = useRouter();
+  useEffect(() => {
+    setPassage({ book: book.slug, chapter, translation });
+  }, [book.slug, chapter, translation, setPassage]);
   const [parallel, setParallel] = useState<Translation | "">("");
   const [tab, setTab] = useState<StudyTab>("word");
   const { records: highlights } = useRecords<HighlightRecord>("highlight");
@@ -86,25 +83,40 @@ export function Reader({
         record.verse === verse,
     )?.color;
   const [selected, setSelected] = useState<Selection | null>(null);
+  const [focusStudy, setFocusStudy] = useState(false);
+  const studyVisible = !!selected && pane === "study";
+  useLayoutEffect(() => {
+    if (studyVisible && selected)
+      document
+        .getElementById(`v${selected.verse}`)
+        ?.scrollIntoView({ block: "nearest" });
+  }, [studyVisible, selected]);
   const wordTrigger = useRef<HTMLElement | null>(null);
   function closeStudy() {
     setSelected(null);
+    setPane(null);
     wordTrigger.current?.focus({ preventScroll: true });
   }
   const openTool = useCallback(
     (tool: StudyTab, verse: number) => {
       const row = language.verses.find((row) => row.verse === verse);
       if (row) {
+        setPane("study");
         setTab(tool);
         setSelected({ verse, token: row.tokens[0] ?? null });
       }
     },
-    [language],
+    [language, setPane],
   );
   useEffect(() => {
     function fromHash() {
       const match = window.location.hash.match(/^#notes-(\d+)$/);
       if (match) openTool("notes", Number(match[1]));
+      const verse = match?.[1] ?? window.location.hash.match(/^#v(\d+)$/)?.[1];
+      if (verse)
+        document
+          .getElementById(`v${verse}`)
+          ?.scrollIntoView({ block: "center" });
     }
     const frame = requestAnimationFrame(fromHash);
     window.addEventListener("hashchange", fromHash);
@@ -113,22 +125,33 @@ export function Reader({
       window.removeEventListener("hashchange", fromHash);
     };
   }, [openTool]);
-  const picker = useRef<HTMLDialogElement>(null),
-    options = useRef<HTMLDialogElement>(null),
-    menuTrigger = useRef<HTMLButtonElement>(null);
-  function showStudy(trigger: HTMLElement | null) {
+  const {
+    id: menuId,
+    trigger: menuTrigger,
+    content: options,
+    position: positionMenu,
+  } = usePopover();
+  const [menuView, setMenuView] = useState<"reading" | "appearance">("reading");
+  useLayoutEffect(() => {
+    options.current?.scrollTo(0, 0);
+  }, [menuView, options]);
+  function showStudy(trigger: HTMLElement | null, focus = false) {
+    wordTrigger.current = trigger;
+    setFocusStudy(focus);
+    if (selected) {
+      setPane("study");
+      return true;
+    }
     const verse = language.verses.find((row) =>
       row.tokens.some((token) => lexicalId(token)),
     );
     const token = verse?.tokens.find((token) => lexicalId(token));
     if (!verse || !token) return false;
-    wordTrigger.current = trigger;
+    setPane("study");
     setTab("word");
     setSelected({ verse: verse.verse, token });
     return true;
   }
-  const [selectedBook, setSelectedBook] = useState(book.slug);
-  const targetBook = books.find((item) => item.slug === selectedBook)!;
   const previous = neighborChapter(book, chapter, -1),
     next = neighborChapter(book, chapter, 1);
   function verseText(verse: Verse) {
@@ -157,6 +180,8 @@ export function Reader({
                       return;
                     event.preventDefault();
                     wordTrigger.current = event.currentTarget;
+                    setFocusStudy(event.detail === 0);
+                    setPane("study");
                     setTab("word");
                     setSelected({ verse: verse.verse, token: segment.token! });
                   }}
@@ -194,43 +219,36 @@ export function Reader({
   const available = Object.keys(chapters) as Translation[],
     alternate = available.find((code) => code !== translation);
   return (
-    <main id="main-content">
+    <main id="main-content" className="reader-page">
       {intro}
       <div className="reader-bar">
         <div className="passage-controls">
           {previous ? (
-            <a
+            <AppLink
               className="icon-button desktop-only"
               aria-label="Previous chapter"
               href={chapterHref(previous.book, previous.chapter, translation)}
             >
               <ChevronLeft size={20} />
-            </a>
+            </AppLink>
           ) : null}
-          <button
-            className="passage-control"
-            aria-label={`Choose passage: ${book.name} ${chapter}`}
-            onClick={() => picker.current?.showModal()}
-          >
-            <span className="passage-label">
-              <span className="passage-book-name">{`${book.name} ${chapter}`}</span>
-              <span
-                className="passage-book-compact"
-                aria-hidden="true"
-              >{`${compactBookNames[book.slug] ?? book.name} ${chapter}`}</span>
-            </span>
-            <ChevronDown size={14} aria-hidden="true" />
-          </button>
+          <PassagePicker
+            book={book}
+            chapter={chapter}
+            translation={translation}
+          />
           <label className="select-wrap">
             <span className="sr-only">Bible translation</span>
             <select
               value={translation}
               onChange={(event) => {
-                window.location.href = chapterHref(
+                const href = chapterHref(
                   book.slug,
                   chapter,
                   event.target.value as Translation,
                 );
+                if (navigator.onLine) router.push(href);
+                else window.location.assign(href);
               }}
             >
               {(offlineMode ? available : Object.keys(translations)).map(
@@ -244,13 +262,13 @@ export function Reader({
             <ChevronDown size={14} aria-hidden="true" />
           </label>
           {next && (
-            <a
+            <AppLink
               className="icon-button desktop-only"
               aria-label="Next chapter"
               href={chapterHref(next.book, next.chapter, translation)}
             >
               <ChevronRight size={20} />
-            </a>
+            </AppLink>
           )}
         </div>
         <div className="reader-actions">
@@ -258,9 +276,14 @@ export function Reader({
             className="icon-button study-tools-trigger"
             aria-label="Open study tools"
             title="Study tools"
+            aria-expanded={studyVisible}
             href="#chapter-study"
             onClick={(event) => {
-              if (showStudy(event.currentTarget)) event.preventDefault();
+              if (studyVisible) {
+                event.preventDefault();
+                closeStudy();
+              } else if (showStudy(event.currentTarget, event.detail === 0))
+                event.preventDefault();
             }}
           >
             <BookOpen size={20} />
@@ -270,13 +293,13 @@ export function Reader({
             className="icon-button"
             aria-label="Reading menu"
             title="Reading menu"
-            onClick={() => options.current?.showModal()}
+            popoverTarget={menuId}
           >
             <Ellipsis size={20} />
           </button>
         </div>
       </div>
-      <div className={`reader-workspace ${selected ? "with-panel" : ""}`}>
+      <div className={`reader-workspace ${studyVisible ? "with-panel" : ""}`}>
         <div className="scripture-scroll">
           <article className={`scripture ${parallel ? "is-parallel" : ""}`}>
             <h1>
@@ -368,8 +391,15 @@ export function Reader({
                                   event.altKey
                                 )
                                   return;
-                                if (homeMode) event.preventDefault();
+                                event.preventDefault();
+                                if (!homeMode)
+                                  window.history.replaceState(
+                                    window.history.state,
+                                    "",
+                                    `#v${verse.verse}`,
+                                  );
                                 wordTrigger.current = event.currentTarget;
+                                setFocusStudy(event.detail === 0);
                                 openTool("notes", verse.verse);
                               }}
                             >
@@ -385,8 +415,9 @@ export function Reader({
             )}
             <nav className="chapter-navigation" aria-label="Chapter navigation">
               {previous ? (
-                <a
+                <AppLink
                   className="button"
+                  aria-label={`${books.find((item) => item.slug === previous.book)?.name} ${previous.chapter}`}
                   href={chapterHref(
                     previous.book,
                     previous.chapter,
@@ -394,27 +425,48 @@ export function Reader({
                   )}
                 >
                   <ChevronLeft size={17} />
-                  {books.find((item) => item.slug === previous.book)?.name}{" "}
-                  {previous.chapter}
-                </a>
+                  <span>
+                    <span className="passage-book-name">
+                      {books.find((item) => item.slug === previous.book)?.name}{" "}
+                      {previous.chapter}
+                    </span>
+                    <span className="passage-book-compact" aria-hidden="true">
+                      {compactBookNames[previous.book] ??
+                        books.find((item) => item.slug === previous.book)
+                          ?.name}{" "}
+                      {previous.chapter}
+                    </span>
+                  </span>
+                </AppLink>
               ) : (
                 <span />
               )}
-              <a
+              <AppLink
                 className="text-link"
                 href={`/bible/${translation}/${book.slug}`}
               >
                 All chapters
-              </a>
+              </AppLink>
               {next ? (
-                <a
+                <AppLink
                   className="button"
+                  aria-label={`${books.find((item) => item.slug === next.book)?.name} ${next.chapter}`}
                   href={chapterHref(next.book, next.chapter, translation)}
                 >
-                  {books.find((item) => item.slug === next.book)?.name}{" "}
-                  {next.chapter}
+                  <span>
+                    <span className="passage-book-name">
+                      {books.find((item) => item.slug === next.book)?.name}{" "}
+                      {next.chapter}
+                    </span>
+                    <span className="passage-book-compact" aria-hidden="true">
+                      {compactBookNames[next.book] ??
+                        books.find((item) => item.slug === next.book)
+                          ?.name}{" "}
+                      {next.chapter}
+                    </span>
+                  </span>
                   <ChevronRight size={17} />
-                </a>
+                </AppLink>
               ) : (
                 <span />
               )}
@@ -433,9 +485,10 @@ export function Reader({
                 {context}
               </details>
             )}
+            <Footer />
           </article>
         </div>
-        {selected && (
+        {studyVisible && selected && (
           <StudyPanel
             book={book.slug}
             chapter={chapter}
@@ -447,118 +500,102 @@ export function Reader({
             selected={selected}
             onSelect={setSelected}
             onClose={closeStudy}
+            focusOnOpen={focusStudy}
           />
         )}
       </div>
-      <dialog
+      <div
+        id={menuId}
         ref={options}
-        className="reader-menu"
-        aria-labelledby="reading-menu-title"
+        popover="auto"
+        className="reader-popover reading-options"
+        role="dialog"
+        aria-label="Reading menu"
+        onToggle={(event) => {
+          positionMenu();
+          if (event.newState === "closed") setMenuView("reading");
+        }}
       >
-        <div className="dialog-top">
-          <h2 id="reading-menu-title">Reading</h2>
-          <button
-            className="icon-button"
-            aria-label="Close reading menu"
-            onClick={() => options.current?.close()}
-          >
-            <X size={18} />
-          </button>
-        </div>
-        <a
-          className="reader-menu-action"
-          href="#chapter-study"
-          onClick={(event) => {
-            options.current?.close();
-            if (showStudy(menuTrigger.current)) event.preventDefault();
-          }}
-        >
-          <BookOpen size={18} />
-          Study this passage
-        </a>
-        <BookmarkButton
-          book={book.slug}
-          chapter={chapter}
-          translation={translation}
-          label="Bookmark this chapter"
-        />
-        <button
-          className="reader-menu-action"
-          disabled={!alternate}
-          onClick={() => {
-            setParallel(parallel ? "" : (alternate ?? ""));
-            options.current?.close();
-          }}
-        >
-          <Columns2 size={18} />
-          {parallel ? "Close comparison" : "Compare translations"}
-        </button>
-        <a
-          className="reader-menu-action"
-          href={`/?after=${book.slug}.${chapter}`}
-        >
-          <Shuffle size={18} />
-          Open another familiar chapter
-        </a>
-        <a className="reader-menu-action" href="/today">
-          Today’s verse & fact
-        </a>
-        <a className="reader-menu-action" href="/search">
-          Search the Bible
-        </a>
-        <Appearance label="Reading appearance" />
-        <a className="reader-menu-action" href="/settings">
-          Offline & settings
-        </a>
-      </dialog>
-      <dialog
-        ref={picker}
-        className="passage-dialog"
-        aria-labelledby="passage-title"
-      >
-        <div className="dialog-top">
-          <h2 id="passage-title">Choose a passage</h2>
-          <button
-            className="icon-button"
-            aria-label="Close passage picker"
-            onClick={() => picker.current?.close()}
-          >
-            <X size={20} />
-          </button>
-        </div>
-        <label className="field-label" htmlFor="book-select">
-          Book
-        </label>
-        <div className="passage-book-select">
-          <select
-            id="book-select"
-            value={selectedBook}
-            onChange={(event) => setSelectedBook(event.target.value)}
-          >
-            {books.map((item) => (
-              <option value={item.slug} key={item.slug}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={16} aria-hidden="true" />
-        </div>
-        <div className="chapter-grid">
-          {Array.from({ length: targetBook.chapters }, (_, index) => (
+        {menuView === "appearance" ? (
+          <AppearanceControls
+            onDone={() => options.current?.hidePopover()}
+            onBack={() => setMenuView("reading")}
+          />
+        ) : (
+          <>
+            <div className="popover-heading">
+              <h2 id="reading-menu-title">Reading</h2>
+              <button
+                className="icon-button"
+                aria-label="Close reading menu"
+                onClick={() => options.current?.hidePopover()}
+              >
+                <X size={18} />
+              </button>
+            </div>
             <a
-              className="chapter-choice"
-              key={index}
-              href={chapterHref(selectedBook, index + 1, translation)}
-              aria-label={`${targetBook.name} ${index + 1}`}
+              className="reader-menu-action"
+              href="#chapter-study"
+              onClick={(event) => {
+                options.current?.hidePopover();
+                if (showStudy(menuTrigger.current, event.detail === 0))
+                  event.preventDefault();
+              }}
             >
-              {index + 1}
+              <BookOpen size={18} />
+              Study this passage
             </a>
-          ))}
-        </div>
-        <a className="text-link" href="/bible">
-          Browse every book and translation
-        </a>
-      </dialog>
+            <BookmarkButton
+              book={book.slug}
+              chapter={chapter}
+              translation={translation}
+              label="Bookmark this chapter"
+            />
+            <button
+              className="reader-menu-action"
+              disabled={!alternate}
+              onClick={() => {
+                setParallel(parallel ? "" : (alternate ?? ""));
+                options.current?.hidePopover();
+              }}
+            >
+              <Columns2 size={18} />
+              {parallel ? "Close comparison" : "Compare translations"}
+            </button>
+            <AppLink
+              className="reader-menu-action"
+              href={`/?after=${book.slug}.${chapter}`}
+            >
+              <Shuffle size={18} />
+              Open another familiar chapter
+            </AppLink>
+            <AppLink className="reader-menu-action" href="/today">
+              Today’s verse & fact
+            </AppLink>
+            <button
+              className="reader-menu-action"
+              onClick={() => {
+                options.current?.hidePopover();
+                setPane("search");
+              }}
+            >
+              Search the Bible
+            </button>
+            <button
+              className="reader-menu-action"
+              onClick={() => setMenuView("appearance")}
+            >
+              <span className="appearance-symbol" aria-hidden="true">
+                Aa
+              </span>
+              Reading appearance
+            </button>
+            <AppLink className="reader-menu-action" href="/settings">
+              Offline & settings
+            </AppLink>
+          </>
+        )}
+      </div>
     </main>
   );
 }

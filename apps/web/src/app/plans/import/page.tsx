@@ -1,3 +1,4 @@
+import { AppLink } from "@/components/app-link";
 import { decodePlan, planDays } from "@/lib/plan-engine";
 import { PlanReadings } from "@/components/plan-readings";
 import { PlanActions } from "@/components/plan-actions";
@@ -18,21 +19,21 @@ export default async function ImportPage({
     spec = decodePlan(encoded);
   } catch {
     return (
-      <main id="main-content" className="page-shell narrow-page">
+      <main id="main-content" className="page-shell workspace-page narrow-page">
         <h1>A link out of place.</h1>
         <p className="muted">
           This reading plan link is incomplete, too large, or uses an
           unsupported format.
         </p>
-        <a className="button primary" href="/plans">
+        <AppLink className="button primary" href="/plans">
           Find a reading plan
-        </a>
+        </AppLink>
       </main>
     );
   }
   const days = planDays(spec);
   return (
-    <main id="main-content" className="page-shell">
+    <main id="main-content" className="page-shell workspace-page">
       <p className="eyebrow">A shared reading plan</p>
       <h1 className="plan-title">{spec.name}</h1>
       <p className="muted">

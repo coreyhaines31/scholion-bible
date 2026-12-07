@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { books, type Art, type Basemap } from "@/lib/model";
 import {
@@ -41,6 +41,12 @@ export function PlanBuilder({
       days: ReadingDay[];
     } | null>(null),
     [error, setError] = useState("");
+  const previewHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!preview) return;
+    previewHeading.current?.scrollIntoView({ block: "start" });
+    previewHeading.current?.focus({ preventScroll: true });
+  }, [preview]);
   const choices = [
     ...art.map((work) => ({
       value: `art:${work.id}`,
@@ -369,7 +375,9 @@ export function PlanBuilder({
       {preview && (
         <section className="plan-preview" id="plan-preview">
           <p className="eyebrow">Your plan preview</p>
-          <h2>{preview.spec.name}</h2>
+          <h2 ref={previewHeading} tabIndex={-1}>
+            {preview.spec.name}
+          </h2>
           <p className="muted">
             {preview.days.length} readings ·{" "}
             {preview.days.reduce(

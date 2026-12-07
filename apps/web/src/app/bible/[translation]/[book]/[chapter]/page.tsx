@@ -42,6 +42,7 @@ export default async function ChapterPage({ params }: Props) {
     <>
       <PageSchema path={canonical.path} />
       <Reader
+        key={`${translation}:${book.slug}:${chapter}`}
         book={book}
         chapter={chapter}
         translation={translation}

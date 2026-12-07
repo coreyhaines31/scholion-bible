@@ -15,15 +15,12 @@ export default async function ExplorePage() {
     references: place.references.slice(0, 6),
   }));
   return (
-    <main id="main-content" className="page-shell">
+    <main id="main-content" className="page-shell workspace-page">
       <PageSchema path="/explore" />
       <div className="page-top">
         <div>
-          <p className="eyebrow">A wider view of the passage</p>
-          <h1>Maps & art.</h1>
-          <p className="muted">
-            Places to find. Scenes to sit with. Another way into the text.
-          </p>
+          <h1>Maps & art</h1>
+          <p className="muted">Places and artwork linked to Scripture.</p>
         </div>
         <a className="text-link" href="#art">
           Explore the art ↓
@@ -31,7 +28,7 @@ export default async function ExplorePage() {
       </div>
       <section aria-labelledby="map-heading">
         <div className="section-head">
-          <h2 id="map-heading">The world around the words.</h2>
+          <h2 id="map-heading">Places</h2>
           <span className="pill">{places.length.toLocaleString()} places</span>
         </div>
         <MapView maps={maps} places={places} />
@@ -39,8 +36,7 @@ export default async function ExplorePage() {
       <section className="explore-art" id="art">
         <div className="section-head">
           <div>
-            <p className="eyebrow">From the art library</p>
-            <h2>See the story.</h2>
+            <h2>Artwork</h2>
           </div>
           <span className="pill">{art.length} works</span>
         </div>
@@ -51,7 +47,7 @@ export default async function ExplorePage() {
         <ArtGallery works={art} />
       </section>
       <section className="explore-study">
-        <h2>A few places to begin.</h2>
+        <h2>Explore a passage</h2>
         <div className="translation-links">
           <a className="button" href="/bible/bsb/genesis/1">
             The beginning · Genesis 1

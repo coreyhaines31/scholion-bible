@@ -9,9 +9,10 @@ import {
   selectedAssets,
   type Catalog,
 } from "@/lib/offline";
-import { Onboarding } from "./onboarding";
 import { Appearance } from "./appearance";
+import { useWorkspace } from "./workspace-context";
 export function OfflineSettings() {
+  const { startTour } = useWorkspace();
   const [catalog, setCatalog] = useState<Catalog | null>(null),
     [chosen, setChosen] = useState<Translation[]>(["bsb"]),
     [study, setStudy] = useState(true),
@@ -131,8 +132,7 @@ export function OfflineSettings() {
       <section className="settings-section">
         <div className="section-head">
           <div>
-            <p className="eyebrow">The Bible, wherever you are</p>
-            <h2>Keep a little with you.</h2>
+            <h2>Offline reading</h2>
           </div>
           <Download size={25} />
         </div>
@@ -262,7 +262,7 @@ export function OfflineSettings() {
         )}
       </section>
       <section className="settings-section">
-        <h2>A page that suits you.</h2>
+        <h2>Reading appearance</h2>
         <p className="muted">
           Choose a theme, reading typeface, text size, and paragraph layout.
         </p>
@@ -272,14 +272,16 @@ export function OfflineSettings() {
         </div>
       </section>
       <section className="settings-section">
-        <h2>A little orientation.</h2>
+        <h2>Quick tour</h2>
         <p className="muted">
           Return to the short introduction whenever you need it.
         </p>
-        <Onboarding />
+        <button className="button" onClick={startTour}>
+          Take a quick tour
+        </button>
       </section>
       <section className="settings-section">
-        <h2>Your study stays with you.</h2>
+        <h2>Your data</h2>
         <p className="muted">
           Notes, highlights, bookmarks, and plan progress stay in this browser.
           No account or sync is required.

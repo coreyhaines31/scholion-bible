@@ -30,6 +30,7 @@ export function StudyPanel({
   onTab,
   onSelect,
   onClose,
+  focusOnOpen = false,
 }: {
   book: string;
   chapter: number;
@@ -41,17 +42,19 @@ export function StudyPanel({
   onTab: (tab: StudyTab) => void;
   onSelect: (value: Selection) => void;
   onClose: () => void;
+  focusOnOpen?: boolean;
 }) {
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    close.current?.focus({ preventScroll: true });
-  }, []);
+    if (focusOnOpen) close.current?.focus({ preventScroll: true });
+  }, [focusOnOpen]);
   const tokens =
       language.verses.find((verse) => verse.verse === selected.verse)?.tokens ??
       [],
     token = selected.token;
   return (
     <aside
+      id="study-panel"
       className="study-panel"
       aria-label="Passage study panel"
       onKeyDown={(event) => {
@@ -72,40 +75,45 @@ export function StudyPanel({
             <X size={20} />
           </button>
         </div>
-        <div className="study-tabs" aria-label="Study tools">
-          {tabs.map((item) => (
-            <button
-              key={item.value}
-              aria-pressed={tab === item.value}
-              onClick={() => onTab(item.value)}
+        <div className="study-tool-row">
+          <label className="study-tool-select">
+            <span className="sr-only">Study tool</span>
+            <select
+              value={tab}
+              onChange={(event) => onTab(event.target.value as StudyTab)}
+              aria-label="Study tool"
             >
-              {item.label}
-            </button>
-          ))}
+              {tabs.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="panel-verse-select">
+            Verse{" "}
+            <select
+              aria-label="Study verse"
+              value={selected.verse}
+              onChange={(event) => {
+                const verse = language.verses.find(
+                  (row) => row.verse === Number(event.target.value),
+                );
+                if (verse)
+                  onSelect({
+                    verse: verse.verse,
+                    token: verse.tokens[0] ?? null,
+                  });
+              }}
+            >
+              {language.verses.map((verse) => (
+                <option value={verse.verse} key={verse.verse}>
+                  {verse.verse}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
-        <label className="panel-verse-select">
-          Verse{" "}
-          <select
-            aria-label="Study verse"
-            value={selected.verse}
-            onChange={(event) => {
-              const verse = language.verses.find(
-                (row) => row.verse === Number(event.target.value),
-              );
-              if (verse)
-                onSelect({
-                  verse: verse.verse,
-                  token: verse.tokens[0] ?? null,
-                });
-            }}
-          >
-            {language.verses.map((verse) => (
-              <option value={verse.verse} key={verse.verse}>
-                {verse.verse}
-              </option>
-            ))}
-          </select>
-        </label>
       </div>
       <div className="panel-content">
         {tab === "notes" ? (

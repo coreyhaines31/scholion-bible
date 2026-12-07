@@ -1,3 +1,4 @@
+import { AppLink } from "./app-link";
 import { books, chapterHref } from "@/lib/model";
 import type { ReadingDay } from "@/lib/plan-engine";
 export function AttachmentLink({
@@ -47,7 +48,7 @@ export function PlanReadings({ days }: { days: ReadingDay[] }) {
           <div>
             <div className="reading-chapters">
               {day.chapters.map((position) => (
-                <a
+                <AppLink
                   key={`${position.book}.${position.chapter}`}
                   href={chapterHref(
                     books[position.book - 1].slug,
@@ -55,7 +56,7 @@ export function PlanReadings({ days }: { days: ReadingDay[] }) {
                   )}
                 >
                   {books[position.book - 1].name} {position.chapter}
-                </a>
+                </AppLink>
               ))}
             </div>
             {day.date && <small className="muted">{day.date}</small>}

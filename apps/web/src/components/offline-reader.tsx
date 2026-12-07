@@ -151,7 +151,7 @@ export function OfflineReader() {
     );
   if (state.kind === "plan")
     return (
-      <main id="main-content" className="page-shell">
+      <main id="main-content" className="page-shell workspace-page">
         <p className="eyebrow">A shared reading plan</p>
         <h1>{state.spec.name}</h1>
         <div className="plan-detail-grid">

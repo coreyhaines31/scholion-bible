@@ -1,3 +1,4 @@
+import { AppLink } from "@/components/app-link";
 import { seoMetadata } from "@/lib/seo.server";
 import { PageSchema } from "@/components/page-schema";
 import { readPack } from "@/lib/data.server";
@@ -14,28 +15,27 @@ export default async function PlansPage({
     searchParams,
   ]);
   return (
-    <main id="main-content" className="page-shell">
+    <main id="main-content" className="page-shell workspace-page">
       <PageSchema path="/plans" />
       <div className="page-top">
         <div>
-          <p className="eyebrow">A little at a time.</p>
-          <h1>Room for the Word.</h1>
-          <p className="muted">A steady rhythm, at a pace you can return to.</p>
+          <h1>Reading plans</h1>
+          <p className="muted">Choose a plan or build your own.</p>
         </div>
-        <a href="/plans/new" className="button primary">
+        <AppLink href="/plans/new" className="button primary">
           Build a reading plan
-        </a>
+        </AppLink>
       </div>
       <SavedPlans active={typeof active === "string" ? active : undefined} />
       <section>
         <div className="section-head">
-          <h2>Find a place to begin.</h2>
+          <h2>Browse plans</h2>
         </div>
         <div className="plans-grid">
           {plans.map((plan, index) => {
             const days = planDays(plan.spec);
             return (
-              <a
+              <AppLink
                 className={`plan-card ${index === 0 ? "featured" : ""}`}
                 href={`/plans/${plan.slug}`}
                 key={plan.slug}
@@ -47,14 +47,15 @@ export default async function PlansPage({
                   <span>{days.length} readings</span>
                   <span>Preview plan →</span>
                 </div>
-              </a>
+              </AppLink>
             );
           })}
         </div>
       </section>
       <p className="source-credit">
         Plans use complete chapters. Your schedule and progress are kept
-        locally, and can be exported from <a href="/library">your library</a>.
+        locally, and can be exported from{" "}
+        <AppLink href="/library">your library</AppLink>.
       </p>
     </main>
   );
