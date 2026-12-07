@@ -98,6 +98,114 @@
 .app-shell .reader-bar {
   left: var(--navigation-width);
 }
+.reader-popover {
+  position: fixed;
+  inset: auto;
+  top: 64px;
+  left: auto;
+  right: 12px;
+  margin: 0;
+  width: min(320px, calc(100vw - 24px));
+  max-height: calc(100dvh - 76px);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 32px #0002;
+  background: var(--paper);
+  color: var(--ink);
+}
+.reader-popover::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.popover-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.popover-heading h2 {
+  flex: 1;
+  margin: 0;
+  font: 500 0.8125rem var(--sans);
+  letter-spacing: 0;
+}
+.popover-heading .icon-button {
+  width: 32px;
+  height: 32px;
+}
+.appearance-controls .appearance-group {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+.appearance-controls .theme-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.appearance-controls .theme-choice {
+  min-height: 48px;
+  padding: 6px 2px;
+  border-radius: 6px;
+}
+.appearance-controls .theme-choice strong {
+  font: 400 1rem var(--reading-font);
+}
+.appearance-controls .theme-choice[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.appearance-typeface {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.8125rem;
+}
+.appearance-typeface select {
+  max-width: 185px;
+  font-size: 0.8125rem;
+}
+.appearance-controls .settings-fields {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.appearance-controls .appearance-size {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.appearance-size .icon-button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+}
+.appearance-size output {
+  min-width: 60px;
+  text-align: center;
+  font-size: 0.875rem;
+}
+.appearance-controls .settings-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 0.8125rem;
+}
+.appearance-controls .appearance-footer {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.appearance-controls .appearance-footer .button {
+  padding: 7px 12px;
+  min-height: 36px;
+  font-size: 0.8125rem;
+}
 @media (max-width: 760px) {
   .app-shell {
     --header-height: 52px;

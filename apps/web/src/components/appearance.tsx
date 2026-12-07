@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useRef, useSyncExternalStore } from "react";
-import { X } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { ArrowLeft, Minus, Plus, X } from "lucide-react";
+import { usePopover } from "./use-popover";
 
 const defaults = {
   theme: "light",
@@ -29,8 +30,43 @@ function snapshot() {
   }
 }
 export function Appearance({ label }: { label?: string } = {}) {
-  const id = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const { id, trigger, content, position } = usePopover();
+  return (
+    <>
+      <button
+        ref={trigger}
+        className={
+          label ? "reader-menu-action" : "icon-button appearance-button"
+        }
+        aria-label="Reading appearance"
+        popoverTarget={id}
+      >
+        <span className="appearance-symbol" aria-hidden="true">
+          Aa
+        </span>
+        {label}
+      </button>
+      <div
+        id={id}
+        ref={content}
+        popover="auto"
+        className="reader-popover appearance-popover"
+        onToggle={position}
+        role="dialog"
+        aria-label="Reading appearance"
+      >
+        <AppearanceControls onDone={() => content.current?.hidePopover()} />
+      </div>
+    </>
+  );
+}
+export function AppearanceControls({
+  onDone,
+  onBack,
+}: {
+  onDone: () => void;
+  onBack?: () => void;
+}) {
   const raw = useSyncExternalStore(subscribe, snapshot, () => initial);
   let settings = defaults;
   try {
@@ -49,131 +85,99 @@ export function Appearance({ label }: { label?: string } = {}) {
     window.dispatchEvent(new Event("scholion-appearance"));
   }
   return (
-    <>
-      <button
-        className={
-          label ? "reader-menu-action" : "icon-button appearance-button"
-        }
-        aria-label="Reading appearance"
-        onClick={() => dialog.current?.showModal()}
-      >
-        <span className="appearance-symbol" aria-hidden="true">
-          Aa
-        </span>
-        {label}
-      </button>
-      <dialog
-        className="appearance-dialog"
-        ref={dialog}
-        aria-labelledby={`${id}-title`}
-      >
-        <div className="dialog-top">
-          <h2 id={`${id}-title`}>Make room to read.</h2>
+    <div className="appearance-controls" aria-label="Reading appearance">
+      <div className="popover-heading">
+        {onBack && (
           <button
             className="icon-button"
-            aria-label="Close appearance"
-            onClick={() => dialog.current?.close()}
+            aria-label="Back to reading menu"
+            onClick={onBack}
           >
-            <X size={20} />
+            <ArrowLeft size={17} />
           </button>
+        )}
+        <h2>Reading appearance</h2>
+        <button
+          className="icon-button"
+          aria-label="Close appearance"
+          onClick={onDone}
+        >
+          <X size={20} />
+        </button>
+      </div>
+      <fieldset className="appearance-group">
+        <legend className="sr-only">Page theme</legend>
+        <div className="theme-choices">
+          {["light", "sepia", "slate", "dark"].map((theme) => (
+            <button
+              key={theme}
+              data-theme={theme}
+              className="theme-choice"
+              aria-pressed={settings.theme === theme}
+              onClick={() => update({ theme })}
+            >
+              <strong>{theme[0].toUpperCase() + theme.slice(1)}</strong>
+            </button>
+          ))}
         </div>
-        <p className="muted appearance-intro">
-          Choose the page that feels most comfortable.
-        </p>
-        <fieldset className="appearance-group">
-          <legend>Page</legend>
-          <div className="theme-choices">
-            {["light", "sepia", "slate", "dark"].map((theme) => (
-              <button
-                key={theme}
-                data-theme={theme}
-                className="theme-choice"
-                aria-pressed={settings.theme === theme}
-                onClick={() => update({ theme })}
-              >
-                <strong>{theme[0].toUpperCase() + theme.slice(1)}</strong>
-                <small>
-                  {theme === "light"
-                    ? "Quiet off-white"
-                    : theme === "sepia"
-                      ? "Warm paper"
-                      : theme === "slate"
-                        ? "Cool & soft"
-                        : "After hours"}
-                </small>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="appearance-group">
-          <legend>Reading type</legend>
-          <div className="font-choices">
-            {[
-              ["classic", "Classic", "Georgia"],
-              ["literary", "Literary", "Crimson Pro"],
-              ["clear", "Clear", "Instrument Sans"],
-            ].map(([font, title, name]) => (
-              <button
-                className="font-choice"
-                key={font}
-                data-reading-font={font}
-                aria-pressed={settings.font === font}
-                onClick={() => update({ font })}
-              >
-                <span className="font-sample">Aa</span>
-                <strong>{title}</strong>
-                <small>{name}</small>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <div className="settings-fields">
-          <label className="text-size-control" htmlFor={`${id}-text-size`}>
-            Text size <output>{settings.size} px</output>
-            <input
-              id={`${id}-text-size`}
-              type="range"
-              min="18"
-              max="34"
-              step="1"
-              value={settings.size}
-              onChange={(event) => update({ size: Number(event.target.value) })}
-            />
-          </label>
-          <label className="settings-toggle">
-            <input
-              type="checkbox"
-              checked={settings.lines}
-              onChange={(event) => update({ lines: event.target.checked })}
-            />{" "}
-            Verse per line
-          </label>
-          <label className="settings-toggle">
-            <input
-              type="checkbox"
-              checked={settings.justify}
-              onChange={(event) => update({ justify: event.target.checked })}
-            />{" "}
-            Justify paragraphs
-          </label>
-        </div>
-        <div className="appearance-sample">
-          <p>In Him was life, and that life was the light of men.</p>
-          <span>John 1:4 · BSB</span>
-        </div>
-        <div className="appearance-footer">
-          <button className="text-link" onClick={() => update(defaults)}>
-            Reset
-          </button>
+      </fieldset>
+      <label className="appearance-typeface">
+        Typeface
+        <select
+          value={settings.font}
+          onChange={(event) => update({ font: event.target.value })}
+        >
+          <option value="classic">Georgia</option>
+          <option value="literary">Crimson Pro</option>
+          <option value="clear">Instrument Sans</option>
+        </select>
+      </label>
+      <div className="settings-fields">
+        <div className="appearance-size" aria-label="Text size">
           <button
-            className="button primary"
-            onClick={() => dialog.current?.close()}
+            className="icon-button"
+            aria-label="Decrease text size"
+            disabled={settings.size <= 18}
+            onClick={() => update({ size: Math.max(18, settings.size - 1) })}
           >
-            Done
+            <Minus size={17} />
+          </button>
+          <output aria-live="polite">{settings.size} px</output>
+          <button
+            className="icon-button"
+            aria-label="Increase text size"
+            disabled={settings.size >= 34}
+            onClick={() => update({ size: Math.min(34, settings.size + 1) })}
+          >
+            <Plus size={17} />
           </button>
         </div>
-      </dialog>
-    </>
+        <label className="settings-toggle">
+          <input
+            type="checkbox"
+            checked={settings.lines}
+            onChange={(event) => update({ lines: event.target.checked })}
+          />{" "}
+          Verse per line
+        </label>
+        <label className="settings-toggle">
+          <input
+            type="checkbox"
+            checked={settings.justify}
+            onChange={(event) => update({ justify: event.target.checked })}
+          />{" "}
+          Justify paragraphs
+        </label>
+      </div>
+      <div className="appearance-footer">
+        <button className="text-link" onClick={() => update(defaults)}>
+          Reset
+        </button>
+        <button className="button primary" onClick={onDone}>
+          Done
+        </button>
+      </div>
+    </div>
   );
 }
 
