@@ -15,7 +15,7 @@ import { useWorkspace } from "./workspace-context";
 const steps = [
   {
     title: "Start with the text.",
-    body: "Choose a passage above. The Scholion mark opens books, search, and your library.",
+    body: "Choose a passage above. The sidebar button beside the logo opens books, search, and your library.",
     icon: BookOpen,
     actions: [{ href: "/bible", label: "Browse books" }],
   },
@@ -96,6 +96,7 @@ export function Onboarding({ request = 0 }: { request?: number }) {
     <aside
       className="tour-coach"
       data-expanded={revealed}
+      data-step={step}
       aria-label="Getting started"
       onKeyDown={(event) => {
         if (event.key === "Escape") finish();

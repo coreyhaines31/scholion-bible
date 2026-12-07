@@ -51,6 +51,25 @@
   visibility: visible;
   transition-delay: 0s;
 }
+.app-toolbar-start {
+  gap: 2px;
+}
+.sidebar-toggle[aria-expanded="true"] {
+  color: var(--ink);
+}
+/* Below 360px the mark would collide with the centered passage picker. */
+@media (max-width: 359px) {
+  .app-toolbar-start .toolbar-brand {
+    display: none;
+  }
+}
+/* The first tour step points at the sidebar toggle. */
+.app-shell:has(.tour-coach[data-step="0"][data-expanded="true"])
+  .sidebar-toggle {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
 .navigation-pane-inner {
   display: flex;
   flex-direction: column;

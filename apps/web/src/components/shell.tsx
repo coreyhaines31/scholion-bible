@@ -17,6 +17,8 @@ import {
   Languages,
   Settings,
   X,
+  PanelLeftOpen,
+  PanelLeftClose,
 } from "lucide-react";
 import { Onboarding } from "./onboarding";
 import { Appearance } from "./appearance";
@@ -138,15 +140,29 @@ function Header() {
       <header className="app-header">
         <div className="app-toolbar-start">
           <button
-            className="toolbar-brand"
-            aria-label={
-              navigationOpen
-                ? "Close Scholion sidebar"
-                : "Open Scholion sidebar"
-            }
+            className="icon-button sidebar-toggle"
+            aria-label="Books & search"
             aria-expanded={navigationOpen}
             aria-controls="navigation-pane"
-            title="Toggle sidebar"
+            title={
+              navigationOpen ? "Hide books & search" : "Show books & search"
+            }
+            onClick={() => setPane(navigationOpen ? null : "books")}
+          >
+            {navigationOpen ? (
+              <PanelLeftClose size={20} />
+            ) : (
+              <PanelLeftOpen size={20} />
+            )}
+          </button>
+          {/* The logo still toggles for pointer users; the button above is the labelled control. */}
+          <button
+            className="toolbar-brand"
+            tabIndex={-1}
+            aria-hidden="true"
+            title={
+              navigationOpen ? "Hide books & search" : "Show books & search"
+            }
             onClick={() => setPane(navigationOpen ? null : "books")}
           >
             <DevelopmentLogo />
@@ -199,7 +215,7 @@ function NavigationPane() {
   function closeNavigation() {
     setPane(null);
     document
-      .querySelector<HTMLButtonElement>(".toolbar-brand")
+      .querySelector<HTMLButtonElement>(".sidebar-toggle")
       ?.focus({ preventScroll: true });
   }
   return (
