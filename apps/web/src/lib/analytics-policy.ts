@@ -1,4 +1,15 @@
 import { canonicalBible } from "./canonical";
+export const analyticsPaths =
+  "/,/bible,/bible/*,/strongs,/strongs/*,/explore,/about,/credits";
+export function analyticsAllowed(privacy: {
+  doNotTrack?: string | null;
+  globalPrivacyControl?: boolean;
+}) {
+  return privacy.doNotTrack !== "1" && privacy.globalPrivacyControl !== true;
+}
+export function fathomPath(pathname: string, search: string) {
+  return search ? null : analyticsPath(pathname);
+}
 export function analyticsPath(path: string) {
   if (
     ["/", "/bible", "/strongs", "/explore", "/about", "/credits"].includes(path)

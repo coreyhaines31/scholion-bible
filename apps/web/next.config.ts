@@ -7,10 +7,17 @@ const analyticsHost =
   /^[A-Z0-9]{7,16}$/i.test(process.env.NEXT_PUBLIC_FATHOM_SITE_ID ?? "")
     ? " https://cdn.usefathom.com"
     : "";
+const managedHosts =
+  process.env.VERCEL_ENV === "production" &&
+  /^tk_[A-Za-z0-9_-]{8,}$/.test(process.env.NEXT_PUBLIC_TRACERKIT_KEY ?? "") &&
+  /^hs_[a-f0-9]{24}$/.test(process.env.NEXT_PUBLIC_HEADSTREAM_KEY ?? "") &&
+  /^[A-Z0-9]{7,16}$/i.test(process.env.NEXT_PUBLIC_FATHOM_SITE_ID ?? "")
+    ? " https://tracerkit.com https://in.headstream.app"
+    : "";
 const dev = process.env.NODE_ENV === "development";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}${analyticsHost}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}${analyticsHost}${managedHosts}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
@@ -26,6 +33,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: { "/*": ["./server-data/**/*"] },
   outputFileTracingExcludes: {
+    "/api/analytics/**": ["./server-data/**/*"],
     "/*": ["../../data/packs/**/*", "public/data/**/*"],
   },
   async rewrites() {
