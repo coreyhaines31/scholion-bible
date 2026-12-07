@@ -11,6 +11,7 @@ export type SeoEntry = {
   eligible: boolean;
   reason?: string;
   capabilities?: Record<string, boolean | number>;
+  term?: { name: string; code: string };
 };
 export type SeoRegistry = {
   origin: string;
