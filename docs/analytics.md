@@ -43,3 +43,19 @@ Account resource IDs, Search Console ownership and the first real pageviews must
 To stop managed tracking immediately, disable its tags in TracerKit. To remove all SDKs, clear all three public variables and rebuild the approved release. Removing only managed keys retains configured Fathom fallback. Keep ownership DNS records when rolling back analytics.
 
 References checked December 7, 2026: [TracerKit installation](https://tracerkit.com/docs/install), [Headstream script](https://headstream.app/docs/install-the-script), [Fathom advanced embed](https://usefathom.com/docs/script/script-advanced), and the currently served SDKs.
+
+## Search Console and verification
+
+The Domain property `sc-domain:scholionbible.com` is verified by its Namecheap root TXT record. On December 7, 2026, the [Sitemaps report](https://search.google.com/search-console/sitemaps?resource_id=sc-domain%3Ascholionbible.com) already contained `https://scholionbible.com/sitemap.xml`: **Success**, last read December 7, with **49,391 discovered pages** and zero videos. No duplicate submission was made. Discovered pages are not a count of indexed pages.
+
+Local Node 22 production verification on December 7:
+
+- Lint, typecheck and all 57 unit tests passed by exit code, including config sanitization, both collector contracts, private-path/identity stripping, opt-outs, body limits and failure handling.
+- The complete root build passed: both 105-source license validations, WASM, SEO eligibility, all 8,177 generated pages, the server-function budget (161,750,874 bytes against 235,929,600), and offline output.
+- The production simulation used only synthetic public IDs (`tk_qa_local`, an all-`a` Headstream key and `QAHEARTH`), with indexing enabled. Real account IDs were never used for local QA.
+- HTTPS checks confirmed the public privacy disclosure, private noindex pages, canonical sitemap declaration and all 47 canonical shards. CSP allows the requested scripts while keeping the two collectors behind the local relay.
+- Aside verified exactly one TracerKit loader on About and zero vendor scripts on fresh library, search, plan-import and settings pages. Desktop/mobile screenshots of the production privacy paragraph were visually inspected.
+- HTTPS collector checks returned 204 for DNT/GPC and 403 for a foreign Origin. The initial HTTP harness reached the expected HTTPS redirect; the corrected checks used HTTPS directly. Aside lacks `addInitScript`, so browser-flag simulation was unavailable; opt-out policy and relay behavior were verified by unit/HTTP checks.
+- The initial full build failed during prerendering with ENOSPC. Disk Forecast moved only eligible rebuildable output/caches, skipped in-use files, and reclaimed 3.8 GB after Corey approved emptying Trash. The complete build then passed.
+
+The published provider config was checked separately and contains the expected two scripts and privacy attributes. Live provider receipts still require the approved code release and production configuration; these local checks do not establish live delivery.
