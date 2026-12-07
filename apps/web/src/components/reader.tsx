@@ -36,6 +36,7 @@ import { Appearance } from "./appearance";
 import { BookmarkButton } from "./personal-study";
 import { useRecords } from "@/lib/use-records";
 import type { HighlightRecord } from "@/lib/storage";
+import { useWorkspace } from "./workspace-context";
 
 const compactBookNames: Record<string, string> = {
   deuteronomy: "Deut",
@@ -75,6 +76,11 @@ export function Reader({
   offlineMode = false,
   context,
 }: ReaderProps) {
+  const { setPassage } = useWorkspace();
+  useEffect(() => {
+    setPassage({ book: book.slug, chapter, translation });
+    return () => setPassage(null);
+  }, [book.slug, chapter, translation, setPassage]);
   const [parallel, setParallel] = useState<Translation | "">("");
   const [tab, setTab] = useState<StudyTab>("word");
   const { records: highlights } = useRecords<HighlightRecord>("highlight");

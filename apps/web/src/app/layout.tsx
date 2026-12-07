@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./workspace.css";
 import { OfflineRegistration } from "@/components/offline-registration";
-import { Header, Footer } from "@/components/shell";
+import { AppShell } from "@/components/shell";
 import { appearanceScript } from "@/components/appearance";
 import { Analytics } from "@/components/analytics";
 import { configuredAnalytics } from "@/lib/analytics-policy";
@@ -27,9 +28,7 @@ export default function RootLayout({
       <body>
         <OfflineRegistration />
         <Analytics siteId={configuredAnalytics(process.env)} />
-        <Header />
-        {children}
-        <Footer />
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

@@ -1,0 +1,28 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
+import type { Translation } from "@/lib/model";
+
+export type WorkspacePassage = {
+  book: string;
+  chapter: number;
+  translation: Translation;
+};
+export type WorkspacePane = "books" | "search" | null;
+export const WorkspaceContext = createContext<{
+  pane: WorkspacePane;
+  setPane: Dispatch<SetStateAction<WorkspacePane>>;
+  passage: WorkspacePassage | null;
+  setPassage: Dispatch<SetStateAction<WorkspacePassage | null>>;
+} | null>(null);
+
+export function useWorkspace() {
+  const workspace = useContext(WorkspaceContext);
+  if (!workspace) throw new Error("Reader tools require the app workspace.");
+  return workspace;
+}

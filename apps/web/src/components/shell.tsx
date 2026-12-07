@@ -1,5 +1,6 @@
 "use client";
-import { useRef } from "react";
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Search,
@@ -14,6 +15,13 @@ import {
 } from "lucide-react";
 import { Onboarding } from "./onboarding";
 import { Appearance } from "./appearance";
+import { BookNavigation } from "./book-navigation";
+import {
+  WorkspaceContext,
+  useWorkspace,
+  type WorkspacePane,
+  type WorkspacePassage,
+} from "./workspace-context";
 const navigation = [
   { href: "/", label: "Open a chapter", icon: BookOpen },
   { href: "/search", label: "Search", icon: Search },
@@ -25,9 +33,27 @@ const navigation = [
   { href: "/explore", label: "Maps & art", icon: Compass },
   { href: "/settings", label: "Offline & settings", icon: Settings },
 ];
-export function Header() {
-  const path = usePathname(),
-    sidebar = useRef<HTMLDialogElement>(null);
+export function AppShell({ children }: { children: ReactNode }) {
+  const [pane, setPane] = useState<WorkspacePane>(null);
+  const [passage, setPassage] = useState<WorkspacePassage | null>(null);
+  return (
+    <WorkspaceContext value={{ pane, setPane, passage, setPassage }}>
+      <div className="app-shell" data-navigation={pane !== null}>
+        <Header />
+        <div className="app-workspace">
+          {pane && <NavigationPane />}
+          <div className="app-content">
+            {children}
+            <Footer />
+          </div>
+        </div>
+      </div>
+    </WorkspaceContext>
+  );
+}
+function Header() {
+  const path = usePathname();
+  const { pane, setPane } = useWorkspace();
   return (
     <>
       <a className="skip-link" href="#main-content">
@@ -37,9 +63,13 @@ export function Header() {
         <div className="app-toolbar-start">
           <button
             className="toolbar-brand"
-            aria-label="Open Scholion sidebar"
-            title="Open sidebar"
-            onClick={() => sidebar.current?.showModal()}
+            aria-label={
+              pane ? "Close Scholion sidebar" : "Open Scholion sidebar"
+            }
+            aria-expanded={pane !== null}
+            aria-controls="navigation-pane"
+            title="Toggle sidebar"
+            onClick={() => setPane(pane ? null : "books")}
           >
             <span className="toolbar-brand-art" aria-hidden="true" />
           </button>
@@ -63,60 +93,68 @@ export function Header() {
         </span>
         <div className="header-actions">
           <Appearance />
-          <a
+          <Link
             href="/search"
             className="icon-button"
             aria-label="Search the Bible"
             title="Search"
           >
             <Search size={20} />
-          </a>
+          </Link>
         </div>
       </header>
-      <dialog
-        ref={sidebar}
-        className="app-sidebar"
-        aria-labelledby="sidebar-title"
-      >
-        <div className="sidebar-heading">
-          <a href="/" id="sidebar-title" aria-label="Scholion Bible home">
-            <span className="sidebar-brand-art" aria-hidden="true" />
-          </a>
-          <button
-            className="icon-button"
-            aria-label="Close sidebar"
-            onClick={() => sidebar.current?.close()}
-          >
-            <X size={20} />
-          </button>
-        </div>
-        <nav aria-label="Main">
-          {navigation.map(({ href, label, icon: Icon }) => (
-            <a
+      <Onboarding autoStart showTrigger={false} />
+    </>
+  );
+}
+function NavigationPane() {
+  const path = usePathname();
+  const { setPane } = useWorkspace();
+  return (
+    <aside
+      id="navigation-pane"
+      className="navigation-pane"
+      aria-label="Bible navigation"
+    >
+      <div className="sidebar-heading">
+        <span>Browse the Bible</span>
+        <button
+          className="icon-button"
+          aria-label="Close sidebar"
+          onClick={() => setPane(null)}
+        >
+          <X size={20} />
+        </button>
+      </div>
+      <BookNavigation />
+      <nav aria-label="Main">
+        {navigation
+          .filter(({ href }) => href !== "/bible" && href !== "/strongs")
+          .map(({ href, label, icon: Icon }) => (
+            <Link
+              prefetch={false}
               key={href}
               href={href}
               aria-current={path === href ? "page" : undefined}
             >
               <Icon size={18} />
               {label}
-            </a>
+            </Link>
           ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <Onboarding onOpen={() => sidebar.current?.close()} />
-          <div>
-            <a href="/about">About Scholion</a>
-            <a href="/credits">Sources & credits</a>
-          </div>
-          <p>
-            A closer reading.
-            <br />
-            Free forever.
-          </p>
+      </nav>
+      <div className="sidebar-bottom">
+        <Onboarding onOpen={() => setPane(null)} />
+        <div>
+          <Link href="/about">About Scholion</Link>
+          <Link href="/credits">Sources & credits</Link>
         </div>
-      </dialog>
-      <Onboarding autoStart showTrigger={false} />
-    </>
+        <p>
+          A closer reading.
+          <br />
+          Free forever.
+        </p>
+      </div>
+    </aside>
   );
 }
 export function Footer() {

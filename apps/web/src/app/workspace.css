@@ -1,0 +1,127 @@
+.app-shell {
+  --header-height: 56px;
+  --navigation-width: 0px;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.app-shell[data-navigation="true"] {
+  --navigation-width: 280px;
+}
+.app-shell .app-header {
+  position: relative;
+  flex: 0 0 var(--header-height);
+  height: var(--header-height);
+}
+.app-workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--navigation-width) minmax(0, 1fr);
+}
+.app-content {
+  grid-column: 2;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.navigation-pane {
+  grid-column: 1;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  padding: 12px;
+  scrollbar-width: thin;
+}
+.navigation-pane .sidebar-heading {
+  margin: 0 0 12px;
+  padding: 0 0 0 8px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.navigation-pane .icon-button {
+  width: 36px;
+  height: 36px;
+}
+.book-navigation summary {
+  padding: 12px 8px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+.book-navigation a {
+  display: block;
+  padding: 9px 12px;
+  border-radius: 5px;
+  font-size: 0.8125rem;
+}
+.book-navigation a:hover,
+.book-navigation a[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.navigation-chapters {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  padding: 4px 0 12px;
+  gap: 2px;
+}
+.navigation-chapters a {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  min-height: 36px;
+}
+.navigation-pane > nav:not(.book-navigation) {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  display: grid;
+  gap: 2px;
+}
+.navigation-pane > nav:not(.book-navigation) a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  border-radius: 5px;
+}
+.navigation-pane > nav:not(.book-navigation) a:hover {
+  color: var(--ink);
+  background: var(--subtle);
+}
+.app-shell .reader-bar {
+  left: var(--navigation-width);
+}
+@media (max-width: 760px) {
+  .app-shell {
+    --header-height: 52px;
+  }
+  .app-shell[data-navigation="true"] {
+    --navigation-width: 0px;
+  }
+  .app-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell[data-navigation="true"] .app-workspace {
+    grid-template-rows: minmax(0, 42%) minmax(0, 1fr);
+  }
+  .navigation-pane {
+    grid-column: 1;
+    grid-row: 1;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .app-content {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .app-shell[data-navigation="true"] .app-content {
+    grid-row: 2;
+  }
+}
