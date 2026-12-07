@@ -32,7 +32,7 @@ export function SavedPlans({ active }: { active?: string }) {
       {records.length > 0 && (
         <>
           <div className="section-head">
-            <h2>Your reading.</h2>
+            <h2>Your plans</h2>
             <AppLink className="text-link" href="/library">
               Your library
             </AppLink>
@@ -66,7 +66,6 @@ export function SavedPlans({ active }: { active?: string }) {
         <div className="active-plan">
           <div className="section-head">
             <div>
-              <p className="eyebrow">Your next little step</p>
               <h2>{selected.spec.name}</h2>
             </div>
             <button
@@ -106,9 +105,11 @@ export function SavedPlans({ active }: { active?: string }) {
               Catch up from today
             </button>
           </div>
-          <p role="status" className="muted">
-            {message}
-          </p>
+          {message && (
+            <p role="status" className="muted">
+              {message}
+            </p>
+          )}
           <ol className="tracked-readings">
             {selected.days.map((day) => (
               <li

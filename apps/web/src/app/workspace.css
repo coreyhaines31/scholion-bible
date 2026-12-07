@@ -844,3 +844,56 @@
 .plan-share .source-credit {
   margin: 12px 0 0;
 }
+
+.workspace-page .saved-plans:not(:empty) {
+  margin: 24px 0 32px;
+}
+.workspace-page .saved-plan-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
+}
+.workspace-page .saved-plan-card {
+  gap: 12px;
+  padding: 14px;
+  border-radius: 8px;
+}
+.workspace-page .saved-plan-card > div {
+  flex: 1;
+  min-width: 0;
+}
+.workspace-page .saved-plan-card h3 {
+  font: 500 0.9375rem/1.4 var(--sans);
+  margin: 0 0 4px;
+}
+.workspace-page .saved-plan-card p {
+  margin: 0 0 8px;
+}
+.workspace-page .active-plan {
+  margin-top: 24px;
+  padding: 20px;
+  border-radius: 8px;
+}
+.workspace-page .active-plan .section-head h2 {
+  font-size: 1.0625rem;
+}
+.workspace-page .tracked-readings > li {
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding: 12px 0;
+  gap: 12px;
+}
+.workspace-page .day-label {
+  margin-bottom: 4px;
+}
+@media (max-width: 760px) {
+  .workspace-page .active-plan {
+    padding: 16px;
+  }
+  .workspace-page .active-plan .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .workspace-page .active-plan .section-head .button {
+    margin-top: 0;
+  }
+}
