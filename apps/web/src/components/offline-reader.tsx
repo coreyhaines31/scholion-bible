@@ -4,7 +4,11 @@ import { Reader } from "./reader";
 import { PlanActions } from "./plan-actions";
 import { PlanReadings } from "./plan-readings";
 import {
-  books,
+  editionBooks,
+  chapterNumbers,
+  translationIds,
+  translationPassage,
+  studyAvailable,
   chapterHref,
   findBook,
   isTranslation,
@@ -13,6 +17,7 @@ import {
   type LexiconGroup,
   type Translation,
 } from "@/lib/model";
+import { downloadKey } from "@/lib/offline";
 import { chooseOpening, dailySelection } from "@/lib/daily";
 import { DailyDiscovery } from "./daily-discovery";
 import { decodePlan, planDays, type PlanSpec } from "@/lib/plan-engine";
@@ -25,6 +30,7 @@ type State =
       translation: Translation;
       chapters: Partial<Record<Translation, Chapter>>;
       language: LanguageChapter;
+      available: Translation[];
     }
   | { kind: "word"; group: LexiconGroup }
   | { kind: "plan"; spec: PlanSpec }
@@ -43,19 +49,35 @@ export function OfflineReader() {
       }
       if (parts[0] === "strongs" && /^[gh][1-9]\d*$/.test(parts[1] ?? ""))
         return { kind: "word", group: await loadLexicon(parts[1]) } as State;
+      let saved: Translation[] = [];
+      try {
+        saved = (
+          JSON.parse(localStorage.getItem(downloadKey) ?? "null")
+            ?.translations ?? []
+        ).filter((code: string) => isTranslation(code));
+      } catch {
+        /* An interrupted download does not replace the last saved pack. */
+      }
       const opening = chooseOpening(url.searchParams.get("after") ?? undefined),
         translation = isTranslation(parts[1] ?? "")
           ? (parts[1] as Translation)
-          : "bsb",
-        slug = parts[2] ?? (parts.length ? undefined : opening.book),
-        chapter = Number(parts[3] ?? (parts.length ? 0 : opening.chapter));
+          : saved.includes("bsb")
+            ? "bsb"
+            : (saved[0] ?? "bsb"),
+        destination = translationPassage(
+          translation,
+          opening.book,
+          opening.chapter,
+        ),
+        slug = parts[2] ?? (parts.length ? undefined : destination.book),
+        chapter = Number(parts[3] ?? (parts.length ? 0 : destination.chapter));
       if (!slug || !chapter)
         return { kind: "browse", translation, book: slug } as State;
-      const book = findBook(slug);
+      const book = findBook(slug, translation);
       if (
         !book ||
         chapter < 1 ||
-        chapter > book.chapters ||
+        !book.verseCounts[chapter - 1] ||
         !Number.isInteger(chapter)
       )
         throw new Error("That chapter is outside this Bible.");
@@ -73,21 +95,10 @@ export function OfflineReader() {
         chapters: Partial<Record<Translation, Chapter>> = {
           [translation]: primary,
         };
-      await Promise.all(
-        (["bsb", "kjv", "web"] as const)
-          .filter((code) => code !== translation)
-          .map(async (code) => {
-            try {
-              const path = `/data/translations/${code}/${slug}/${chapter}.json`;
-              if (await caches.match(path))
-                chapters[code] = await json<Chapter>(path);
-            } catch {
-              /* Comparison only includes translations actually saved on this device. */
-            }
-          }),
-      );
       let language: LanguageChapter;
       try {
+        if (!studyAvailable(translation, slug))
+          throw new Error("Source numbering");
         language = await json<LanguageChapter>(
           `/data/language/${slug}/${chapter}.json`,
         );
@@ -108,6 +119,9 @@ export function OfflineReader() {
         translation,
         chapters,
         language,
+        available: saved.length
+          ? saved
+          : translationIds.filter((code) => Object.hasOwn(chapters, code)),
       } as State;
     }
     load().then(
@@ -133,7 +147,8 @@ export function OfflineReader() {
     return (
       <Reader
         offlineMode
-        book={findBook(state.book)!}
+        availableTranslations={state.available}
+        book={findBook(state.book, state.translation)!}
         chapter={state.chapter}
         translation={state.translation}
         chapters={state.chapters}
@@ -201,7 +216,7 @@ export function OfflineReader() {
         </div>
       </main>
     );
-  const book = state.book && findBook(state.book);
+  const book = state.book && findBook(state.book, state.translation);
   return (
     <main id="main-content" className="page-shell">
       <p className="eyebrow">
@@ -213,19 +228,19 @@ export function OfflineReader() {
       </p>
       {book ? (
         <div className="chapter-grid">
-          {Array.from({ length: book.chapters }, (_, i) => (
+          {chapterNumbers(book).map((number) => (
             <a
               className="chapter-choice"
-              href={chapterHref(book.slug, i + 1, state.translation)}
-              key={i}
+              href={chapterHref(book.slug, number, state.translation)}
+              key={number}
             >
-              {i + 1}
+              {number}
             </a>
           ))}
         </div>
       ) : (
         <div className="book-grid">
-          {books.map((book) => (
+          {editionBooks(state.translation).map((book) => (
             <a
               key={book.slug}
               href={`/bible/${state.translation}/${book.slug}`}
