@@ -78,9 +78,9 @@ export function OfflineReader() {
           .filter((code) => code !== translation)
           .map(async (code) => {
             try {
-              chapters[code] = await json<Chapter>(
-                `/data/translations/${code}/${slug}/${chapter}.json`,
-              );
+              const path = `/data/translations/${code}/${slug}/${chapter}.json`;
+              if (await caches.match(path))
+                chapters[code] = await json<Chapter>(path);
             } catch {
               /* Comparison only includes translations actually saved on this device. */
             }

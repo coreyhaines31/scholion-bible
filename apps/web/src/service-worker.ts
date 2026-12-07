@@ -94,10 +94,21 @@ worker.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/maps/")
   ) {
     event.respondWith(
-      (async () =>
-        (await caches.open(dataName))
-          .match(url.pathname)
-          .then((cached) => cached ?? fetch(request)))(),
+      (async () => {
+        const cached = await (await caches.open(dataName)).match(url.pathname);
+        if (cached) return cached;
+        try {
+          return await fetch(request);
+        } catch {
+          return new Response("This source is not saved for offline reading.", {
+            status: 503,
+            headers: {
+              "Content-Type": "text/plain",
+              "Cache-Control": "no-store",
+            },
+          });
+        }
+      })(),
     );
     return;
   }
