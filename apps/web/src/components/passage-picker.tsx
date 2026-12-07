@@ -2,7 +2,13 @@
 
 import { useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, Search, X } from "lucide-react";
-import { books, chapterHref, type Book, type Translation } from "@/lib/model";
+import {
+  editionBooks,
+  chapterNumbers,
+  chapterHref,
+  type Book,
+  type Translation,
+} from "@/lib/model";
 import { AppLink } from "./app-link";
 import { usePopover } from "./use-popover";
 import { compactBookNames } from "@/lib/book-names";
@@ -16,6 +22,7 @@ export function PassagePicker({
   chapter: number;
   translation: Translation;
 }) {
+  const books = editionBooks(translation);
   const { id, trigger, content, position } = usePopover("center");
   const [selectedBook, setSelectedBook] = useState(book.slug);
   const [choosingBook, setChoosingBook] = useState(false);
@@ -147,21 +154,21 @@ export function PassagePicker({
               </span>
             </button>
             <div className="chapter-grid">
-              {Array.from({ length: targetBook.chapters }, (_, index) => (
+              {chapterNumbers(targetBook).map((number) => (
                 <AppLink
                   prefetch={false}
                   className="chapter-choice"
-                  key={index}
-                  href={chapterHref(selectedBook, index + 1, translation)}
-                  aria-label={`${targetBook.name} ${index + 1}`}
+                  key={number}
+                  href={chapterHref(selectedBook, number, translation)}
+                  aria-label={`${targetBook.name} ${number}`}
                   aria-current={
-                    selectedBook === book.slug && chapter === index + 1
+                    selectedBook === book.slug && chapter === number
                       ? "page"
                       : undefined
                   }
                   onClick={() => content.current?.hidePopover()}
                 >
-                  {index + 1}
+                  {number}
                 </AppLink>
               ))}
             </div>

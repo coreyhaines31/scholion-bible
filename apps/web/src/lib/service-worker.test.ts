@@ -1,11 +1,15 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
 
 type SourceRequest = {
   request: Request;
   respondWith: (response: Promise<Response>) => void;
 };
 
-async function sourceRequest(cached?: Response) {
+async function sourceRequest(
+  cached?: Response,
+  previous?: { body: string; expected: string },
+) {
   vi.resetModules();
   let handle: (event: SourceRequest) => void;
   vi.stubGlobal("SW_BUILD", { id: "test", revision: "test", assets: [] });
@@ -16,7 +20,28 @@ async function sourceRequest(cached?: Response) {
     },
   });
   vi.stubGlobal("caches", {
-    open: async () => ({ match: async () => cached }),
+    keys: async () => ["scholion-data-old", "scholion-data-test"],
+    open: async (name: string) => ({
+      match: async (url: string) => {
+        if (name === "scholion-data-old" && previous)
+          return new Response(previous.body);
+        if (url === "/data/catalog.json" && previous)
+          return new Response(
+            JSON.stringify({
+              assets: [
+                {
+                  url: "/data/translations/kjv/john/3.json",
+                  sha256: createHash("sha256")
+                    .update(previous.expected)
+                    .digest("hex"),
+                  bytes: Buffer.byteLength(previous.expected),
+                },
+              ],
+            }),
+          );
+        return cached;
+      },
+    }),
   });
   await import("../service-worker");
   const respondWith = vi.fn();
@@ -55,4 +80,24 @@ it("loads an uncached source normally when the network is available", async () =
   const response = await sourceRequest();
   expect(response.status).toBe(200);
   expect(await response.text()).toBe("online chapter");
+});
+
+it("keeps verified downloads readable after the app source revision changes", async () => {
+  const fetcher = vi.fn().mockRejectedValue(new TypeError("Offline"));
+  vi.stubGlobal("fetch", fetcher);
+  const response = await sourceRequest(undefined, {
+    body: "unchanged source",
+    expected: "unchanged source",
+  });
+  expect(await response.text()).toBe("unchanged source");
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+it("rejects an old cached source whose bytes no longer match the current manifest", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Offline")));
+  const response = await sourceRequest(undefined, {
+    body: "changed source!!",
+    expected: "unchanged source",
+  });
+  expect(response.status).toBe(503);
 });

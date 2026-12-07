@@ -5,9 +5,10 @@ import { AppLink } from "./app-link";
 import { useWorkspace } from "./workspace-context";
 import { Search as SearchIcon, ArrowRight, ChevronDown, X } from "lucide-react";
 import {
-  books,
+  allBooks as books,
+  editionBooks,
+  editions,
   chapterHref,
-  translations,
   type Translation,
 } from "@/lib/model";
 import {
@@ -15,6 +16,8 @@ import {
   type Reference,
   type SearchPage,
 } from "@/lib/search-fallback";
+import { TranslationPicker } from "./translation-picker";
+import { ChoiceSelect } from "./choice-select";
 import { useUrlParameter } from "@/lib/use-url-parameter";
 import { writeWorkspaceSession } from "@/lib/workspace-session";
 type Result = {
@@ -89,7 +92,7 @@ export function Search({
       const options = {
         offset,
         limit: 40,
-        ...(scope === "OT" || scope === "NT"
+        ...(scope === "OT" || scope === "NT" || scope === "DC"
           ? { testament: scope }
           : scope !== "all"
             ? { book: Number(scope) }
@@ -119,7 +122,7 @@ export function Search({
   let reference = current?.reference;
   if (!reference && active) {
     try {
-      reference = parseReferenceFallback(query);
+      reference = parseReferenceFallback(query, editionBooks(translation));
     } catch {
       /* Word searches do not resolve to passages. */
     }
@@ -164,7 +167,7 @@ export function Search({
               books[reference.book - 1].slug,
               reference.chapter,
               translation,
-              reference.verse ?? undefined,
+              reference.anchor ?? reference.verse ?? undefined,
             );
             keepResults(href);
             if (navigator.onLine) router.push(href);
@@ -231,7 +234,9 @@ export function Search({
               ? "Old Testament"
               : scope === "NT"
                 ? "New Testament"
-                : books.find((book) => String(book.order) === scope)?.name}
+                : scope === "DC"
+                  ? "Additional books"
+                  : books.find((book) => String(book.order) === scope)?.name}
           <ChevronDown size={14} aria-hidden="true" />
         </button>
       )}
@@ -240,54 +245,70 @@ export function Search({
         className="search-filters"
         hidden={embedded && !filtersOpen}
       >
-        <label>
-          Translation{" "}
-          <select
+        <div>
+          <span className="field-label">Translation</span>
+          <TranslationPicker
             value={translation}
-            onChange={(event) => {
+            onChange={(value) => {
               if (embedded)
                 setSearch({
                   ...search,
-                  translation: event.target.value as Translation,
+                  translation: value,
+                  scope: "all",
                   offset: 0,
                 });
               else {
-                setTranslation(event.target.value as Translation);
+                setTranslation(value);
+                setScope("all");
                 setOffset(0);
               }
             }}
-          >
-            {Object.keys(translations).map((code) => (
-              <option key={code} value={code}>
-                {code.toUpperCase()}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Within{" "}
-          <select
+          />
+        </div>
+        <div>
+          <span className="field-label">Within</span>
+          <ChoiceSelect
+            label="Search within"
             value={scope}
-            onChange={(event) => {
-              if (embedded)
-                setSearch({ ...search, scope: event.target.value, offset: 0 });
+            onValueChange={(value) => {
+              if (embedded) setSearch({ ...search, scope: value, offset: 0 });
               else {
-                setScope(event.target.value);
+                setScope(value);
                 setOffset(0);
               }
             }}
-          >
-            <option value="all">Whole Bible</option>
-            <option value="OT">Old Testament</option>
-            <option value="NT">New Testament</option>
-            {books.map((book) => (
-              <option value={book.order} key={book.slug}>
-                {book.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={[
+              { value: "all", label: "Whole edition" },
+              ...["OT", "NT", "DC"]
+                .filter((testament) =>
+                  editionBooks(translation).some(
+                    (book) => book.testament === testament,
+                  ),
+                )
+                .map((testament) => ({
+                  value: testament,
+                  label:
+                    testament === "OT"
+                      ? "Old Testament"
+                      : testament === "NT"
+                        ? "New Testament"
+                        : "Additional books",
+                })),
+              ...editionBooks(translation).map((book) => ({
+                value: String(book.order),
+                label: book.name,
+              })),
+            ]}
+          />
+        </div>
       </div>
+      {editions[translation].referenceSystem !== "kjv" && (
+        <p className="source-credit">
+          English text search follows this edition’s numbering.
+          Original-language search is available in editions with a verified
+          canonical alignment.
+        </p>
+      )}
       {!active && (
         <div className="search-intro">
           <p className="eyebrow">A few ways in</p>
@@ -341,7 +362,7 @@ export function Search({
             books[reference.book - 1].slug,
             reference.chapter,
             translation,
-            reference.verse ?? undefined,
+            reference.anchor ?? reference.verse ?? undefined,
           )}
           onClick={(event) => {
             if (
@@ -357,7 +378,7 @@ export function Search({
             <span className="eyebrow">Open the passage</span>
             <h2>
               {books[reference.book - 1].name} {reference.chapter}
-              {reference.verse ? `:${reference.verse}` : ""}
+              {reference.verse ? `:${reference.anchor ?? reference.verse}` : ""}
             </h2>
           </div>
           <ArrowRight size={24} />
@@ -372,13 +393,13 @@ export function Search({
           {page.hits.map((hit) => (
             <AppLink
               prefetch={false}
-              key={`${hit.book}.${hit.chapter}.${hit.verse}`}
+              key={`${hit.book}.${hit.chapter}.${hit.anchor ?? hit.verse}`}
               className="search-result"
               href={chapterHref(
                 books[hit.book - 1].slug,
                 hit.chapter,
                 translation,
-                hit.verse,
+                hit.anchor ?? hit.verse,
               )}
               aria-current={
                 selectedHref ===
@@ -386,7 +407,7 @@ export function Search({
                   books[hit.book - 1].slug,
                   hit.chapter,
                   translation,
-                  hit.verse,
+                  hit.anchor ?? hit.verse,
                 )
                   ? "location"
                   : undefined
@@ -402,7 +423,8 @@ export function Search({
               }}
             >
               <div className="result-reference">
-                {books[hit.book - 1].name} {hit.chapter}:{hit.verse}
+                {books[hit.book - 1].name} {hit.chapter}:
+                {hit.anchor ?? hit.label ?? hit.verse}
                 <span>{translation.toUpperCase()}</span>
               </div>
               <p>

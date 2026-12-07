@@ -1,9 +1,15 @@
+import { canonicalBible } from "./canonical";
 export function analyticsPath(path: string) {
   if (
     ["/", "/bible", "/strongs", "/explore", "/about", "/credits"].includes(path)
   )
     return path;
-  return /^\/bible\/(bsb|web|kjv)(\/[a-z0-9-]+(\/[1-9]\d*)?)?$/.test(path) ||
+  const parts = path.split("/");
+  const bible =
+    parts[1] === "bible" && parts.length <= 5
+      ? canonicalBible(parts[2], parts[3], parts[4])
+      : null;
+  return bible?.path === path ||
     /^\/strongs\/(g[1-9]\d*|h[1-9]\d*|(greek|hebrew)\/[1-9]\d*)$/.test(path)
     ? path
     : null;

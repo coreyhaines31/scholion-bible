@@ -1,4 +1,4 @@
-import { books, isTranslation } from "./model";
+import { editionBooks, isTranslation } from "./model";
 const aliases: Record<string, string> = {
   jn: "john",
   ps: "psalms",
@@ -17,8 +17,12 @@ export function canonicalBible(
   if (slug === undefined)
     return { translation: edition, path: `/bible/${edition}` };
   const name = aliases[compact(slug)] ?? compact(slug),
-    book = books.find(
-      (book) => compact(book.slug) === name || compact(book.code) === name,
+    book = editionBooks(edition).find(
+      (book) =>
+        compact(book.slug) === name ||
+        compact(book.code) === name ||
+        (book.slug.endsWith("-greek") &&
+          compact(book.slug.replace("-greek", "")) === name),
     );
   if (!book) return null;
   if (chapter === undefined)
@@ -30,7 +34,7 @@ export function canonicalBible(
   if (
     !/^\d+$/.test(chapter) ||
     Number(chapter) < 1 ||
-    Number(chapter) > book.chapters
+    !book.verseCounts[Number(chapter) - 1]
   )
     return null;
   return {

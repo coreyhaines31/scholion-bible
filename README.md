@@ -4,7 +4,7 @@ A free, open-source study Bible. **A closer reading.**
 
 Read at [scholionbible.com](https://scholionbible.com).
 
-Next.js App Router and TypeScript for the web shell; Rust for references, local search, reading plans and the deterministic data pipeline. No account, paid tier, advertising or third-party Bible API. The web reader includes BSB, WEB and KJV, word study, cross-references, Matthew Henry, maps and art, plans, local notes and backups, and selected offline downloads. Native shells can follow later.
+Next.js App Router and TypeScript for the web shell; Rust for references, local search, reading plans and the deterministic data pipeline. No account, paid tier, advertising or third-party Bible API. The web reader includes 72 compatible English source editions, with BSB as the default, word study, cross-references, Matthew Henry, maps and art, plans, local notes and backups, and selected offline downloads. Edition coverage includes complete and partial Bibles, historical texts, and additional books. Source numbering is preserved where it differs; verse-aligned study tools are available only for compatible passages. Native shells can follow later. See [the English catalog](docs/english-editions.md) for source and reproduction details.
 
 ## Development
 

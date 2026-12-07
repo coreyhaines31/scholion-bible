@@ -1,7 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Download, Check, RefreshCw } from "lucide-react";
-import { translations, type Translation } from "@/lib/model";
+import {
+  editions,
+  isTranslation,
+  translations,
+  type Translation,
+} from "@/lib/model";
 import {
   downloadKey,
   downloadPack,
@@ -15,6 +20,7 @@ export function OfflineSettings() {
   const { startTour } = useWorkspace();
   const [catalog, setCatalog] = useState<Catalog | null>(null),
     [chosen, setChosen] = useState<Translation[]>(["bsb"]),
+    [editionQuery, setEditionQuery] = useState(""),
     [study, setStudy] = useState(true),
     [visuals, setVisuals] = useState(true),
     [status, setStatus] = useState(""),
@@ -38,10 +44,18 @@ export function OfflineSettings() {
       const value = JSON.parse(localStorage.getItem(downloadKey) ?? "null");
       if (value)
         Promise.resolve().then(() => {
-          if (active)
+          if (active) {
+            const savedChoices = Array.isArray(value.translations)
+              ? value.translations.filter(
+                  (code: string) =>
+                    typeof code === "string" && isTranslation(code),
+                )
+              : [];
+            if (savedChoices.length) setChosen(savedChoices);
             setSaved(
               `${value.translations.map((value: string) => value.toUpperCase()).join(", ")} · saved ${new Date(value.updatedAt).toLocaleDateString()}`,
             );
+          }
         });
     } catch {
       /* A partial download can be resumed without the status record. */
@@ -147,25 +161,44 @@ export function OfflineSettings() {
         )}
         <fieldset className="download-translations" disabled={running}>
           <legend>Translations</legend>
-          {Object.entries(translations).map(([code, name]) => (
-            <label key={code}>
-              <input
-                type="checkbox"
-                checked={chosen.includes(code as Translation)}
-                onChange={(event) =>
-                  setChosen(
-                    event.target.checked
-                      ? [...chosen, code as Translation]
-                      : chosen.filter((value) => value !== code),
-                  )
-                }
-              />
-              <span>
-                <strong>{code.toUpperCase()}</strong>
-                <small>{name}</small>
-              </span>
-            </label>
-          ))}
+          <div className="download-edition-filter search-form">
+            <input
+              type="search"
+              aria-label="Find editions to save offline"
+              placeholder="Find a translation…"
+              value={editionQuery}
+              onChange={(event) => setEditionQuery(event.target.value)}
+            />
+          </div>
+          <div className="download-edition-list">
+            {Object.entries(translations)
+              .filter(([code, name]) =>
+                `${code} ${name}`
+                  .toLowerCase()
+                  .includes(editionQuery.trim().toLowerCase()),
+              )
+              .map(([code, name]) => (
+                <label key={code}>
+                  <input
+                    type="checkbox"
+                    checked={chosen.includes(code as Translation)}
+                    onChange={(event) =>
+                      setChosen(
+                        event.target.checked
+                          ? [...chosen, code as Translation]
+                          : chosen.filter((value) => value !== code),
+                      )
+                    }
+                  />
+                  <span>
+                    <strong>
+                      {editions[code as Translation].abbreviation}
+                    </strong>
+                    <small>{name}</small>
+                  </span>
+                </label>
+              ))}
+          </div>
         </fieldset>
         <div className="download-options">
           <label>

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Bookmark, Check, Archive } from "lucide-react";
-import type { Translation } from "@/lib/model";
+import { annotationKey, annotationScope, type Translation } from "@/lib/model";
 import { useRecords } from "@/lib/use-records";
 import {
   archiveRecord,
@@ -18,17 +18,19 @@ export function BookmarkButton({
   chapter,
   translation,
   verse,
+  anchor,
   label,
 }: {
   book: string;
   chapter: number;
   translation: Translation;
   verse?: number;
+  anchor?: string;
   label?: string;
 }) {
   const { records, error } = useRecords<BookmarkRecord>("bookmark"),
     [message, setMessage] = useState("");
-  const id = `bookmark:${translation}:${book}.${chapter}${verse ? `.${verse}` : ""}`,
+  const id = `bookmark:${translation}:${book}.${chapter}${verse ? `.${anchor ?? verse}` : ""}`,
     active = records.some((record) => record.id === id);
   return (
     <>
@@ -48,6 +50,7 @@ export function BookmarkButton({
                 book,
                 chapter,
                 ...(verse ? { verse } : {}),
+                ...(anchor ? { anchor } : {}),
                 translation,
                 modifiedAt: new Date().toISOString(),
               });
@@ -74,14 +77,18 @@ function NoteForm({
   chapter,
   verse,
   onSaved,
+  translation,
+  anchor,
 }: {
   initial?: NoteRecord;
   book: string;
   chapter: number;
   verse: number;
+  translation?: Translation;
+  anchor?: string;
   onSaved: (id: string, message: string) => void;
 }) {
-  const draftKey = `scholion.draft.${book}.${chapter}.${verse}.${initial?.id ?? "new"}`;
+  const draftKey = `scholion.draft.${annotationKey(book, chapter, verse, translation, anchor)}.${initial?.id ?? "new"}`;
   const [text, setText] = useState(() => {
       try {
         return localStorage.getItem(draftKey) ?? initial?.text ?? "";
@@ -110,6 +117,8 @@ function NoteForm({
               book,
               chapter,
               verse,
+              ...(translation ? { translation } : {}),
+              ...(anchor ? { anchor } : {}),
               text,
               modifiedAt: new Date().toISOString(),
             },
@@ -189,12 +198,15 @@ export function PassageNotes({
   chapter,
   verse,
   translation,
+  anchor,
 }: {
   book: string;
   chapter: number;
   verse: number;
   translation: Translation;
+  anchor?: string;
 }) {
+  const scope = annotationScope(translation, book);
   const notes = useRecords<NoteRecord>("note"),
     highlights = useRecords<HighlightRecord>("highlight"),
     [selectedId, setSelectedId] = useState<string | undefined>(),
@@ -202,7 +214,11 @@ export function PassageNotes({
   const matching = notes.records
     .filter(
       (note) =>
-        note.book === book && note.chapter === chapter && note.verse === verse,
+        note.book === book &&
+        note.chapter === chapter &&
+        note.verse === verse &&
+        note.translation === scope &&
+        (note.anchor ?? String(note.verse)) === (anchor ?? String(verse)),
     )
     .sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
   const selected =
@@ -210,7 +226,7 @@ export function PassageNotes({
       ? undefined
       : (matching.find((note) => note.id === selectedId) ??
         (selectedId ? undefined : matching[0]));
-  const highlightId = `highlight:${book}.${chapter}.${verse}`,
+  const highlightId = `highlight:${annotationKey(book, chapter, verse, scope, anchor)}`,
     color = highlights.records.find(
       (record) => record.id === highlightId,
     )?.color;
@@ -235,6 +251,8 @@ export function PassageNotes({
                     book,
                     chapter,
                     verse,
+                    ...(scope ? { translation: scope } : {}),
+                    ...(anchor ? { anchor } : {}),
                     color: value,
                     modifiedAt: new Date().toISOString(),
                   });
@@ -267,6 +285,7 @@ export function PassageNotes({
           chapter={chapter}
           verse={verse}
           translation={translation}
+          anchor={anchor}
         />
       </div>
       <p role="status" className="form-message">
@@ -303,6 +322,8 @@ export function PassageNotes({
             book={book}
             chapter={chapter}
             verse={verse}
+            translation={scope}
+            anchor={anchor}
             onSaved={(id, status) => {
               setSelectedId(id);
               setMessage(status);

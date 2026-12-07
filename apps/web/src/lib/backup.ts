@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { books, translations } from "./model";
+import {
+  allBooks,
+  translations,
+  findBook,
+  isTranslation,
+  annotationKey,
+  type Translation,
+} from "./model";
 import { planSchema, planDays } from "./plan-engine";
 import {
   allRecords,
@@ -19,11 +26,23 @@ const reference = {
   book: z
     .string()
     .refine(
-      (slug) => books.some((book) => book.slug === slug),
+      (slug) => allBooks.some((book) => book.slug === slug),
       "Unknown Bible book",
     ),
   chapter: z.number().int().positive(),
   verse: z.number().int().positive(),
+};
+const translation = z.custom<Translation>(
+  (value) => typeof value === "string" && isTranslation(value),
+  "Unknown translation",
+);
+const sourceReference = {
+  translation: translation.optional(),
+  anchor: z
+    .string()
+    .regex(/^\d+[a-z]*(?:-\d+[a-z]*)?$/)
+    .max(20)
+    .optional(),
 };
 const attachment = z.strictObject({
   day: z.number().int().nonnegative(),
@@ -64,6 +83,7 @@ const note = z.strictObject({
   id,
   type: z.literal("note"),
   ...reference,
+  ...sourceReference,
   text: z.string().min(1).max(100000),
   modifiedAt,
   archived,
@@ -72,6 +92,7 @@ const highlight = z.strictObject({
   id,
   type: z.literal("highlight"),
   ...reference,
+  ...sourceReference,
   color: z.enum(["gold", "rose", "sage", "blue"]),
   modifiedAt,
   archived,
@@ -82,7 +103,8 @@ const bookmark = z.strictObject({
   book: reference.book,
   chapter: reference.chapter,
   verse: reference.verse.optional(),
-  translation: z.enum(["bsb", "web", "kjv"]),
+  translation,
+  anchor: sourceReference.anchor,
   modifiedAt,
   archived,
 });
@@ -129,20 +151,34 @@ export const recordSchema = z
         invalid("Invalid reading plan definition");
       }
     } else {
-      const book = books.find((book) => book.slug === record.book),
+      const book = findBook(record.book, record.translation ?? "bsb"),
         max = book?.verseCounts[record.chapter - 1];
       if (!max || (record.verse !== undefined && record.verse > max))
         invalid("Annotation reference is outside the Bible");
       if (
+        record.anchor &&
+        (!record.verse ||
+          Number.parseInt(record.anchor, 10) !== record.verse ||
+          (!record.translation && record.anchor !== String(record.verse)))
+      )
+        invalid("Verse anchor does not match its edition reference");
+      if (
+        record.anchor &&
+        (book?.anchors?.[String(record.chapter)]
+          ? !book.anchors[String(record.chapter)].includes(record.anchor)
+          : record.anchor !== String(record.verse))
+      )
+        invalid("Unknown source verse anchor");
+      if (
         record.type === "highlight" &&
         record.id !==
-          `highlight:${record.book}.${record.chapter}.${record.verse}`
+          `highlight:${annotationKey(record.book, record.chapter, record.verse, record.translation, record.anchor)}`
       )
         invalid("Highlight ID does not match the passage");
       if (
         record.type === "bookmark" &&
         record.id !==
-          `bookmark:${record.translation}:${record.book}.${record.chapter}${record.verse ? `.${record.verse}` : ""}`
+          `bookmark:${record.translation}:${record.book}.${record.chapter}${record.verse ? `.${record.anchor ?? record.verse}` : ""}`
       )
         invalid("Bookmark ID does not match the passage");
     }
@@ -206,9 +242,9 @@ export function serializeBackup(backup: Backup, format: "json" | "markdown") {
         "",
       );
     } else {
-      const book = books.find((book) => book.slug === record.book)!;
+      const book = findBook(record.book, record.translation ?? "bsb")!;
       lines.push(
-        `## ${book.name} ${record.chapter}${record.verse ? `:${record.verse}` : ""}`,
+        `## ${book.name} ${record.chapter}${record.verse ? `:${record.anchor ?? record.verse}` : ""}${record.translation ? ` · ${translations[record.translation]}` : ""}`,
         "",
         record.type === "note"
           ? record.text
