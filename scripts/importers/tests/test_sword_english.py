@@ -20,6 +20,10 @@ class SwordMarkupTests(unittest.TestCase):
         self.assertEqual(row['text'], 'The Word was with God.')
         self.assertEqual(row['footnotes'], ['A translator note'])
 
+    def test_gbf_heading_is_not_part_of_a_verse(self):
+        row = verse_markup('<TS1>A heading<Ts>In the beginning.', 'GBF')
+        self.assertEqual(row, {'text': 'In the beginning.', 'headings': ['A heading']})
+
 
 if __name__ == '__main__':
     unittest.main()
