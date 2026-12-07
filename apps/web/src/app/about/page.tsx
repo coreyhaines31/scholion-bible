@@ -71,14 +71,15 @@ export default function About() {
           {managedAnalytics(process.env) ? (
             <>
               TracerKit manages Headstream and Fathom to measure visits to
-              public reading pages. Headstream uses anonymous browser and
-              session IDs; TracerKit records whether these analytics tags load.
-              A site relay removes query strings, fragments, and referring-page
-              paths before sending their events. Fathom measures pages without
-              query strings. Private library, plan, search, and settings pages
-              are excluded. We do not send notes, progress, or personal
-              profiles. Do Not Track and Global Privacy Control disable these
-              analytics. <a href="https://tracerkit.com/privacy">TracerKit</a>,{" "}
+              public reading pages. Headstream uses browser and session IDs and
+              your IP address to classify traffic. TracerKit records whether
+              these analytics tags load. We remove query strings, fragments, and
+              referring-page paths from the events we forward. Fathom measures
+              pages without query strings. Private library, plan, search, and
+              settings pages are excluded. We do not send notes, progress, or
+              personal profiles. Do Not Track and Global Privacy Control disable
+              these analytics.{" "}
+              <a href="https://tracerkit.com/privacy">TracerKit</a>,{" "}
               <a href="https://headstream.app/privacy">Headstream</a>, and{" "}
               <a href="https://usefathom.com/privacy">
                 Fathom privacy policies
