@@ -746,3 +746,74 @@
     gap: 16px;
   }
 }
+
+.workspace-page .plans-grid {
+  gap: 16px;
+}
+.workspace-page .plan-card {
+  padding: 20px;
+  min-height: 220px;
+  border-radius: 8px;
+}
+.workspace-page .plan-card > .eyebrow {
+  font-size: 0.625rem;
+  margin: 0 0 12px;
+}
+.workspace-page .plan-card h3 {
+  font: 500 1.125rem/1.4 var(--sans);
+  letter-spacing: -0.02em;
+  margin: 0 0 10px;
+}
+.workspace-page .plan-card > p.muted {
+  margin: 0 0 16px;
+}
+.workspace-page .plan-card-footer {
+  padding-top: 12px;
+  font-size: 0.6875rem;
+}
+.workspace-page .plan-description {
+  max-width: 740px;
+  margin: 0;
+}
+.workspace-page .plan-stats {
+  margin: 16px 0 0;
+}
+.workspace-page .plan-detail-grid {
+  gap: 32px;
+  margin-top: 28px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+.workspace-page .plan-start-card {
+  padding: 20px;
+  gap: 10px;
+  border-radius: 8px;
+  top: 16px;
+}
+.workspace-page .plan-start-card h3 {
+  font: 500 1rem/1.4 var(--sans);
+  margin: 0 0 8px;
+}
+.workspace-page .plan-reading-list > li {
+  padding: 14px 0;
+  gap: 12px;
+  grid-template-columns: 28px minmax(0, 1fr);
+}
+.workspace-page .reading-chapters {
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+.workspace-page .plan-preview {
+  margin-top: 28px;
+  padding-top: 24px;
+}
+.workspace-page .plan-builder {
+  margin-top: 28px;
+}
+@media (max-width: 760px) {
+  .workspace-page .plan-detail-grid {
+    gap: 24px;
+  }
+  .workspace-page .plan-start-card {
+    padding: 16px;
+  }
+}
