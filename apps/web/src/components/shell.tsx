@@ -233,6 +233,8 @@ function NavigationPane() {
             Quick tour
           </button>
           <div>
+            <Link href="/bible">All books & translations</Link>
+            <Link href="/strongs">Greek & Hebrew lexicon</Link>
             <Link href="/about">About Scholion</Link>
             <Link href="/credits">Sources & credits</Link>
           </div>
