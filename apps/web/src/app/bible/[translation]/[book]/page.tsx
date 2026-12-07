@@ -2,11 +2,17 @@ import { canonicalBible } from "@/lib/canonical";
 import { seoMetadata } from "@/lib/seo.server";
 import { PageSchema } from "@/components/page-schema";
 import { notFound, permanentRedirect } from "next/navigation";
-import { books, translations, chapterHref } from "@/lib/model";
+import {
+  editionBooks,
+  translations,
+  type Translation,
+  chapterNumbers,
+  chapterHref,
+} from "@/lib/model";
 type Props = { params: Promise<{ translation: string; book: string }> };
 export function generateStaticParams() {
-  return Object.keys(translations).flatMap((translation) =>
-    books.map((book) => ({ translation, book: book.slug })),
+  return (Object.keys(translations) as Translation[]).flatMap((translation) =>
+    editionBooks(translation).map((book) => ({ translation, book: book.slug })),
   );
 }
 export async function generateMetadata({ params }: Props) {
@@ -34,36 +40,38 @@ export default async function BookPage({ params }: Props) {
         {translations[p.translation]} · {book.chapters} chapters
       </p>
       <div className="chapter-grid">
-        {Array.from({ length: book.chapters }, (_, index) => (
+        {chapterNumbers(book).map((number) => (
           <a
             className="chapter-choice"
-            href={chapterHref(
-              book.slug,
-              index + 1,
-              p.translation as "bsb" | "web" | "kjv",
-            )}
-            key={index}
-            aria-label={`${book.name} ${index + 1}`}
+            href={chapterHref(book.slug, number, p.translation)}
+            key={number}
+            aria-label={`${book.name} ${number}`}
           >
-            {index + 1}
+            {number}
           </a>
         ))}
       </div>
       <hr />
-      <p className="eyebrow">Also read in</p>
-      <div className="translation-links">
-        {Object.keys(translations)
-          .filter((code) => code !== p.translation)
-          .map((code) => (
-            <a
-              className="button"
-              key={code}
-              href={`/bible/${code}/${book.slug}`}
-            >
-              {code.toUpperCase()}
-            </a>
-          ))}
-      </div>
+      <details>
+        <summary>Also read in</summary>
+        <div className="translation-links">
+          {translationIds
+            .filter(
+              (code) =>
+                code !== p.translation &&
+                editionBooks(code).some((item) => item.slug === book.slug),
+            )
+            .map((code) => (
+              <a
+                className="button"
+                key={code}
+                href={`/bible/${code}/${book.slug}`}
+              >
+                {code.toUpperCase()}
+              </a>
+            ))}
+        </div>
+      </details>
       <a className="text-link" href={`/bible/${p.translation}`}>
         All books
       </a>
