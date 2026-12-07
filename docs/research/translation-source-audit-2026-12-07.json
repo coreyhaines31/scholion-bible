@@ -181,5 +181,22 @@
         ["revelation", 12, 18]
       ]
     }
+  ],
+  "additionalNotices": [
+    {
+      "id": "NHEB-current-pdf",
+      "url": "https://nheb.net/files/NHEB.pdf",
+      "sha256": "5c4c1ec9f655f02ed0c16133b23064c342530a328e8be70d2feb196b68ff379c",
+      "noticePage": 3,
+      "noticeUpdatedAt": "2026-06-04",
+      "rights": "Public domain dedication; current machine-readable edition not yet obtained."
+    },
+    {
+      "id": "NET-current-policy",
+      "url": "https://netbible.com/copyright/",
+      "fetchedAt": "2026-12-07",
+      "editionCopyrightYears": [1996, 2019],
+      "assessment": "Current policy permits non-commercial text quotation and mentions free web/mobile apps; full offline redistribution and the footer-link model need clarification."
+    }
   ]
 }
