@@ -18,9 +18,8 @@ export default async function PlansPage({
       <PageSchema path="/plans" />
       <div className="page-top">
         <div>
-          <p className="eyebrow">A little at a time.</p>
-          <h1>Room for the Word.</h1>
-          <p className="muted">A steady rhythm, at a pace you can return to.</p>
+          <h1>Reading plans</h1>
+          <p className="muted">Choose a plan or build your own.</p>
         </div>
         <a href="/plans/new" className="button primary">
           Build a reading plan
@@ -29,7 +28,7 @@ export default async function PlansPage({
       <SavedPlans active={typeof active === "string" ? active : undefined} />
       <section>
         <div className="section-head">
-          <h2>Find a place to begin.</h2>
+          <h2>Browse plans</h2>
         </div>
         <div className="plans-grid">
           {plans.map((plan, index) => {

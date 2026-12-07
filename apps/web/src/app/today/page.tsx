@@ -10,7 +10,7 @@ export default async function Today() {
   await connection();
   return (
     <main id="main-content" className="page-shell workspace-page narrow-page">
-      <h1>A little to return to.</h1>
+      <h1>Today’s verse & fact</h1>
       <DailyToday initial={dailySelection()} />
     </main>
   );

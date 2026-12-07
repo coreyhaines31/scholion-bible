@@ -16,10 +16,9 @@ export default async function SearchPage({
     <main id="main-content" className="page-shell workspace-page search-page">
       <div className="page-top">
         <div>
-          <p className="eyebrow">Follow a word. Find a connection.</p>
-          <h1>Search the text.</h1>
+          <h1>Search the Bible</h1>
           <p className="muted">
-            A familiar verse, a phrase, or a word in its own language.
+            A passage, a phrase, or a Greek or Hebrew word.
           </p>
         </div>
         <a className="text-link" href="/strongs">

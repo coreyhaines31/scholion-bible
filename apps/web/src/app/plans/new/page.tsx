@@ -28,10 +28,8 @@ export default async function NewPlanPage() {
       <p className="eyebrow">
         <a href="/plans">Reading plans</a> / Build your own
       </p>
-      <h1>A rhythm of your own.</h1>
-      <p className="muted">
-        Choose a passage, a book, or a longer path through the text.
-      </p>
+      <h1>Build a reading plan</h1>
+      <p className="muted">Choose your readings, then set your pace.</p>
       <PlanBuilder art={art} maps={maps} commentary={commentary} />
     </main>
   );
