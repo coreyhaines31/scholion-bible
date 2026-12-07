@@ -18,7 +18,7 @@ export default async function ImportPage({
     spec = decodePlan(encoded);
   } catch {
     return (
-      <main id="main-content" className="page-shell narrow-page">
+      <main id="main-content" className="page-shell workspace-page narrow-page">
         <h1>A link out of place.</h1>
         <p className="muted">
           This reading plan link is incomplete, too large, or uses an
@@ -32,7 +32,7 @@ export default async function ImportPage({
   }
   const days = planDays(spec);
   return (
-    <main id="main-content" className="page-shell">
+    <main id="main-content" className="page-shell workspace-page">
       <p className="eyebrow">A shared reading plan</p>
       <h1 className="plan-title">{spec.name}</h1>
       <p className="muted">

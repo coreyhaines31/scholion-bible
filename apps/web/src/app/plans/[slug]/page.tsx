@@ -22,7 +22,7 @@ export default async function PlanPage({ params }: Props) {
   if (!plan) notFound();
   const days = planDays(plan.spec);
   return (
-    <main id="main-content" className="page-shell">
+    <main id="main-content" className="page-shell workspace-page">
       <PageSchema path={`/plans/${slug}`} />
       <p className="eyebrow">
         <a href="/plans">Reading plans</a> / {plan.category}

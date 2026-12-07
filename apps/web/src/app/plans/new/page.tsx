@@ -24,7 +24,7 @@ export default async function NewPlanPage() {
     label: label as string,
   }));
   return (
-    <main id="main-content" className="page-shell">
+    <main id="main-content" className="page-shell workspace-page">
       <p className="eyebrow">
         <a href="/plans">Reading plans</a> / Build your own
       </p>

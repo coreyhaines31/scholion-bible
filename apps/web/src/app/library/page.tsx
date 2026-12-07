@@ -6,7 +6,7 @@ export const metadata = {
 };
 export default function LibraryPage() {
   return (
-    <main id="main-content" className="page-shell">
+    <main id="main-content" className="page-shell workspace-page">
       <div className="page-top">
         <div>
           <p className="eyebrow">Kept beside the text</p>

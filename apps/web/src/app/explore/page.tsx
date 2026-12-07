@@ -15,7 +15,7 @@ export default async function ExplorePage() {
     references: place.references.slice(0, 6),
   }));
   return (
-    <main id="main-content" className="page-shell">
+    <main id="main-content" className="page-shell workspace-page">
       <PageSchema path="/explore" />
       <div className="page-top">
         <div>

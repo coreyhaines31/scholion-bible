@@ -6,7 +6,7 @@ export const metadata = {
 };
 export default function SettingsPage() {
   return (
-    <main id="main-content" className="page-shell narrow-page">
+    <main id="main-content" className="page-shell workspace-page narrow-page">
       <p className="eyebrow">A little room to make it yours</p>
       <h1>Offline & settings.</h1>
       <OfflineSettings />

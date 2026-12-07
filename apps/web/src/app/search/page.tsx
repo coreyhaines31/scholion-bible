@@ -13,7 +13,7 @@ export default async function SearchPage({
 }) {
   const { q } = await searchParams;
   return (
-    <main id="main-content" className="page-shell search-page">
+    <main id="main-content" className="page-shell workspace-page search-page">
       <div className="page-top">
         <div>
           <p className="eyebrow">Follow a word. Find a connection.</p>
