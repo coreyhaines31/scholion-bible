@@ -1,5 +1,10 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { AppLink as Link } from "./app-link";
 import { usePathname } from "next/navigation";
 import {
@@ -40,6 +45,7 @@ const navigation = [
   { href: "/explore", label: "Maps & art", icon: Compass },
   { href: "/settings", label: "Offline & settings", icon: Settings },
 ];
+const subscribe = () => () => {};
 export function AppShell({ children }: { children: ReactNode }) {
   const [pane, setPane] = useState<WorkspacePane>(null);
   const [passage, setPassage] = useState<WorkspacePassage | null>(null);
@@ -114,7 +120,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 function Header() {
-  const path = usePathname();
+  const pathname = usePathname();
+  // The offline shell hydrates under the requested chapter URL.
+  const path = useSyncExternalStore(
+    subscribe,
+    () => pathname,
+    () => "",
+  );
   const { pane, setPane, passage, search, setSearch } = useWorkspace();
   const navigationOpen = pane === "books" || pane === "search";
   return (
