@@ -9,9 +9,10 @@ import {
   selectedAssets,
   type Catalog,
 } from "@/lib/offline";
-import { Onboarding } from "./onboarding";
 import { Appearance } from "./appearance";
+import { useWorkspace } from "./workspace-context";
 export function OfflineSettings() {
+  const { startTour } = useWorkspace();
   const [catalog, setCatalog] = useState<Catalog | null>(null),
     [chosen, setChosen] = useState<Translation[]>(["bsb"]),
     [study, setStudy] = useState(true),
@@ -276,7 +277,9 @@ export function OfflineSettings() {
         <p className="muted">
           Return to the short introduction whenever you need it.
         </p>
-        <Onboarding />
+        <button className="button" onClick={startTour}>
+          Take a quick tour
+        </button>
       </section>
       <section className="settings-section">
         <h2>Your study stays with you.</h2>
