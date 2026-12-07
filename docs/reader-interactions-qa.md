@@ -32,3 +32,13 @@ Browser inspection exposed an aria-hidden/focus warning during sidebar dismissal
 ## Validation and limits
 
 Run ESLint, TypeScript, formatting, the web test suite, and the complete CI build on the final changes. Native app behavior, physical touch devices, and final logo approval are outside this correction. The current production identity remains unchanged.
+
+## Final browser follow-up
+
+Safari screenshots confirmed the full John 3:2 selection and the revised Notes controls, including a custom verse list with inset chevrons and option padding. Its keyboard retest was inconclusive because another automation session changed the active Safari window. No Safari keyboard pass is claimed.
+
+The combobox now explicitly focuses its trigger on a pointer click, matching its keyboard/aria-activedescendant model on browsers that do not focus clicked buttons. The platform distinction is documented by [MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#clicking_and_focus).
+
+The browser also exposed Next's smooth-scroll routing warning. The root html element now declares the existing behavior with `data-scroll-behavior="smooth"`, following the installed Next guide, so route resets can bypass smooth scrolling. In-page scrolling and reduced-motion CSS remain supported.
+
+The final logo comparison was opened and visually confirmed in regular Chrome. Concept selection remains a separate review from production release approval.
