@@ -10,7 +10,11 @@ import {
   translations,
   type Translation,
 } from "@/lib/model";
-import type { Reference, SearchPage } from "@/lib/search-fallback";
+import {
+  parseReferenceFallback,
+  type Reference,
+  type SearchPage,
+} from "@/lib/search-fallback";
 import { useUrlParameter } from "@/lib/use-url-parameter";
 type Result = {
   seq: number;
@@ -109,8 +113,15 @@ export function Search({
       ? result
       : null;
   const page = current?.page,
-    reference = current?.reference,
     active = query.trim().length > 0;
+  let reference = current?.reference;
+  if (!reference && active) {
+    try {
+      reference = parseReferenceFallback(query);
+    } catch {
+      /* Word searches do not resolve to passages. */
+    }
+  }
   function changeQuery(value: string) {
     if (embedded) setSearch({ ...search, query: value, offset: 0 });
     else {
@@ -283,7 +294,9 @@ export function Search({
         </div>
       )}
       <div className="search-status" role="status" aria-live="polite">
-        {busy && active
+        {reference
+          ? "Press Enter to open this passage."
+          : busy && active
           ? "Searching the text…"
           : current?.error && active
             ? current.error
