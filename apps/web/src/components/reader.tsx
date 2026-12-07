@@ -43,6 +43,7 @@ import { PassagePicker } from "./passage-picker";
 import { AppLink } from "./app-link";
 import { usePopover } from "./use-popover";
 import { Footer } from "./shell";
+import { compactBookNames } from "@/lib/book-names";
 
 export type ReaderProps = {
   book: Book;
@@ -416,6 +417,7 @@ export function Reader({
               {previous ? (
                 <AppLink
                   className="button"
+                  aria-label={`${books.find((item) => item.slug === previous.book)?.name} ${previous.chapter}`}
                   href={chapterHref(
                     previous.book,
                     previous.chapter,
@@ -424,8 +426,16 @@ export function Reader({
                 >
                   <ChevronLeft size={17} />
                   <span>
-                    {books.find((item) => item.slug === previous.book)?.name}{" "}
-                    {previous.chapter}
+                    <span className="passage-book-name">
+                      {books.find((item) => item.slug === previous.book)?.name}{" "}
+                      {previous.chapter}
+                    </span>
+                    <span className="passage-book-compact" aria-hidden="true">
+                      {compactBookNames[previous.book] ??
+                        books.find((item) => item.slug === previous.book)
+                          ?.name}{" "}
+                      {previous.chapter}
+                    </span>
                   </span>
                 </AppLink>
               ) : (
@@ -440,11 +450,20 @@ export function Reader({
               {next ? (
                 <AppLink
                   className="button"
+                  aria-label={`${books.find((item) => item.slug === next.book)?.name} ${next.chapter}`}
                   href={chapterHref(next.book, next.chapter, translation)}
                 >
                   <span>
-                    {books.find((item) => item.slug === next.book)?.name}{" "}
-                    {next.chapter}
+                    <span className="passage-book-name">
+                      {books.find((item) => item.slug === next.book)?.name}{" "}
+                      {next.chapter}
+                    </span>
+                    <span className="passage-book-compact" aria-hidden="true">
+                      {compactBookNames[next.book] ??
+                        books.find((item) => item.slug === next.book)
+                          ?.name}{" "}
+                      {next.chapter}
+                    </span>
                   </span>
                   <ChevronRight size={17} />
                 </AppLink>
