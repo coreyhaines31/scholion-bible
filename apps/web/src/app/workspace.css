@@ -445,6 +445,27 @@
   width: 32px;
   height: 32px;
 }
+.panel-hint {
+  margin: 0 8px 0 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 0.6875rem var(--sans);
+  color: var(--muted);
+}
+.hint-touch,
+.sheet-handle {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .hint-pointer {
+    display: none;
+  }
+  .hint-touch {
+    display: inline;
+  }
+}
 .study-tool-row {
   display: flex;
   align-items: center;
@@ -1156,7 +1177,16 @@
     padding-inline: 24px;
   }
   .reader-page .panel-header {
-    padding: 8px 16px;
+    padding: 6px 16px 8px;
+    touch-action: none;
+  }
+  .sheet-handle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 4px;
+    border-radius: 2px;
+    background: var(--line);
   }
   .reader-page .panel-content {
     max-width: none;

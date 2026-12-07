@@ -38,6 +38,11 @@ import {
 } from "@/lib/model";
 
 import { alignedSegments, lexicalId } from "@/lib/study";
+import {
+  clearsSelection,
+  isCurrentStudy,
+  type StudyTarget,
+} from "@/lib/study-selection";
 import { StudyPanel, type Selection, type StudyTab } from "./study-panel";
 
 import { AppearanceControls } from "./appearance";
@@ -114,6 +119,31 @@ export function Reader({
     setPane(null);
     wordTrigger.current?.focus({ preventScroll: true });
   }
+  const current = selected && { ...selected, visible: studyVisible, tab };
+  /** Choosing what the panel already shows again clears the selection. */
+  function toggledOff(target: StudyTarget, trigger: HTMLElement) {
+    if (!isCurrentStudy(current, target)) return false;
+    wordTrigger.current = trigger;
+    closeStudy();
+    return true;
+  }
+  useEffect(() => {
+    if (!studyVisible) return;
+    function escape(event: KeyboardEvent) {
+      const target = event.target as Element | null;
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        document.querySelector(":popover-open, dialog[open]") ||
+        target?.closest?.("#navigation-pane, .tour-coach, #study-panel")
+      )
+        return;
+      setPane(null);
+      wordTrigger.current?.focus({ preventScroll: true });
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [studyVisible, setPane]);
   const openTool = useCallback(
     (tool: StudyTab, verse: number, anchor = String(verse)) => {
       const row = language.verses.find((row) => row.verse === verse);
@@ -268,12 +298,17 @@ export function Reader({
                 ?.tokens ?? [],
             ).map((segment, index) => {
               const id = segment.token && lexicalId(segment.token);
+              const active =
+                !!segment.token &&
+                isCurrentStudy(current, { kind: "word", token: segment.token });
               return segment.token && id ? (
                 <a
                   key={index}
-                  className={`study-word ${tab === "word" && selected?.token?.[0] === segment.token[0] ? "selected" : ""}`}
+                  className={`study-word ${active ? "selected" : ""}`}
                   href={`/strongs/${id.toLowerCase()}`}
                   aria-label={`Study ${segment.text}: ${segment.token[2]}`}
+                  aria-current={active || undefined}
+                  title={active ? "Select again to clear" : undefined}
                   onClick={(event) => {
                     if (
                       event.metaKey ||
@@ -283,6 +318,15 @@ export function Reader({
                     )
                       return;
                     event.preventDefault();
+                    // A drag or double-click that selected text is not a toggle.
+                    if (!window.getSelection()?.isCollapsed) return;
+                    if (
+                      toggledOff(
+                        { kind: "word", token: segment.token! },
+                        event.currentTarget,
+                      )
+                    )
+                      return;
                     wordTrigger.current = event.currentTarget;
                     setFocusStudy(event.detail === 0);
                     setPane("study");
@@ -403,7 +447,20 @@ export function Reader({
               ?.scrollIntoView({ block: "nearest" });
         }}
       >
-        <div className="scripture-scroll" ref={scriptureScroll}>
+        <div
+          className="scripture-scroll"
+          ref={scriptureScroll}
+          onClick={(event) => {
+            if (
+              studyVisible &&
+              clearsSelection(
+                event.target as Element,
+                !window.getSelection()?.isCollapsed,
+              )
+            )
+              closeStudy();
+          }}
+        >
           <article className={`scripture ${parallel ? "is-parallel" : ""}`}>
             <h1>
               {book.name} {chapter}
@@ -520,6 +577,16 @@ export function Reader({
                                     )
                                       return;
                                     event.preventDefault();
+                                    if (
+                                      toggledOff(
+                                        {
+                                          kind: "verse",
+                                          anchor: verseAnchor(verse),
+                                        },
+                                        event.currentTarget,
+                                      )
+                                    )
+                                      return;
                                     if (!homeMode)
                                       window.history.replaceState(
                                         window.history.state,

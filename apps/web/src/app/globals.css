@@ -623,10 +623,16 @@ select {
   line-height: 1;
   cursor: pointer;
 }
-.study-word:hover,
 .study-word.selected {
   background: var(--accent-soft);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+/* Touch browsers keep :hover on the last tapped word, which would look selected. */
+@media (hover: hover) {
+  .study-word:hover {
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
 }
 .reader-hint {
   font-size: 0.875rem;
@@ -2514,12 +2520,19 @@ dialog::backdrop {
   border: 0;
   text-decoration: none;
 }
-.study-word:hover,
 .study-word:focus-visible {
   background: var(--accent-soft);
   text-decoration: underline;
   text-decoration-color: var(--accent);
   text-underline-offset: 5px;
+}
+@media (hover: hover) {
+  .study-word:hover {
+    background: var(--accent-soft);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 5px;
+  }
 }
 .reader-workspace.with-panel {
   grid-template-columns: minmax(0, 1fr) 390px;
