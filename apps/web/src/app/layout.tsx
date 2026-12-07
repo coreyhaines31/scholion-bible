@@ -15,7 +15,15 @@ export const metadata: Metadata = {
   description:
     "A free, open study Bible with original words, commentary, cross-references, maps, art, and reading plans.",
   robots: { index: false, follow: false },
-  icons: { icon: "/brand/favicon.svg", apple: "/brand/apple-touch-icon.png" },
+  icons: {
+    icon: {
+      url: "/brand/favicon.svg?v=colophon-1",
+      type: "image/svg+xml",
+      sizes: "any",
+    },
+    shortcut: "/brand/favicon.ico?v=colophon-1",
+    apple: "/brand/apple-touch-icon.png?v=colophon-1",
+  },
 };
 export default function RootLayout({
   children,
