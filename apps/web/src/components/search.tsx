@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppLink } from "./app-link";
 import { useWorkspace } from "./workspace-context";
-import { Search as SearchIcon, ArrowRight, X } from "lucide-react";
+import { Search as SearchIcon, ArrowRight, ChevronDown, X } from "lucide-react";
 import {
   books,
   chapterHref,
@@ -48,6 +48,7 @@ export function Search({
   const scope = embedded ? search.scope : localScope;
   const offset = embedded ? search.offset : localOffset;
   const [selectedHref, setSelectedHref] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const worker = useRef<Worker | null>(null),
     sequence = useRef(0),
     input = useRef<HTMLInputElement>(null);
@@ -210,7 +211,29 @@ export function Search({
           </button>
         )}
       </form>
-      <div className="search-filters">
+      {embedded && (
+        <button
+          className="search-filter-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls={`${id}-filters`}
+          onClick={() => setFiltersOpen(!filtersOpen)}
+        >
+          {translation.toUpperCase()} ·{" "}
+          {scope === "all"
+            ? "Whole Bible"
+            : scope === "OT"
+              ? "Old Testament"
+              : scope === "NT"
+                ? "New Testament"
+                : books.find((book) => String(book.order) === scope)?.name}
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
+      )}
+      <div
+        id={`${id}-filters`}
+        className="search-filters"
+        hidden={embedded && !filtersOpen}
+      >
         <label>
           Translation{" "}
           <select

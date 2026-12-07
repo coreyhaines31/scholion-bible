@@ -105,6 +105,23 @@
   padding: 0;
   margin: 10px 0;
 }
+.pane-search .search-filters[hidden] {
+  display: none;
+}
+.search-filter-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 0;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  font-size: 0.6875rem;
+}
+.search-filter-toggle svg {
+  margin-left: auto;
+}
 .pane-search .search-filters label {
   display: grid;
   gap: 4px;
