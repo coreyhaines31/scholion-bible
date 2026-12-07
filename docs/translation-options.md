@@ -1,5 +1,7 @@
 # Additional translations for Scholion
 
+Historical research, superseded by [the implemented 72-edition catalog](english-editions.md) in #93. Corey selected all compatible English editions on 7 December 2026.
+
 Researched 6–7 December 2026 for issue #91. Current app: BSB, WEB, KJV. This is a source and integration assessment; no additional translation has been imported or published.
 
 ## Recommended next set
