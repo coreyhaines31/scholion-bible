@@ -34,6 +34,18 @@ npx --yes vercel@68.6.0 deploy --prebuilt --archive=tgz --prod --scope coreys-ap
 
 The existing login supplies authentication. `.vercel/` is local deployment state and must remain ignored. Never copy its environment files or authentication credentials into source control. Verify Vercel reports `READY`, the production aliases point to the intended deployment, and the real hosted checks pass before reporting a successful release.
 
+## Approved release with a hosted build
+
+When the local Mac cannot hold a complete build, deploy the clean approved `main` checkout with the existing CLI login and let Vercel build it:
+
+```sh
+npx --yes vercel@68.6.0 deploy --prod --skip-domain --archive=tgz --project scholion-bible --scope coreys-apps --yes
+```
+
+The root prebuild hook installs the repository’s pinned Rust 1.100.1 toolchain and WASM target only inside Vercel’s build environment, using the [official rustup installer](https://rust-lang.org/tools/install/). Local builds and CI keep their existing toolchain setup. The normal license, WASM, SEO, function-size, and offline build gates still run. This path does not require copying the local login into GitHub or creating another credential.
+
+Verify the returned deployment URL before using `vercel promote <deployment-url> --scope coreys-apps` to assign production domains. `--skip-domain` keeps the previous production deployment serving while the build is checked. Do not use `--verify` if it would create a new protection-bypass secret; ordinary public HTTP checks suffice for this production target.
+
 ## Local production review
 
 Run the complete root `npm run build`, then run Next’s production server from `apps/web` through Portless. The build copies licensed source files, compiles WASM, creates SEO eligibility, renders the chapter pages, and creates the offline shell. `next build` alone omits required pipeline steps.

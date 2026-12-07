@@ -5,6 +5,7 @@
     "apps/web"
   ],
   "scripts": {
+    "prebuild": "bash scripts/vercel-rust.sh",
     "dev": "npm run data:prepare && npm run wasm:build && npm run dev --workspace @scholion/web",
     "lint": "npm run lint --workspace @scholion/web",
     "typecheck": "npm run typecheck --workspace @scholion/web",
