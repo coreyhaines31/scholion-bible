@@ -6,6 +6,7 @@ import { AppShell } from "@/components/shell";
 import { appearanceScript } from "@/components/appearance";
 import { Analytics } from "@/components/analytics";
 import { configuredAnalytics } from "@/lib/analytics-policy";
+import { managedAnalytics } from "@/lib/managed-analytics";
 export const metadata: Metadata = {
   metadataBase: new URL("https://scholionbible.com"),
   title: {
@@ -35,7 +36,10 @@ export default function RootLayout({
       </head>
       <body>
         <OfflineRegistration />
-        <Analytics siteId={configuredAnalytics(process.env)} />
+        <Analytics
+          siteId={configuredAnalytics(process.env)}
+          tracerkitKey={managedAnalytics(process.env)?.tracerkit}
+        />
         <AppShell>{children}</AppShell>
       </body>
     </html>

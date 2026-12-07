@@ -1,10 +1,29 @@
 "use client";
 import Script from "next/script";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
-import { analyticsPath } from "@/lib/analytics-policy";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  analyticsAllowed,
+  analyticsPath,
+  analyticsPaths,
+  fathomPath,
+} from "@/lib/analytics-policy";
 import { canonicalOrigin } from "@/lib/seo-policy";
-export function Analytics({ siteId }: { siteId?: string }) {
+const subscribe = () => () => undefined;
+const privacySnapshot = () => analyticsAllowed(navigator);
+const serverSnapshot = () => false;
+export function Analytics({
+  siteId,
+  tracerkitKey,
+}: {
+  siteId?: string;
+  tracerkitKey?: string;
+}) {
+  const allowed = useSyncExternalStore(
+    subscribe,
+    privacySnapshot,
+    serverSnapshot,
+  );
   const pathname = usePathname(),
     path = analyticsPath(pathname),
     sent = useRef("");
@@ -21,7 +40,8 @@ export function Analytics({ siteId }: { siteId?: string }) {
       !path ||
       !fathom ||
       sent.current === path ||
-      navigator.doNotTrack === "1"
+      fathomPath(window.location.pathname, window.location.search) !== path ||
+      !analyticsAllowed(navigator)
     )
       return;
     let referrer = "";
@@ -33,8 +53,35 @@ export function Analytics({ siteId }: { siteId?: string }) {
     fathom.trackPageview({ url: `${canonicalOrigin}${path}`, referrer });
     sent.current = path;
   }, [siteId, path]);
-  useEffect(track, [track]);
-  if (!siteId || !path) return null;
+  useEffect(() => {
+    if (!allowed || !path) {
+      sent.current = "";
+      return;
+    }
+    track();
+    const ready = (event: Event) => {
+      if (
+        event.target instanceof HTMLScriptElement &&
+        event.target.src === "https://cdn.usefathom.com/script.js"
+      )
+        track();
+    };
+    document.addEventListener("load", ready, true);
+    return () => document.removeEventListener("load", ready, true);
+  }, [track, allowed, path]);
+  if (!allowed || !siteId || !path) return null;
+  if (tracerkitKey)
+    return (
+      <Script
+        id="tracerkit"
+        src="https://tracerkit.com/t.js"
+        data-key={tracerkitKey}
+        data-api="/api/analytics/tracerkit"
+        data-include={analyticsPaths}
+        data-capture="off"
+        strategy="afterInteractive"
+      />
+    );
   return (
     <Script
       id="fathom"
