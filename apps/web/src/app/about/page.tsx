@@ -1,6 +1,7 @@
 import { seoMetadata } from "@/lib/seo.server";
 import { PageSchema } from "@/components/page-schema";
 import { configuredAnalytics } from "@/lib/analytics-policy";
+import { managedAnalytics } from "@/lib/managed-analytics";
 export const generateMetadata = () => seoMetadata("/about");
 export default function About() {
   return (
@@ -67,12 +68,29 @@ export default function About() {
           no advertising trackers.
         </p>
         <p>
-          {configuredAnalytics(process.env) ? (
+          {managedAnalytics(process.env) ? (
+            <>
+              TracerKit manages Headstream and Fathom to measure visits to
+              public reading pages. Headstream uses anonymous browser and
+              session IDs; TracerKit records whether these analytics tags load.
+              A site relay removes query strings, fragments, and referring-page
+              paths before sending their events. Fathom measures pages without
+              query strings. Private library, plan, search, and settings pages
+              are excluded. We do not send notes, progress, or personal
+              profiles. Do Not Track and Global Privacy Control disable these
+              analytics. <a href="https://tracerkit.com/privacy">TracerKit</a>,{" "}
+              <a href="https://headstream.app/privacy">Headstream</a>, and{" "}
+              <a href="https://usefathom.com/privacy">
+                Fathom privacy policies
+              </a>
+              .
+            </>
+          ) : configuredAnalytics(process.env) ? (
             <>
               Fathom measures visits to public reading pages. We send the page
               path and referring site, with no search terms, plan links, notes,
               or progress. Private library, plan, search, and settings pages are
-              excluded.{" "}
+              excluded. Pages with query strings are not counted.{" "}
               <a href="https://usefathom.com/privacy">
                 Fathom’s privacy policy
               </a>
