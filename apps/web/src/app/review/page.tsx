@@ -65,7 +65,7 @@ export default function Review() {
           Open a chapter
         </AppLink>
         <AppLink className="text-link" href="/brand-review/round-three">
-          Four new logo directions
+          The colophon identity
         </AppLink>
       </div>
       {journeys.map(([title, href, description]) => (
@@ -77,36 +77,37 @@ export default function Review() {
         </section>
       ))}
       <section className="about-section">
-        <h2>Four new logo directions.</h2>
+        <h2>The colophon.</h2>
         <p>
-          Compare a literary S, a study folio, reading brackets, and a colophon
-          in the navbar, as an app icon, and at small sizes. The existing mark
-          remains live while these directions are reviewed.
+          Corey selected D: four turned page corners leave a cross in the
+          negative space. The working app now uses this mark in its navbar,
+          favicon, app icons, and share image. Compare light and dark
+          applications or download the outlined logo kit.
         </p>
         <AppLink className="text-link" href="/brand-review/round-three">
-          Open the new identity comparison
+          Review the selected identity
         </AppLink>
       </section>
       <section className="about-section">
         <h2>Review this update.</h2>
         <p>
-          The first release is live. The updated reader controls and new logo
-          concepts are available here for review. Production changes require
-          Corey’s approval. The starter art, plans, and daily material have a
-          separate editorial review.
+          The first release is live. The updated reader controls and selected
+          colophon identity are available here for review. Production changes
+          require Corey’s approval. The starter art, plans, and daily material
+          have a separate editorial review.
         </p>
         <div className="hero-actions">
           <a
             className="button"
             href="https://github.com/coreyhaines31/scholion-bible/issues/85"
           >
-            Review the reader update
+            Review this update
           </a>
           <a
             className="text-link"
-            href="https://github.com/coreyhaines31/scholion-bible/issues/83"
+            href="https://github.com/coreyhaines31/scholion-bible/issues/89"
           >
-            Choose a logo direction
+            Colophon implementation
           </a>
           <a
             className="text-link"

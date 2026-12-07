@@ -84,7 +84,17 @@ export function RoundThreeApplication({
           aria-label="App icon and browser tab identity previews"
         >
           <div className="r3-app-icon">
-            <RoundThreeMark id={id} size={84} />
+            {id === "colophon" ? (
+              <Image
+                src="/brand/app-icon-512.png?v=colophon-1"
+                alt="Scholion Bible colophon app icon"
+                width={140}
+                height={140}
+                unoptimized
+              />
+            ) : (
+              <RoundThreeMark id={id} size={84} />
+            )}
           </div>
           <p>Scholion Bible</p>
           <small>Future Mac & iOS app icon</small>

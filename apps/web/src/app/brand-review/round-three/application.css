@@ -193,6 +193,7 @@
   background: #eff0e9;
 }
 .r3-app-icon {
+  overflow: hidden;
   width: 140px;
   height: 140px;
   display: grid;

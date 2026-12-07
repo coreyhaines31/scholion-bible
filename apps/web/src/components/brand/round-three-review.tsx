@@ -12,12 +12,12 @@ import {
 } from "./round-three-application";
 
 export function RoundThreeReview() {
-  const requested = useUrlParameter("concept", "literary");
+  const requested = useUrlParameter("concept", "colophon");
   const [chosenPreview, setActive] = useState<RoundThreeId>();
   const active =
     chosenPreview ??
     roundThreeConcepts.find((item) => item.id === requested)?.id ??
-    "literary";
+    "colophon";
   const [dark, setDark] = useState(false);
   const concept = roundThreeConcepts.find((item) => item.id === active)!;
   function select(id: RoundThreeId) {
@@ -65,7 +65,14 @@ export function RoundThreeReview() {
               Four different starting points, tested where they will live:
               beside the passage, in your browser, and on a home screen.
             </p>
-            <span>Working concepts · No direction selected</span>
+            <span>D · The colophon · Selected by Corey</span>
+            <a
+              className="text-link"
+              href="/brand/scholion-bible-logo-kit.zip"
+              download
+            >
+              Download the colophon logo kit
+            </a>
           </div>
         </section>
         <RoundThreeCards active={active} onPreview={preview} />
@@ -109,7 +116,11 @@ export function RoundThreeReview() {
             </p>
             <AppLink
               key={active}
-              href={`/bible/bsb/john/3?identity=${active}`}
+              href={
+                active === "colophon"
+                  ? "/bible/bsb/john/3"
+                  : `/bible/bsb/john/3?identity=${active}`
+              }
               className="r3-live-link"
             >
               Open in the working reader
@@ -117,8 +128,9 @@ export function RoundThreeReview() {
             </AppLink>
           </div>
           <p className="r3-fine-print">
-            The live-reader preview applies to this chapter in local
-            development. The production identity has not changed.
+            The colophon is applied throughout the working app. Alternative
+            directions can still be previewed in local development. Production
+            awaits review.
           </p>
         </section>
         <section className="r3-compare-section">
@@ -154,7 +166,7 @@ export function RoundThreeReview() {
             Simple. Appropriate. Distinct.
             <small>Explored with Zach’s logo-design framework.</small>
           </span>
-          <a href="/brand-review">
+          <a href="/brand-review/margin-studies">
             Previous reference-mark studies
             <ArrowRight size={14} />
           </a>
