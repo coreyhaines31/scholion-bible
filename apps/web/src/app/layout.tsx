@@ -17,12 +17,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   icons: {
     icon: {
-      url: "/brand/favicon.svg?v=colophon-1",
+      url: "/brand/colophon-1/favicon.svg",
       type: "image/svg+xml",
       sizes: "any",
     },
-    shortcut: "/brand/favicon.ico?v=colophon-1",
-    apple: "/brand/apple-touch-icon.png?v=colophon-1",
+    shortcut: "/brand/colophon-1/favicon.ico",
+    apple: "/brand/colophon-1/apple-touch-icon.png",
   },
 };
 export default function RootLayout({

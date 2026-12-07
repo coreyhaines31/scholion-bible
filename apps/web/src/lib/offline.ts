@@ -1,4 +1,4 @@
-import { editions, type Translation } from "./model";
+import { chapterNumbers, editions, type Translation } from "./model";
 export type PackAsset = {
   url: string;
   sha256: string;
@@ -70,6 +70,22 @@ export async function downloadPack(
 ) {
   if (!choice.translations.length)
     throw new Error("Choose at least one translation.");
+  const chapters = new Set(
+    catalog.assets
+      .filter((asset) => asset.category === "translations")
+      .map((asset) => `${asset.translation}:${asset.url}`),
+  );
+  for (const id of choice.translations)
+    for (const book of editions[id].books)
+      for (const chapter of chapterNumbers(book))
+        if (
+          !chapters.has(
+            `${id}:/data/translations/${id}/${book.slug}/${chapter}.json`,
+          )
+        )
+          throw new Error(
+            "Update the offline reader before saving these editions, then save again.",
+          );
   const assets = selectedAssets(catalog, choice),
     cache = await caches.open(dataCacheName(catalog.revision));
   async function store(url: string, response: Response) {
