@@ -46,6 +46,8 @@ The root prebuild hook installs the repository’s pinned Rust 1.100.1 toolchain
 
 The root `.vercelignore` excludes local caches, private environment files, and generated output. Confirm the source list with `deploy --dry --json` before upload: the hosted build regenerates browser data, server packs, WASM, and the service worker from the pinned inputs. A local working copy’s generated assets must not be uploaded a second time.
 
+The bootstrap and Node build scripts respect `CARGO_HOME`, including Vercel’s `/rust` location. They add its `bin` directory to Cargo child processes and invoke the installed wasm-bindgen by its absolute path, so fresh hosted builds do not depend on a login shell changing `PATH`.
+
 Verify the returned deployment URL before using `vercel promote <deployment-url> --scope coreys-apps` to assign production domains. `--skip-domain` keeps the previous production deployment serving while the build is checked. Do not use `--verify` if it would create a new protection-bypass secret; ordinary public HTTP checks suffice for this production target.
 
 ## Local production review
