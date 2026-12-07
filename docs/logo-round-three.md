@@ -1,6 +1,6 @@
 # Scholion identity studies — round three
 
-6 December 2026. Four concept directions for Corey to review; no replacement identity is approved.
+6 December 2026. Corey selected **D — The colophon**: “i like D, the colophon”. Issue #83 records the decision; #89 applies it to the working app. Production publication remains subject to #85.
 
 Process: Zach’s `logo-design` skill, at `/Users/coreyhaines/.claude/skills/logo-design/SKILL.md`. This is concept exploration using its Simple, Appropriate, Distinct framework. Delivery is an interactive local browser presentation with editable SVG marks; this is not the final Illustrator/Figma/package handoff.
 
@@ -17,7 +17,7 @@ All marks use one solid ink with background knockouts. No gradients, opacity ste
 
 ## Review
 
-Open `/brand-review/round-three`. Preview choices are recorded in `?concept=` so Back from a live-reader preview restores the concept. The live preview link uses `?identity=` on John 3 and only enables a header alternative in Next development mode. Production keeps the existing mark; the review route is disabled when `VERCEL_ENV=production`.
+Open `/brand-review`; it redirects to round three with D selected. Preview choices are recorded in `?concept=` so Back from a live-reader preview restores the concept. Alternative live previews use `?identity=` on John 3 in Next development mode. The colophon is the working app's default. Earlier margin studies are archived at `/brand-review/margin-studies`. Review routes remain disabled when `VERCEL_ENV=production`.
 
 The comparison grid includes unmodified official icons from Simply My Bible, YouVersion, and Blue Letter Bible, with Scholion in the upper-right position. Each links to its official site. Source URLs and retrieval date are retained beside the reference assets in `public/brand-concepts/round-three/references/SOURCES.json`.
 
@@ -25,4 +25,4 @@ The comparison grid includes unmodified official icons from Simply My Bible, You
 
 Chrome for Testing screenshots were inspected at desktop width and a 320 CSS-pixel responsive viewport. The four concept plates and small-size samples fit their cards. Preview C updated the desktop, phone, icon, and browser-tab contexts. Preview D was inspected in Dark. The live reader showed D and B in the navbar; B's live link opened the right identity and browser Back returned to `?concept=folio` with B active. Mobile cards, controls, app context, and the competitor grid were inspected without horizontal clipping.
 
-This is a concept round. Corey's selection is tracked in issue #83. Detailed refinement, final export packaging, and production identity changes follow that decision.
+The final export and application checks are recorded in [colophon-identity-qa.md](colophon-identity-qa.md).
