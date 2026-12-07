@@ -5,7 +5,15 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 const exec = promisify(execFile),
   root = fileURLToPath(new URL("../../../", import.meta.url));
-type Row = { path: string; eligible: boolean; family: string; title: string };
+type Row = {
+  path: string;
+  eligible: boolean;
+  family: string;
+  title: string;
+  description: string;
+  term?: { name: string; code: string };
+  capabilities?: Record<string, number>;
+};
 const registry = JSON.parse(
   await readFile(
     path.join(root, "apps/web/src/generated/seo-registry.json"),
@@ -21,8 +29,9 @@ const registry = JSON.parse(
 const origin =
     process.env.SEO_AUDIT_ORIGIN ?? "https://scholion-review.localhost:1355",
   live = process.env.SEO_AUDIT_INDEXING === "enabled",
+  canonicalHost = new URL(origin).origin === registry.origin,
   errors: string[] = [];
-async function request(route: string) {
+async function request(route: string, host = origin) {
   const { stdout } = await exec(
     "curl",
     [
@@ -34,7 +43,7 @@ async function request(route: string) {
       "Googlebot",
       "-D",
       "-",
-      `${origin}${route}`,
+      `${host}${route}`,
     ],
     { maxBuffer: 12 * 1024 * 1024 },
   );
@@ -77,6 +86,10 @@ const samples = [
   "/bible/bsb/obadiah/1",
   "/bible/web/romans/16",
   "/bible/bsb/acts/8",
+  "/bible/e2t/jonah/1",
+  "/bible/jps/genesis/1",
+  "/bible/pev/psalms/121",
+  "/bible/etheridge/2-thessalonians/3",
   "/strongs/g3056",
   "/strongs/h7225",
   "/plans/seven-days-in-john",
@@ -116,10 +129,18 @@ for (const [route, result] of pages) {
     shouldIndex ? !noindex : noindex,
     `${route}: incorrect robots metadata`,
   );
-  if (!live)
+  const blockedHeader = /x-robots-tag:[^\r\n]*noindex/i.test(result.headers);
+  if (!live || !canonicalHost)
+    check(blockedHeader, `${route}: preview header missing noindex`);
+  else if (shouldIndex)
     check(
-      /x-robots-tag:[^\r\n]*noindex/i.test(result.headers),
-      `${route}: preview header missing noindex`,
+      !blockedHeader,
+      `${route}: indexable page blocked by response header`,
+    );
+  if (candidate)
+    check(
+      result.html.includes(`name="description" content="`),
+      `${route}: missing description`,
     );
   for (const match of result.html.matchAll(
     /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
@@ -131,6 +152,16 @@ for (const [route, result] of pages) {
           Array.isArray(schema["@graph"]),
         `${route}: malformed schema graph`,
       );
+      if (candidate?.term) {
+        const term = schema["@graph"].find(
+          (node: Record<string, unknown>) => node["@type"] === "DefinedTerm",
+        );
+        check(
+          term?.name === candidate.term.name &&
+            term?.termCode === candidate.term.code,
+          `${route}: lexical schema differs from the source term`,
+        );
+      }
     } catch {
       errors.push(`${route}: invalid JSON-LD`);
     }
@@ -142,29 +173,111 @@ for (const [route, result] of pages) {
     );
   if (/^\/bible\/\w+\/[^/]+\/\d+$/.test(route)) {
     check(
-      result.html.includes('id="v1"') &&
-        result.html.includes("Matthew Henry") &&
-        result.html.includes("STEP Bible"),
-      `${route}: missing source-rich chapter HTML`,
+      result.html.includes('id="v1"'),
+      `${route}: missing server-rendered passage`,
     );
+    if (candidate?.capabilities?.commentarySections)
+      check(
+        result.html.includes("Matthew Henry"),
+        `${route}: missing commentary`,
+      );
+    if (candidate?.capabilities?.alignedTokens)
+      check(
+        result.html.includes("STEP Bible"),
+        `${route}: missing word sources`,
+      );
   }
 }
-const graph = new Map<string, string[]>();
-for (const row of hubs) {
-  const clean = pages
-      .get(row.path)!
-      .html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, ""),
-    links: string[] = [];
-  for (const match of clean.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {
+function internalLinks(html: string) {
+  const clean = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+  return [...clean.matchAll(/<a\b[^>]*href="([^"]+)"/g)].flatMap((match) => {
     try {
       const url = new URL(match[1].replace(/&amp;/g, "&"), registry.origin);
-      if (url.origin === registry.origin && !url.search)
-        links.push(url.pathname);
+      return url.origin === registry.origin && !url.search ? [url] : [];
     } catch {
-      errors.push(`${row.path}: invalid internal URL`);
+      errors.push("Invalid rendered internal URL");
+      return [];
     }
+  });
+}
+const referenceTargets = new Set<string>();
+for (const route of samples.filter((value) => value.startsWith("/bible/")))
+  for (const url of internalLinks(pages.get(route)!.html))
+    if (url.pathname.startsWith("/bible/") && /^#v/.test(url.hash))
+      referenceTargets.add(url.pathname);
+await parallel([...referenceTargets], async (route) => {
+  const result = pages.get(route) ?? (await request(route));
+  check(
+    result.status === 200,
+    `Connected passage ${route}: HTTP ${result.status}`,
+  );
+});
+const editions = JSON.parse(
+  await readFile(path.join(root, "data/packs/editions.json"), "utf8"),
+) as Record<string, { books: { slug: string; verseCounts: number[] }[] }>;
+let publishedBooksAudited = 0;
+for (const [edition, metadata] of Object.entries(editions))
+  for (const book of metadata.books) {
+    const route = `/bible/${edition}/${book.slug}`,
+      result = pages.get(route);
+    if (!result) continue;
+    const published = book.verseCounts.flatMap((count, index) =>
+        count > 0 ? [index + 1] : [],
+      ),
+      links = internalLinks(result.html)
+        .map((url) => url.pathname)
+        .filter((target) => target.startsWith(`${route}/`)),
+      expected = published.map((chapter) => `${route}/${chapter}`),
+      text = result.html
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "")
+        .replace(/<!--.*?-->/g, "")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/\s+/g, " ");
+    check(
+      links.length === expected.length &&
+        expected.every((url) => links.includes(url)),
+      `${route}: chapter links differ from published source chapters`,
+    );
+    check(
+      text.includes(`${published.length} published chapter`),
+      `${route}: displayed chapter count differs from the source`,
+    );
+    check(
+      registry.rows
+        .find((row) => row.path === route)
+        ?.description.includes(`${published.length} published chapter`),
+      `${route}: metadata chapter count differs from the source`,
+    );
+    publishedBooksAudited++;
   }
-  graph.set(row.path, links);
+const previewOrigin = process.env.SEO_AUDIT_PREVIEW_ORIGIN;
+if (previewOrigin)
+  await parallel(
+    ["/", "/bible/bsb/john/3", "/strongs/g3056"],
+    async (route) => {
+      const result = await request(route, previewOrigin);
+      check(
+        result.status === 200,
+        `Review host ${route}: HTTP ${result.status}`,
+      );
+      check(
+        /x-robots-tag:[^\r\n]*noindex/i.test(result.headers),
+        `Review host ${route}: response header missing noindex`,
+      );
+      check(
+        result.html.includes(
+          `rel="canonical" href="${registry.origin}${route}"`,
+        ),
+        `Review host ${route}: incorrect canonical`,
+      );
+    },
+  );
+const graph = new Map<string, string[]>();
+for (const row of hubs) {
+  graph.set(
+    row.path,
+    internalLinks(pages.get(row.path)!.html).map((url) => url.pathname),
+  );
 }
 const reachable = new Set(["/"]),
   queue = ["/"];
@@ -257,6 +370,9 @@ const report = {
   eligibleCandidates: registry.rows.filter((row) => row.eligible).length,
   renderedHubsAudited: hubs.length,
   responseSamples: samples.length,
+  connectedPassagesAudited: referenceTargets.size,
+  publishedBooksAudited,
+  previewOrigin: previewOrigin ?? null,
   reachableCandidates: registry.rows.filter(
     (row) => row.eligible && reachable.has(row.path),
   ).length,
