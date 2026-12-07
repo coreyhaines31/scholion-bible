@@ -16,6 +16,7 @@ import {
 } from "@/lib/model";
 import morphology from "../../../../data/packs/language/morphology.json";
 import { ChoiceSelect } from "./choice-select";
+import { isDismissSwipe } from "@/lib/study-selection";
 
 export type Selection = {
   verse: number;
@@ -64,6 +65,18 @@ export function StudyPanel({
   const available: Verse[] =
     verses ?? language.verses.map((row) => ({ verse: row.verse, text: "" }));
   const close = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  function endSwipe(touch: { clientX: number; clientY: number }) {
+    const start = swipe.current;
+    swipe.current = null;
+    if (panel.current) panel.current.style.transform = "";
+    if (
+      start &&
+      isDismissSwipe(touch.clientY - start.y, touch.clientX - start.x)
+    )
+      onClose();
+  }
   useEffect(() => {
     if (focusOnOpen) close.current?.focus({ preventScroll: true });
   }, [focusOnOpen]);
@@ -79,21 +92,49 @@ export function StudyPanel({
   return (
     <aside
       id="study-panel"
+      ref={panel}
       className="study-panel"
       aria-label="Passage study panel"
       onKeyDown={(event) => {
         if (event.key === "Escape") onClose();
       }}
     >
-      <div className="panel-header">
+      <div
+        className="panel-header"
+        onTouchStart={(event) => {
+          // On phones the panel is a bottom sheet: drag its header down to close.
+          if (!window.matchMedia("(max-width: 760px)").matches) return;
+          const touch = event.touches[0];
+          swipe.current = { x: touch.clientX, y: touch.clientY };
+        }}
+        onTouchMove={(event) => {
+          const start = swipe.current;
+          if (!start || !panel.current) return;
+          const dy = Math.max(0, event.touches[0].clientY - start.y);
+          panel.current.style.transform = `translateY(${dy}px)`;
+        }}
+        onTouchEnd={(event) => endSwipe(event.changedTouches[0])}
+        onTouchCancel={() => {
+          swipe.current = null;
+          if (panel.current) panel.current.style.transform = "";
+        }}
+      >
+        <span className="sheet-handle" aria-hidden="true" />
         <div className="panel-heading">
           <p className="eyebrow">
             {reference}:{selected.label ?? selected.anchor ?? selected.verse}
+          </p>
+          <p className="panel-hint">
+            <span className="hint-pointer">
+              Click again or press Esc to clear
+            </span>
+            <span className="hint-touch">Tap again or swipe down to clear</span>
           </p>
           <button
             ref={close}
             className="icon-button"
             aria-label="Close study panel"
+            title="Close (Esc)"
             onClick={onClose}
           >
             <X size={20} />

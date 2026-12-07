@@ -51,6 +51,25 @@
   visibility: visible;
   transition-delay: 0s;
 }
+.app-toolbar-start {
+  gap: 2px;
+}
+.sidebar-toggle[aria-expanded="true"] {
+  color: var(--ink);
+}
+/* Below 360px the mark would collide with the centered passage picker. */
+@media (max-width: 359px) {
+  .app-toolbar-start .toolbar-brand {
+    display: none;
+  }
+}
+/* The first tour step points at the sidebar toggle. */
+.app-shell:has(.tour-coach[data-step="0"][data-expanded="true"])
+  .sidebar-toggle {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
 .navigation-pane-inner {
   display: flex;
   flex-direction: column;
@@ -425,6 +444,27 @@
 .reader-page .panel-heading .icon-button {
   width: 32px;
   height: 32px;
+}
+.panel-hint {
+  margin: 0 8px 0 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 0.6875rem var(--sans);
+  color: var(--muted);
+}
+.hint-touch,
+.sheet-handle {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .hint-pointer {
+    display: none;
+  }
+  .hint-touch {
+    display: inline;
+  }
 }
 .study-tool-row {
   display: flex;
@@ -1137,7 +1177,16 @@
     padding-inline: 24px;
   }
   .reader-page .panel-header {
-    padding: 8px 16px;
+    padding: 6px 16px 8px;
+    touch-action: none;
+  }
+  .sheet-handle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 4px;
+    border-radius: 2px;
+    background: var(--line);
   }
   .reader-page .panel-content {
     max-width: none;
