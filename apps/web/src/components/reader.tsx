@@ -88,6 +88,8 @@ export function Reader({
     setPassage({ book: book.slug, chapter, translation });
   }, [book.slug, chapter, translation, setPassage]);
   const [parallel, setParallel] = useState<Translation | "">("");
+  const scriptureScroll = useRef<HTMLDivElement>(null);
+  const comparisonAnchor = useRef<string | null>(null);
   const [tab, setTab] = useState<StudyTab>("word");
   const { records: highlights } = useRecords<HighlightRecord>("highlight");
   const highlight = (verse: Verse) =>
@@ -200,6 +202,40 @@ export function Reader({
       )
     : [];
   const alternate = comparable[0];
+  function changeComparison(value: Translation | "") {
+    const surface = scriptureScroll.current;
+    if (surface) {
+      const bounds = surface.getBoundingClientRect();
+      const visible = (element: HTMLElement) => {
+        const rect = element.getBoundingClientRect();
+        return rect.bottom > bounds.top + 12 && rect.top < bounds.bottom;
+      };
+      const hash = window.location.hash.match(
+        /^#(?:v|notes-)(\d+[a-z]*(?:-\d+[a-z]*)?)$/,
+      );
+      const hint = selected
+        ? (selected.anchor ?? String(selected.verse))
+        : hash?.[1];
+      const focused = hint ? document.getElementById(`v${hint}`) : null;
+      const anchor =
+        focused && visible(focused)
+          ? focused
+          : Array.from(
+              surface.querySelectorAll<HTMLElement>(
+                ".verse-span, .parallel-verse",
+              ),
+            ).find(visible);
+      comparisonAnchor.current = anchor?.id ?? null;
+    }
+    setComparisonError("");
+    setParallel(value);
+  }
+  useLayoutEffect(() => {
+    if (comparisonAnchor.current)
+      document
+        .getElementById(comparisonAnchor.current)
+        ?.scrollIntoView({ block: "nearest" });
+  }, [parallel, comparisons]);
   useEffect(() => {
     if (!parallel || comparisons[parallel]) return;
     const controller = new AbortController();
@@ -367,7 +403,7 @@ export function Reader({
               ?.scrollIntoView({ block: "nearest" });
         }}
       >
-        <div className="scripture-scroll">
+        <div className="scripture-scroll" ref={scriptureScroll}>
           <article className={`scripture ${parallel ? "is-parallel" : ""}`}>
             <h1>
               {book.name} {chapter}
@@ -393,7 +429,7 @@ export function Reader({
                     <TranslationPicker
                       label="Comparison translation"
                       value={parallel}
-                      onChange={(value) => setParallel(value)}
+                      onChange={changeComparison}
                       available={comparable}
                     />
                   </div>
@@ -662,7 +698,7 @@ export function Reader({
               className="reader-menu-action"
               disabled={!alternate}
               onClick={() => {
-                setParallel(parallel ? "" : (alternate ?? ""));
+                changeComparison(parallel ? "" : (alternate ?? ""));
                 options.current?.hidePopover();
               }}
             >
