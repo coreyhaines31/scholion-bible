@@ -1,2 +1,2 @@
 Original Scholion Bible brand artwork by Corey Haines, CC BY 4.0. https://creativecommons.org/licenses/by/4.0/
-Wordmark outlines derived from Crimson Pro (SIL Open Font License 1.1). The font license is in apps/web/public/fonts/crimsonpro-OFL.txt.
+Wordmark outlines derive from Crimson Pro and Instrument Sans under SIL Open Font License 1.1. The font notices are included in this folder.

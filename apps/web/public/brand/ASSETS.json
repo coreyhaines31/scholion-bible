@@ -1,0 +1,101 @@
+{
+  "identity": "colophon",
+  "selectedAt": "2026-12-06",
+  "geometrySha256": "f7c0e651c055428753128d5947bc96f88c946820fb1e5b53b90f7daf0692c6f6",
+  "colors": {
+    "ink": "#282C30",
+    "paper": "#FAFAF8",
+    "iconBackground": "#252D27",
+    "readingAccent": "#823D39"
+  },
+  "fonts": [
+    {
+      "file": "fonts/CrimsonPro-Regular.ttf",
+      "sha256": "48fad08cb1917a7b2f2c6fe5135d6c07743a6663cf7631ec4481108aaf081422",
+      "license": "OFL-1.1"
+    },
+    {
+      "file": "fonts/InstrumentSans-Regular.ttf",
+      "sha256": "a22cb26e48fd79bcb01bf2fc92d36785474dce36d9c544ab0a8868c2657c4a87",
+      "license": "OFL-1.1"
+    }
+  ],
+  "files": [
+    {
+      "file": "CrimsonPro-OFL.txt",
+      "sha256": "1820869bd5baa1c2d88fa87c89eea532cf9442d841008acab720654b7f82823d"
+    },
+    {
+      "file": "InstrumentSans-OFL.txt",
+      "sha256": "9e27a72ed30eb49a08678f6a5d6ed98ec7ba5368f541637ee0683ec9134ef966"
+    },
+    {
+      "file": "LICENSE.txt",
+      "sha256": "d8d0c5dd2ffca93068d902ebb225a8feacf6c7d3f9e04acc583bfa165296010f"
+    },
+    {
+      "file": "README.txt",
+      "sha256": "03c6564b52a64214603de8cf293f04b75c6879e96ef848bd7b057800880200df"
+    },
+    {
+      "file": "app-icon-192.png",
+      "sha256": "b819e2763400760906aec79649cd3f79bd2cd93ecca67e753814ed45d45454fd"
+    },
+    {
+      "file": "app-icon-512.png",
+      "sha256": "5ce88be63fcacc0ca95aa7436f1ebc268971c2e89096c424d2bb4d13a2937612"
+    },
+    {
+      "file": "app-icon.svg",
+      "sha256": "36422f08d466dd49104b7ad361f66530333a39fee8b346f528c30f9586f1cc5b"
+    },
+    {
+      "file": "apple-touch-icon.png",
+      "sha256": "3ba35aec9b1796c9740478eac28bdd4b5024cef3e57f75476243fa00eb00cefe"
+    },
+    {
+      "file": "favicon.ico",
+      "sha256": "855740715e0fba449694dcbb3fe4145e12c59546559f1c1fc3ea27b9175968f0"
+    },
+    {
+      "file": "favicon.svg",
+      "sha256": "a776f2bd45d8595a74c9572e882605f41359a65d424c7ee8554223b4f2f9cb2f"
+    },
+    {
+      "file": "mark-512.png",
+      "sha256": "76823939505971a4950477767bff66020561bdc4da760852f9cd161cc7a0df34"
+    },
+    {
+      "file": "mark-inverse-512.png",
+      "sha256": "b9a5e67a50ad42a308f6e1c291b5ec7f1c711dba9464a2e50360769624dc508b"
+    },
+    {
+      "file": "mark-inverse.svg",
+      "sha256": "cfc276fc23359712a5c57db0aa99103c7c9f5033870d41f120c019687238efa7"
+    },
+    {
+      "file": "mark.svg",
+      "sha256": "8a60bbfe9f20e6e88b8a786569a6a06b2e089d0074d6f40ec006d158fc8ee03c"
+    },
+    {
+      "file": "wordmark-1200.png",
+      "sha256": "1e4e0a4f0959c0e41b815582514dbc0557a0a059d27e98ef41d9e8c47f859045"
+    },
+    {
+      "file": "wordmark-inverse-1200.png",
+      "sha256": "c1ad610d3dc008f3f598a76c23d74c3c2dfdea456bcc59b59a00e5ad6f5b9999"
+    },
+    {
+      "file": "wordmark-inverse.svg",
+      "sha256": "98235e5fd7a1257d079e799c108118c32b041454d389102ed8c191949c6d55ac"
+    },
+    {
+      "file": "wordmark.pdf",
+      "sha256": "08ae642d327f42b12a925f0d9ce88f346d63096c266401cfa5c0c67338d05168"
+    },
+    {
+      "file": "wordmark.svg",
+      "sha256": "0531c22135cc2e6f61d52b97607c981a6f3f8480f610c189c380cab906d43f98"
+    }
+  ]
+}
