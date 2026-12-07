@@ -61,9 +61,8 @@ export function StudyPanel({
   verses?: Verse[];
 }) {
   const supported = studyAvailable(translation, book);
-  const available =
-    verses?.filter((row) => row.verse > 0) ??
-    language.verses.map((row) => ({ verse: row.verse, text: "" }));
+  const available: Verse[] =
+    verses ?? language.verses.map((row) => ({ verse: row.verse, text: "" }));
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (focusOnOpen) close.current?.focus({ preventScroll: true });
@@ -72,6 +71,11 @@ export function StudyPanel({
       language.verses.find((verse) => verse.verse === selected.verse)?.tokens ??
       [],
     token = selected.token;
+  const sourceNotes =
+    available.find(
+      (verse) =>
+        verseAnchor(verse) === (selected.anchor ?? String(selected.verse)),
+    )?.footnotes ?? [];
   return (
     <aside
       id="study-panel"
@@ -127,6 +131,9 @@ export function StudyPanel({
               options={available.map((verse) => ({
                 value: verseAnchor(verse),
                 label: verseLabel(verse),
+                ...(verse.label && verse.label !== verseAnchor(verse)
+                  ? { description: `Publisher’s printed label: ${verse.label}` }
+                  : {}),
               }))}
             />
           </div>
@@ -134,14 +141,36 @@ export function StudyPanel({
       </div>
       <div className="panel-content">
         {tab === "notes" ? (
-          <PassageNotes
-            key={`${translation}:${book}.${chapter}.${selected.anchor ?? selected.verse}`}
-            book={book}
-            chapter={chapter}
-            verse={selected.verse}
-            translation={translation}
-            anchor={selected.anchor}
-          />
+          <>
+            {sourceNotes.length > 0 && (
+              <section
+                className="translator-notes"
+                aria-label="Translator notes"
+              >
+                <h3>Translator notes</h3>
+                <ul>
+                  {sourceNotes.map((note, index) => (
+                    <li key={index}>{note}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {selected.verse > 0 ? (
+              <PassageNotes
+                key={`${translation}:${book}.${chapter}.${selected.anchor ?? selected.verse}`}
+                book={book}
+                chapter={chapter}
+                verse={selected.verse}
+                translation={translation}
+                anchor={selected.anchor}
+              />
+            ) : (
+              <p className="muted">
+                This is a source heading. Add your own notes beside a numbered
+                verse.
+              </p>
+            )}
+          </>
         ) : tab === "places" || tab === "art" ? (
           <VisualStudy book={book} chapter={chapter} tab={tab} />
         ) : tab !== "word" ? (

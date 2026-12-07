@@ -116,7 +116,7 @@ export function Reader({
     (tool: StudyTab, verse: number, anchor = String(verse)) => {
       const row = language.verses.find((row) => row.verse === verse);
       const text = primary.verses.find((row) => verseAnchor(row) === anchor);
-      if (text && verse > 0) {
+      if (text && verse >= 0) {
         setPane("study");
         setTab(supported ? tool : "notes");
         setSelected({
@@ -271,14 +271,20 @@ export function Reader({
           </small>
         )}
         {verse.footnotes?.map((note, index) => (
-          <sup
+          <button
+            type="button"
             key={index}
             className="footnote-marker"
             title={typeof note === "string" ? note : JSON.stringify(note)}
-            aria-label={`Footnote: ${typeof note === "string" ? note : JSON.stringify(note)}`}
+            aria-label={`Read translator note ${index + 1} on verse ${verseLabel(verse)}`}
+            onClick={(event) => {
+              wordTrigger.current = event.currentTarget;
+              setFocusStudy(event.detail === 0);
+              openTool("notes", verse.verse, verseAnchor(verse));
+            }}
           >
             †
-          </sup>
+          </button>
         ))}
       </>
     );
@@ -449,51 +455,57 @@ export function Reader({
                                   verseAnchor(verse)
                               }
                             >
-                              <a
-                                className="verse-number"
-                                title={
-                                  verse.label &&
-                                  verse.label !== verseAnchor(verse)
-                                    ? `Publisher’s printed verse label: ${verse.label}`
-                                    : undefined
-                                }
-                                href={
-                                  homeMode
-                                    ? chapterHref(
-                                        book.slug,
-                                        chapter,
-                                        translation,
-                                        verseAnchor(verse),
-                                      )
-                                    : `#v${verseAnchor(verse)}`
-                                }
-                                aria-label={`Verse ${verseLabel(verse)}, notes and highlights`}
-                                onClick={(event) => {
-                                  if (
-                                    event.metaKey ||
-                                    event.ctrlKey ||
-                                    event.shiftKey ||
-                                    event.altKey
-                                  )
-                                    return;
-                                  event.preventDefault();
-                                  if (!homeMode)
-                                    window.history.replaceState(
-                                      window.history.state,
-                                      "",
-                                      `#v${verseAnchor(verse)}`,
+                              {verse.verse > 0 ? (
+                                <a
+                                  className="verse-number"
+                                  title={
+                                    verse.label &&
+                                    verse.label !== verseAnchor(verse)
+                                      ? `Publisher’s printed verse label: ${verse.label}`
+                                      : undefined
+                                  }
+                                  href={
+                                    homeMode
+                                      ? chapterHref(
+                                          book.slug,
+                                          chapter,
+                                          translation,
+                                          verseAnchor(verse),
+                                        )
+                                      : `#v${verseAnchor(verse)}`
+                                  }
+                                  aria-label={`Verse ${verseLabel(verse)}, notes and highlights`}
+                                  onClick={(event) => {
+                                    if (
+                                      event.metaKey ||
+                                      event.ctrlKey ||
+                                      event.shiftKey ||
+                                      event.altKey
+                                    )
+                                      return;
+                                    event.preventDefault();
+                                    if (!homeMode)
+                                      window.history.replaceState(
+                                        window.history.state,
+                                        "",
+                                        `#v${verseAnchor(verse)}`,
+                                      );
+                                    wordTrigger.current = event.currentTarget;
+                                    setFocusStudy(event.detail === 0);
+                                    openTool(
+                                      "notes",
+                                      verse.verse,
+                                      verseAnchor(verse),
                                     );
-                                  wordTrigger.current = event.currentTarget;
-                                  setFocusStudy(event.detail === 0);
-                                  openTool(
-                                    "notes",
-                                    verse.verse,
-                                    verseAnchor(verse),
-                                  );
-                                }}
-                              >
-                                {verseLabel(verse)}
-                              </a>
+                                  }}
+                                >
+                                  {verseLabel(verse)}
+                                </a>
+                              ) : (
+                                <span className="verse-number">
+                                  {verseLabel(verse)}
+                                </span>
+                              )}
                               {verseText(verse)}{" "}
                             </span>
                           </Fragment>
