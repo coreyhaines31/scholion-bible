@@ -119,3 +119,83 @@ it("fails closed on malformed JSON, unknown routes and upstream failures", async
   );
   expect(send).toHaveBeenCalledTimes(1);
 });
+
+it("serves only reviewed vendor configuration at the configured public key", async () => {
+  const send = vi.fn<typeof fetch>().mockResolvedValue(
+    Response.json({
+      tags: [
+        {
+          id,
+          kind: "script",
+          src: "https://cdn.usefathom.com/script.js",
+          consentCategory: "none",
+          attributes: { "data-site": "UNREVIEWED", "data-auto": "true" },
+        },
+        { id, kind: "inline", inlineCode: "private" },
+      ],
+    }),
+  );
+  const configPath = ["tracerkit", "api", "c", env.NEXT_PUBLIC_TRACERKIT_KEY];
+  const response = await analyticsResponse(
+    new Request(
+      `https://scholionbible.com/api/analytics/${configPath.join("/")}`,
+    ),
+    configPath,
+    env,
+    send,
+  );
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect((await response.json()).tags).toMatchObject([
+    {
+      attributes: {
+        "data-site": "ABCDEFGH",
+        "data-auto": "false",
+        "data-included-domains": "scholionbible.com",
+      },
+      proxied: false,
+    },
+  ]);
+  expect(send.mock.calls[0]?.[0]).toBe(
+    `https://tracerkit.com/api/c/${env.NEXT_PUBLIC_TRACERKIT_KEY}`,
+  );
+});
+
+it("sanitizes tag-health traffic on the TracerKit ingest route", async () => {
+  const send = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(new Response(null, { status: 204 }));
+  const response = await analyticsResponse(
+    new Request(
+      "https://scholionbible.com/api/analytics/tracerkit/api/ingest",
+      {
+        method: "POST",
+        headers: { Origin: "https://scholionbible.com" },
+        body: JSON.stringify({
+          k: env.NEXT_PUBLIC_TRACERKIT_KEY,
+          a: id,
+          i: { emh: "identity-must-not-leave" },
+          b: [
+            {
+              t: id,
+              k: "fired",
+              u: event.url,
+              s: id,
+              ts: event.ts,
+              e: "pageview",
+            },
+          ],
+        }),
+      },
+    ),
+    ["tracerkit", "api", "ingest"],
+    env,
+    send,
+  );
+  expect(response.status).toBe(204);
+  expect(send.mock.calls[0]?.[0]).toBe("https://tracerkit.com/api/ingest");
+  const forwarded = JSON.parse(send.mock.calls[0]?.[1]?.body as string);
+  expect(forwarded.i).toEqual({});
+  expect(forwarded.b[0].u).toBe("https://scholionbible.com/bible/bsb/john/1");
+  expect(JSON.stringify(forwarded)).not.toMatch(/identity|private|#notes/);
+});
