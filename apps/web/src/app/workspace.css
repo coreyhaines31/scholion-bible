@@ -181,14 +181,25 @@
   cursor: pointer;
   font-size: 0.75rem;
 }
-.book-navigation a {
+.book-navigation a,
+.book-navigation .navigation-book {
   display: block;
   padding: 9px 12px;
   border-radius: 5px;
   font-size: 0.8125rem;
 }
+.navigation-book {
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
 .book-navigation a:hover,
 .book-navigation a[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.book-navigation .navigation-book:hover,
+.book-navigation .navigation-book[aria-current="page"] {
   background: var(--accent-soft);
   color: var(--accent);
 }

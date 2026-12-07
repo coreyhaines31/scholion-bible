@@ -1,11 +1,14 @@
 "use client";
 
 import { AppLink as Link } from "./app-link";
+import { useState } from "react";
 import { books, chapterHref } from "@/lib/model";
 import { useWorkspace } from "./workspace-context";
 
 export function BookNavigation() {
   const { passage } = useWorkspace();
+  const [expanded, setExpanded] = useState<string | undefined>();
+  const expandedBook = expanded ?? passage?.book;
   const translation = passage?.translation ?? "bsb";
   return (
     <nav className="book-navigation" aria-label="Books of the Bible">
@@ -25,20 +28,19 @@ export function BookNavigation() {
             .filter((book) => book.testament === testament)
             .map((book) => (
               <div key={book.slug}>
-                <Link
-                  prefetch={false}
-                  href={chapterHref(
-                    book.slug,
-                    passage?.book === book.slug ? passage.chapter : 1,
-                    translation,
-                  )}
+                <button
+                  className="navigation-book"
+                  aria-expanded={expandedBook === book.slug}
+                  onClick={() =>
+                    setExpanded(expandedBook === book.slug ? "" : book.slug)
+                  }
                   aria-current={
                     passage?.book === book.slug ? "page" : undefined
                   }
                 >
                   {book.name}
-                </Link>
-                {passage?.book === book.slug && (
+                </button>
+                {expandedBook === book.slug && (
                   <div
                     className="navigation-chapters"
                     aria-label={`${book.name} chapters`}
@@ -50,8 +52,12 @@ export function BookNavigation() {
                         href={chapterHref(book.slug, index + 1, translation)}
                         aria-label={`${book.name} ${index + 1}`}
                         aria-current={
-                          passage.chapter === index + 1 ? "page" : undefined
+                          passage?.book === book.slug &&
+                          passage.chapter === index + 1
+                            ? "page"
+                            : undefined
                         }
+                        onClick={() => setExpanded(undefined)}
                       >
                         {index + 1}
                       </Link>
