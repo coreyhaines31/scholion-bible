@@ -131,6 +131,9 @@ export function Reader({
     position: positionMenu,
   } = usePopover();
   const [menuView, setMenuView] = useState<"reading" | "appearance">("reading");
+  useLayoutEffect(() => {
+    options.current?.scrollTo(0, 0);
+  }, [menuView, options]);
   function showStudy(trigger: HTMLElement | null, focus = false) {
     wordTrigger.current = trigger;
     setFocusStudy(focus);
