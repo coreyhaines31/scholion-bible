@@ -17,6 +17,7 @@ type Entry = {
   eligible: boolean;
   reason?: string;
   capabilities?: Record<string, number | boolean>;
+  term?: { name: string; code: string };
 };
 type Book = {
   name: string;
@@ -28,6 +29,7 @@ type Word = {
   strong: string;
   lemma: string;
   gloss: string;
+  transliteration: string;
   verseCount: number;
   occurrences: number;
 };
@@ -36,13 +38,18 @@ const books = await json<Book[]>("canon.json"),
   words = await json<Word[]>("lexicon/index.json"),
   catalog = await json<{ revision: string }>("catalog.json"),
   rows: Entry[] = [];
-const editions =
-  await json<
-    Record<
-      string,
-      { title: string; books: Book[]; draft: boolean; referenceSystem: string }
-    >
-  >("editions.json");
+const editions = await json<
+  Record<
+    string,
+    {
+      title: string;
+      abbreviation: string;
+      books: Book[];
+      draft: boolean;
+      referenceSystem: string;
+    }
+  >
+>("editions.json");
 function add(row: Entry) {
   rows.push(row);
 }
@@ -114,17 +121,20 @@ for (const edition of orderedEditions) {
     path: `/bible/${edition}`,
     family: "site-hubs",
     title: name,
-    description: `Read ${metadata.books.length} books in the ${name}. Browse its published chapters, edition details, and source license.`,
+    description: `Read ${metadata.books.length} books in ${name}. Browse published chapters, edition details, and the source license.`,
     parent: "/bible",
     eligible: !metadata.draft,
     ...(metadata.draft ? { reason: "Draft source edition" } : {}),
   });
   for (const book of metadata.books) {
+    const publishedChapters = book.verseCounts.filter(
+      (count) => count > 0,
+    ).length;
     add({
       path: `/bible/${edition}/${book.slug}`,
       family: "site-hubs",
       title: `${book.name} (${edition.toUpperCase()})`,
-      description: `Read ${book.name} in the ${name}. Browse ${book.chapters} chapters with attributed study sources.`,
+      description: `Read ${book.name} in ${name}. Browse ${publishedChapters} published ${publishedChapters === 1 ? "chapter" : "chapters"}.`,
       parent: `/bible/${edition}`,
       eligible: !metadata.draft,
       ...(metadata.draft ? { reason: "Draft source edition" } : {}),
@@ -197,8 +207,8 @@ for (const edition of orderedEditions) {
         family: `chapters-${edition}`,
         title: `${book.name} ${chapter} (${edition.toUpperCase()})`,
         description: supported
-          ? `Read ${book.name} ${chapter} in the ${name}. ${capabilities.commentarySections ? "Study Matthew Henry’s commentary and " : "Follow "}connected passages, with BSB original-language tools beside the text.`
-          : `Read ${book.name} ${chapter} in the ${name}, with its source verse numbering and edition notice.`,
+          ? `Read ${book.name} ${chapter} (${metadata.abbreviation}). Explore cross-references${capabilities.commentarySections ? ", Matthew Henry’s commentary," : ""} and BSB Greek and Hebrew tools.`
+          : `Read ${book.name} ${chapter} (${metadata.abbreviation}), with source verse numbering and an edition notice.`,
         parent: `/bible/${edition}/${book.slug}`,
         eligible,
         ...(!eligible
@@ -241,8 +251,9 @@ for (const [prefix, language] of [
     add({
       path: `/strongs/${word.strong.toLowerCase()}`,
       family: `strongs-${language}`,
-      title: `${word.strong} · ${word.lemma}`,
-      description: `${word.gloss.slice(0, 80)}. Read the STEP Bible definition for ${word.strong} and its uses across ${word.verseCount} verses in the Berean alignment.`,
+      title: `${word.strong} · ${word.transliteration} (${word.lemma}) — ${word.gloss}`,
+      description: `${word.strong}: ${word.transliteration}, ${word.gloss}. Read the STEP Bible definition and uses across ${word.verseCount} verses in the Berean alignment.`,
+      term: { name: word.lemma, code: word.strong },
       parent: `/strongs/${language}/${Math.floor(index / 100) + 1}`,
       eligible,
       ...(!eligible

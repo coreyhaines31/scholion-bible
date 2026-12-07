@@ -16,6 +16,9 @@ export const metadata: Metadata = {
   description:
     "A free, open study Bible with original words, commentary, cross-references, maps, art, and reading plans.",
   robots: { index: false, follow: false },
+  verification: {
+    google: "IhUnjFom0QP1XZOwRQuw6UcxaaVJ12y0elEpAQZXQtA",
+  },
   icons: {
     icon: {
       url: "/brand/colophon-1/favicon.svg",

@@ -212,7 +212,23 @@ export function chapterHref(
 }
 export function referenceHref(ref: string, translation: Translation = "bsb") {
   const [book, chapter, verse] = ref.split(".");
-  return chapterHref(book, Number(chapter), translation, Number(verse));
+  return chapterHref(
+    book,
+    Number(chapter),
+    referenceTranslation(translation, book, Number(chapter)),
+    Number(verse),
+  );
+}
+export function referenceTranslation(
+  preferred: Translation,
+  book: string,
+  chapter: number,
+): Translation {
+  return editionBooks(preferred).some(
+    (item) => item.slug === book && item.verseCounts[chapter - 1] > 0,
+  )
+    ? preferred
+    : "bsb";
 }
 export function referenceLabel(ref: string) {
   const [slug, chapter, verse] = ref.split(".");

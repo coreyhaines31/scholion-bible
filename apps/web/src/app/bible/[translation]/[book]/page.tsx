@@ -27,7 +27,8 @@ export default async function BookPage({ params }: Props) {
   if (canonical.path !== `/bible/${input.translation}/${input.book}`)
     permanentRedirect(canonical.path);
   const p = { translation: canonical.translation, book: canonical.book.slug },
-    book = canonical.book;
+    book = canonical.book,
+    chapters = chapterNumbers(book);
   return (
     <main id="main-content" className="page-shell narrow-page">
       <PageSchema path={canonical.path} />
@@ -37,10 +38,11 @@ export default async function BookPage({ params }: Props) {
       </p>
       <h1>{book.name}</h1>
       <p className="muted">
-        {translations[p.translation]} · {book.chapters} chapters
+        {translations[p.translation]} · {chapters.length} published{" "}
+        {chapters.length === 1 ? "chapter" : "chapters"}
       </p>
       <div className="chapter-grid">
-        {chapterNumbers(book).map((number) => (
+        {chapters.map((number) => (
           <a
             className="chapter-choice"
             href={chapterHref(book.slug, number, p.translation)}
