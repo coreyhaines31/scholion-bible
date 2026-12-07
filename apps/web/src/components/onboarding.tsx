@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { AppLink } from "./app-link";
 import {
   BookOpen,
   Languages,
@@ -14,26 +15,34 @@ const steps = [
     title: "Start with the text.",
     body: "Choose a book or translation above. Open the Scholion mark for books, search, plans, and your library.",
     icon: BookOpen,
+    actions: [{ href: "/bible", label: "Browse books" }],
   },
   {
     title: "Follow a word.",
     body: "Select a word in the Berean text to explore its Greek or Hebrew, definition, and related passages beside your reading.",
     icon: Languages,
+    actions: [{ href: "/bible/bsb/john/1", label: "Try word study in John 1" }],
   },
   {
     title: "Keep what you notice.",
     body: "Select a verse number for notes, highlights, and bookmarks. Your study stays in this browser; keep a backup from your library.",
     icon: PencilLine,
+    actions: [{ href: "/library", label: "Open your library" }],
   },
   {
     title: "Return at your pace.",
     body: "Start a reading plan or build your own. Shared links preview the readings while your notes and progress stay with you.",
     icon: CalendarDays,
+    actions: [
+      { href: "/plans", label: "Browse plans" },
+      { href: "/plans/new", label: "Build a plan" },
+    ],
   },
   {
     title: "Take the text with you.",
     body: "Save translations and study tools in Offline & settings. Then keep reading away from a connection, with no account or subscription.",
     icon: Download,
+    actions: [{ href: "/settings", label: "Save for offline reading" }],
   },
 ];
 export function Onboarding({ request = 0 }: { request?: number }) {
@@ -93,6 +102,19 @@ export function Onboarding({ request = 0 }: { request?: number }) {
           </span>
         </h2>
         <p>{current.body}</p>
+        <nav className="tour-destinations" aria-label="Try this feature">
+          {current.actions.map((action) => (
+            <AppLink
+              className="text-link"
+              href={action.href}
+              key={action.href}
+              onClick={finish}
+            >
+              {action.label}
+              <ArrowRight size={13} aria-hidden="true" />
+            </AppLink>
+          ))}
+        </nav>
       </div>
       <div className="tour-coach-actions">
         {step > 0 && (
