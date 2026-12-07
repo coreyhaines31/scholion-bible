@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   useEffect,
+  useLayoutEffect,
   useCallback,
   type ReactNode,
 } from "react";
@@ -41,6 +42,7 @@ import { useWorkspace } from "./workspace-context";
 import { PassagePicker } from "./passage-picker";
 import { AppLink } from "./app-link";
 import { usePopover } from "./use-popover";
+import { Footer } from "./shell";
 
 export type ReaderProps = {
   book: Book;
@@ -64,11 +66,10 @@ export function Reader({
   offlineMode = false,
   context,
 }: ReaderProps) {
-  const { setPassage, setPane } = useWorkspace();
+  const { pane, setPassage, setPane } = useWorkspace();
   const router = useRouter();
   useEffect(() => {
     setPassage({ book: book.slug, chapter, translation });
-    return () => setPassage(null);
   }, [book.slug, chapter, translation, setPassage]);
   const [parallel, setParallel] = useState<Translation | "">("");
   const [tab, setTab] = useState<StudyTab>("word");
@@ -81,25 +82,40 @@ export function Reader({
         record.verse === verse,
     )?.color;
   const [selected, setSelected] = useState<Selection | null>(null);
+  const [focusStudy, setFocusStudy] = useState(false);
+  const studyVisible = !!selected && pane === "study";
+  useLayoutEffect(() => {
+    if (studyVisible && selected)
+      document
+        .getElementById(`v${selected.verse}`)
+        ?.scrollIntoView({ block: "nearest" });
+  }, [studyVisible, selected]);
   const wordTrigger = useRef<HTMLElement | null>(null);
   function closeStudy() {
     setSelected(null);
+    setPane(null);
     wordTrigger.current?.focus({ preventScroll: true });
   }
   const openTool = useCallback(
     (tool: StudyTab, verse: number) => {
       const row = language.verses.find((row) => row.verse === verse);
       if (row) {
+        setPane("study");
         setTab(tool);
         setSelected({ verse, token: row.tokens[0] ?? null });
       }
     },
-    [language],
+    [language, setPane],
   );
   useEffect(() => {
     function fromHash() {
       const match = window.location.hash.match(/^#notes-(\d+)$/);
       if (match) openTool("notes", Number(match[1]));
+      const verse = match?.[1] ?? window.location.hash.match(/^#v(\d+)$/)?.[1];
+      if (verse)
+        document
+          .getElementById(`v${verse}`)
+          ?.scrollIntoView({ block: "center" });
     }
     const frame = requestAnimationFrame(fromHash);
     window.addEventListener("hashchange", fromHash);
@@ -115,13 +131,19 @@ export function Reader({
     position: positionMenu,
   } = usePopover();
   const [menuView, setMenuView] = useState<"reading" | "appearance">("reading");
-  function showStudy(trigger: HTMLElement | null) {
+  function showStudy(trigger: HTMLElement | null, focus = false) {
+    wordTrigger.current = trigger;
+    setFocusStudy(focus);
+    if (selected) {
+      setPane("study");
+      return true;
+    }
     const verse = language.verses.find((row) =>
       row.tokens.some((token) => lexicalId(token)),
     );
     const token = verse?.tokens.find((token) => lexicalId(token));
     if (!verse || !token) return false;
-    wordTrigger.current = trigger;
+    setPane("study");
     setTab("word");
     setSelected({ verse: verse.verse, token });
     return true;
@@ -154,6 +176,8 @@ export function Reader({
                       return;
                     event.preventDefault();
                     wordTrigger.current = event.currentTarget;
+                    setFocusStudy(event.detail === 0);
+                    setPane("study");
                     setTab("word");
                     setSelected({ verse: verse.verse, token: segment.token! });
                   }}
@@ -191,7 +215,7 @@ export function Reader({
   const available = Object.keys(chapters) as Translation[],
     alternate = available.find((code) => code !== translation);
   return (
-    <main id="main-content">
+    <main id="main-content" className="reader-page">
       {intro}
       <div className="reader-bar">
         <div className="passage-controls">
@@ -248,9 +272,14 @@ export function Reader({
             className="icon-button study-tools-trigger"
             aria-label="Open study tools"
             title="Study tools"
+            aria-expanded={studyVisible}
             href="#chapter-study"
             onClick={(event) => {
-              if (showStudy(event.currentTarget)) event.preventDefault();
+              if (studyVisible) {
+                event.preventDefault();
+                closeStudy();
+              } else if (showStudy(event.currentTarget, event.detail === 0))
+                event.preventDefault();
             }}
           >
             <BookOpen size={20} />
@@ -266,7 +295,7 @@ export function Reader({
           </button>
         </div>
       </div>
-      <div className={`reader-workspace ${selected ? "with-panel" : ""}`}>
+      <div className={`reader-workspace ${studyVisible ? "with-panel" : ""}`}>
         <div className="scripture-scroll">
           <article className={`scripture ${parallel ? "is-parallel" : ""}`}>
             <h1>
@@ -358,8 +387,15 @@ export function Reader({
                                   event.altKey
                                 )
                                   return;
-                                if (homeMode) event.preventDefault();
+                                event.preventDefault();
+                                if (!homeMode)
+                                  window.history.replaceState(
+                                    window.history.state,
+                                    "",
+                                    `#v${verse.verse}`,
+                                  );
                                 wordTrigger.current = event.currentTarget;
+                                setFocusStudy(event.detail === 0);
                                 openTool("notes", verse.verse);
                               }}
                             >
@@ -423,9 +459,10 @@ export function Reader({
                 {context}
               </details>
             )}
+            <Footer />
           </article>
         </div>
-        {selected && (
+        {studyVisible && selected && (
           <StudyPanel
             book={book.slug}
             chapter={chapter}
@@ -437,6 +474,7 @@ export function Reader({
             selected={selected}
             onSelect={setSelected}
             onClose={closeStudy}
+            focusOnOpen={focusStudy}
           />
         )}
       </div>
@@ -474,7 +512,8 @@ export function Reader({
               href="#chapter-study"
               onClick={(event) => {
                 options.current?.hidePopover();
-                if (showStudy(menuTrigger.current)) event.preventDefault();
+                if (showStudy(menuTrigger.current, event.detail === 0))
+                  event.preventDefault();
               }}
             >
               <BookOpen size={18} />

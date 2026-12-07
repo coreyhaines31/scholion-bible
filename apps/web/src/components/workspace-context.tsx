@@ -13,7 +13,7 @@ export type WorkspacePassage = {
   chapter: number;
   translation: Translation;
 };
-export type WorkspacePane = "books" | "search" | null;
+export type WorkspacePane = "books" | "search" | "study" | null;
 export type WorkspaceSearch = {
   query: string;
   translation: Translation;

@@ -58,7 +58,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     <WorkspaceContext
       value={{ pane, setPane, passage, setPassage, search, setSearch }}
     >
-      <div className="app-shell" data-navigation={pane !== null}>
+      <div
+        className="app-shell"
+        data-navigation={pane === "books" || pane === "search"}
+      >
         <Header />
         <div className="app-workspace">
           <NavigationPane />
@@ -74,6 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 function Header() {
   const path = usePathname();
   const { pane, setPane, passage, search, setSearch } = useWorkspace();
+  const navigationOpen = pane === "books" || pane === "search";
   return (
     <>
       <a className="skip-link" href="#main-content">
@@ -84,12 +88,14 @@ function Header() {
           <button
             className="toolbar-brand"
             aria-label={
-              pane ? "Close Scholion sidebar" : "Open Scholion sidebar"
+              navigationOpen
+                ? "Close Scholion sidebar"
+                : "Open Scholion sidebar"
             }
-            aria-expanded={pane !== null}
+            aria-expanded={navigationOpen}
             aria-controls="navigation-pane"
             title="Toggle sidebar"
-            onClick={() => setPane(pane ? null : "books")}
+            onClick={() => setPane(navigationOpen ? null : "books")}
           >
             <span className="toolbar-brand-art" aria-hidden="true" />
           </button>
@@ -140,7 +146,7 @@ function NavigationPane() {
       id="navigation-pane"
       className="navigation-pane"
       aria-label="Bible navigation"
-      hidden={!pane}
+      hidden={pane !== "books" && pane !== "search"}
       onKeyDown={(event) => {
         if (
           event.key === "Escape" &&
