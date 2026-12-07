@@ -33,6 +33,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: { "/*": ["./server-data/**/*"] },
   outputFileTracingExcludes: {
+    "/api/analytics/**": ["./server-data/**/*"],
     "/*": ["../../data/packs/**/*", "public/data/**/*"],
   },
   async rewrites() {

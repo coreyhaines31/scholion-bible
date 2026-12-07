@@ -65,11 +65,34 @@ if (bytes > budget)
   throw new Error(
     `Reader function trace is ${(bytes / 1024 ** 2).toFixed(1)} MiB; budget is 225 MiB with hosting runtime headroom.`,
   );
+const analyticsTrace = path.join(
+  web,
+  ".next/server/app/api/analytics/[...path]/route.js.nft.json",
+);
+const analyticsFiles = JSON.parse(await readFile(analyticsTrace, "utf8"))
+  .files as string[];
+const analyticsPaths = [
+  ...new Set(
+    analyticsFiles.map((file) =>
+      path.resolve(path.dirname(analyticsTrace), file),
+    ),
+  ),
+];
+let analyticsBytes = 0;
+for (const file of analyticsPaths) {
+  if (file.startsWith(path.join(web, "server-data/")))
+    throw new Error(
+      `Bible data traced into analytics: ${path.relative(root, file)}`,
+    );
+  analyticsBytes += (await stat(file)).size;
+}
 console.log(
   JSON.stringify({
     compressedChapterSamples: samples,
     readerFunctionFiles: paths.length,
     readerFunctionBytes: bytes,
     budgetBytes: budget,
+    analyticsFunctionFiles: analyticsPaths.length,
+    analyticsFunctionBytes: analyticsBytes,
   }),
 );
