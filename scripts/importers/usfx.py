@@ -49,6 +49,8 @@ def parse_usfx(raw, selected_codes):
                         if row.get(field):
                             previous.setdefault(field, []).extend(row[field])
                     previous['sourceSegments'] = previous.get('sourceSegments', 1) + 1
+                    if row.get('containsWordsOfJesus'):
+                        previous['containsWordsOfJesus'] = True
                 else:
                     rows.append(row)
             anchor, buffer, notes, headings, printed, red = None, [], [], [], None, False

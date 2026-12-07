@@ -7,6 +7,10 @@ from usfm import parse_usfm
 
 
 class UsfmTests(unittest.TestCase):
+    def test_word_marker_separator_does_not_split_possessives(self):
+        books = parse_usfm('\\id JHN\n\\c 3\n\\v 16 \\w world|x=1\\w*’\\w s|x=1\\w* people')
+        self.assertEqual(books[0]['chapters'][3][0]['text'], 'world’s people')
+
     def test_alignment_metadata_is_not_scripture(self):
         source = r'''\id JHN
 \h John
