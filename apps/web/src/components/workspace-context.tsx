@@ -14,11 +14,19 @@ export type WorkspacePassage = {
   translation: Translation;
 };
 export type WorkspacePane = "books" | "search" | null;
+export type WorkspaceSearch = {
+  query: string;
+  translation: Translation;
+  scope: string;
+  offset: number;
+};
 export const WorkspaceContext = createContext<{
   pane: WorkspacePane;
   setPane: Dispatch<SetStateAction<WorkspacePane>>;
   passage: WorkspacePassage | null;
   setPassage: Dispatch<SetStateAction<WorkspacePassage | null>>;
+  search: WorkspaceSearch;
+  setSearch: Dispatch<SetStateAction<WorkspaceSearch>>;
 } | null>(null);
 
 export function useWorkspace() {

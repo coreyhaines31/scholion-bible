@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AppLink as Link } from "./app-link";
 import { usePathname } from "next/navigation";
 import {
@@ -21,7 +21,9 @@ import {
   useWorkspace,
   type WorkspacePane,
   type WorkspacePassage,
+  type WorkspaceSearch,
 } from "./workspace-context";
+import { Search as BibleSearch } from "./search";
 const navigation = [
   { href: "/", label: "Open a chapter", icon: BookOpen },
   { href: "/search", label: "Search", icon: Search },
@@ -36,12 +38,30 @@ const navigation = [
 export function AppShell({ children }: { children: ReactNode }) {
   const [pane, setPane] = useState<WorkspacePane>(null);
   const [passage, setPassage] = useState<WorkspacePassage | null>(null);
+  const [search, setSearch] = useState<WorkspaceSearch>({
+    query: "",
+    translation: "bsb",
+    scope: "all",
+    offset: 0,
+  });
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPane("search");
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   return (
-    <WorkspaceContext value={{ pane, setPane, passage, setPassage }}>
+    <WorkspaceContext
+      value={{ pane, setPane, passage, setPassage, search, setSearch }}
+    >
       <div className="app-shell" data-navigation={pane !== null}>
         <Header />
         <div className="app-workspace">
-          {pane && <NavigationPane />}
+          <NavigationPane />
           <div className="app-content">
             {children}
             <Footer />
@@ -53,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 function Header() {
   const path = usePathname();
-  const { pane, setPane } = useWorkspace();
+  const { pane, setPane, passage, search, setSearch } = useWorkspace();
   return (
     <>
       <a className="skip-link" href="#main-content">
@@ -93,14 +113,19 @@ function Header() {
         </span>
         <div className="header-actions">
           <Appearance />
-          <Link
-            href="/search"
+          <button
             className="icon-button"
             aria-label="Search the Bible"
-            title="Search"
+            title="Search (⌘K)"
+            aria-expanded={pane === "search"}
+            onClick={() => {
+              if (!search.query && passage)
+                setSearch({ ...search, translation: passage.translation });
+              setPane(pane === "search" ? null : "search");
+            }}
           >
             <Search size={20} />
-          </Link>
+          </button>
         </div>
       </header>
       <Onboarding autoStart showTrigger={false} />
@@ -109,15 +134,38 @@ function Header() {
 }
 function NavigationPane() {
   const path = usePathname();
-  const { setPane } = useWorkspace();
+  const { pane, setPane, search } = useWorkspace();
   return (
     <aside
       id="navigation-pane"
       className="navigation-pane"
       aria-label="Bible navigation"
+      hidden={!pane}
+      onKeyDown={(event) => {
+        if (
+          event.key === "Escape" &&
+          !document.querySelector(":popover-open")
+        ) {
+          setPane(null);
+          document.querySelector<HTMLButtonElement>(".toolbar-brand")?.focus();
+        }
+      }}
     >
       <div className="sidebar-heading">
-        <span>Browse the Bible</span>
+        <div className="navigation-views" aria-label="Navigation view">
+          <button
+            aria-pressed={pane === "books"}
+            onClick={() => setPane("books")}
+          >
+            Books
+          </button>
+          <button
+            aria-pressed={pane === "search"}
+            onClick={() => setPane("search")}
+          >
+            Search
+          </button>
+        </div>
         <button
           className="icon-button"
           aria-label="Close sidebar"
@@ -126,33 +174,41 @@ function NavigationPane() {
           <X size={20} />
         </button>
       </div>
-      <BookNavigation />
-      <nav aria-label="Main">
-        {navigation
-          .filter(({ href }) => href !== "/bible" && href !== "/strongs")
-          .map(({ href, label, icon: Icon }) => (
-            <Link
-              prefetch={false}
-              key={href}
-              href={href}
-              aria-current={path === href ? "page" : undefined}
-            >
-              <Icon size={18} />
-              {label}
-            </Link>
-          ))}
-      </nav>
-      <div className="sidebar-bottom">
-        <Onboarding onOpen={() => setPane(null)} />
-        <div>
-          <Link href="/about">About Scholion</Link>
-          <Link href="/credits">Sources & credits</Link>
+      <div className="navigation-body" hidden={pane !== "books"}>
+        <BookNavigation />
+        <nav aria-label="Main">
+          {navigation
+            .filter(
+              ({ href }) =>
+                href !== "/bible" && href !== "/strongs" && href !== "/search",
+            )
+            .map(({ href, label, icon: Icon }) => (
+              <Link
+                prefetch={false}
+                key={href}
+                href={href}
+                aria-current={path === href ? "page" : undefined}
+              >
+                <Icon size={18} />
+                {label}
+              </Link>
+            ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <Onboarding onOpen={() => setPane(null)} />
+          <div>
+            <Link href="/about">About Scholion</Link>
+            <Link href="/credits">Sources & credits</Link>
+          </div>
+          <p>
+            A closer reading.
+            <br />
+            Free forever.
+          </p>
         </div>
-        <p>
-          A closer reading.
-          <br />
-          Free forever.
-        </p>
+      </div>
+      <div className="navigation-body" hidden={pane !== "search"}>
+        {(pane === "search" || search.query) && <BibleSearch embedded />}
       </div>
     </aside>
   );

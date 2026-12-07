@@ -64,7 +64,7 @@ export function Reader({
   offlineMode = false,
   context,
 }: ReaderProps) {
-  const { setPassage } = useWorkspace();
+  const { setPassage, setPane } = useWorkspace();
   const router = useRouter();
   useEffect(() => {
     setPassage({ book: book.slug, chapter, translation });
@@ -507,9 +507,15 @@ export function Reader({
             <AppLink className="reader-menu-action" href="/today">
               Today’s verse & fact
             </AppLink>
-            <AppLink className="reader-menu-action" href="/search">
+            <button
+              className="reader-menu-action"
+              onClick={() => {
+                options.current?.hidePopover();
+                setPane("search");
+              }}
+            >
               Search the Bible
-            </AppLink>
+            </button>
             <button
               className="reader-menu-action"
               onClick={() => setMenuView("appearance")}
