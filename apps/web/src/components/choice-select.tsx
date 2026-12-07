@@ -38,7 +38,8 @@ export function ChoiceSelect({
   function choose(index: number) {
     content.current?.hidePopover();
     trigger.current?.focus({ preventScroll: true });
-    if (options[index]) onValueChange(options[index].value);
+    if (options[index] && options[index].value !== value)
+      onValueChange(options[index].value);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
@@ -48,6 +49,10 @@ export function ChoiceSelect({
       return;
     }
     if (event.key === "Escape") {
+      if (open) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
       content.current?.hidePopover();
       return;
     }
@@ -93,7 +98,7 @@ export function ChoiceSelect({
   }
 
   return (
-    <span className={`choice-select ${className}`}>
+    <div className={`choice-select ${className}`}>
       <button
         ref={trigger}
         type="button"
@@ -143,6 +148,6 @@ export function ChoiceSelect({
           </div>
         ))}
       </div>
-    </span>
+    </div>
   );
 }
