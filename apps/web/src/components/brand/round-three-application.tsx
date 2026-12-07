@@ -86,7 +86,7 @@ export function RoundThreeApplication({
           <div className="r3-app-icon">
             {id === "colophon" ? (
               <Image
-                src="/brand/app-icon-512.png?v=colophon-1"
+                src="/brand/colophon-1/app-icon-512.png"
                 alt="Scholion Bible colophon app icon"
                 width={140}
                 height={140}

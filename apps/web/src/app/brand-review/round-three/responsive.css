@@ -128,7 +128,7 @@
   .r3-preview-toolbar .colophon-wordmark {
     width: 28px;
     height: 32px;
-    mask-image: url("/brand/mark.svg?v=colophon-1");
+    mask-image: url("/brand/colophon-1/mark.svg");
   }
   .r3-preview-reading {
     padding: 32px 24px;

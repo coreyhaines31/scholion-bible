@@ -28,6 +28,14 @@ const config: NextConfig = {
   outputFileTracingExcludes: {
     "/*": ["../../data/packs/**/*", "public/data/**/*"],
   },
+  async rewrites() {
+    return [
+      {
+        source: "/brand/colophon-1/:asset",
+        destination: "/brand/:asset",
+      },
+    ];
+  },
   async headers() {
     return [
       {

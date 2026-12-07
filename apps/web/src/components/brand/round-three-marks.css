@@ -14,7 +14,7 @@
   width: 156px;
   height: 40px;
   background: currentColor;
-  mask: url("/brand/wordmark.svg?v=colophon-1") center/contain no-repeat;
+  mask: url("/brand/colophon-1/wordmark.svg") center/contain no-repeat;
 }
 .r3-wordmark {
   font:
