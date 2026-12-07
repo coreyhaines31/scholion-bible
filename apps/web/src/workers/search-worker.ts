@@ -22,6 +22,13 @@ type Engine = {
 const engines = new Map<Translation, Promise<Engine>>();
 let annotations: Promise<CorpusVerse[]> | undefined;
 async function engine(translation: Translation) {
+  const cached = engines.get(translation);
+  if (cached) {
+    engines.delete(translation);
+    engines.set(translation, cached);
+    return cached;
+  }
+  if (engines.size >= 3) engines.delete(engines.keys().next().value!);
   if (!engines.has(translation))
     engines.set(
       translation,
