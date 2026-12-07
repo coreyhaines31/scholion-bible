@@ -297,12 +297,12 @@ export function Search({
         {reference
           ? "Press Enter to open this passage."
           : busy && active
-          ? "Searching the text…"
-          : current?.error && active
-            ? current.error
-            : page && active
-              ? `${page.total.toLocaleString()} ${page.total === 1 ? "verse" : "verses"} · ${translation.toUpperCase()}`
-              : ""}
+            ? "Searching the text…"
+            : current?.error && active
+              ? current.error
+              : page && active
+                ? `${page.total.toLocaleString()} ${page.total === 1 ? "verse" : "verses"} · ${translation.toUpperCase()}`
+                : ""}
       </div>
       {active && reference && (
         <AppLink
