@@ -9,29 +9,31 @@ import {
   Download,
   X,
   ArrowRight,
+  ChevronDown,
 } from "lucide-react";
+import { useWorkspace } from "./workspace-context";
 const steps = [
   {
     title: "Start with the text.",
-    body: "Choose a book or translation above. Open the Scholion mark for books, search, plans, and your library.",
+    body: "Choose a passage above. The Scholion mark opens books, search, and your library.",
     icon: BookOpen,
     actions: [{ href: "/bible", label: "Browse books" }],
   },
   {
     title: "Follow a word.",
-    body: "Select a word in the Berean text to explore its Greek or Hebrew, definition, and related passages beside your reading.",
+    body: "Select a word in the Berean text to explore its Greek or Hebrew beside your reading.",
     icon: Languages,
     actions: [{ href: "/bible/bsb/john/1", label: "Try word study in John 1" }],
   },
   {
     title: "Keep what you notice.",
-    body: "Select a verse number for notes, highlights, and bookmarks. Your study stays in this browser; keep a backup from your library.",
+    body: "Select a verse number to highlight, bookmark, or make a note. Back up your study from your library.",
     icon: PencilLine,
     actions: [{ href: "/library", label: "Open your library" }],
   },
   {
     title: "Return at your pace.",
-    body: "Start a reading plan or build your own. Shared links preview the readings while your notes and progress stay with you.",
+    body: "Start a plan or build your own. Share the readings while your progress stays private.",
     icon: CalendarDays,
     actions: [
       { href: "/plans", label: "Browse plans" },
@@ -40,13 +42,15 @@ const steps = [
   },
   {
     title: "Take the text with you.",
-    body: "Save translations and study tools in Offline & settings. Then keep reading away from a connection, with no account or subscription.",
+    body: "Save translations and study tools for reading without a connection. No account needed.",
     icon: Download,
     actions: [{ href: "/settings", label: "Save for offline reading" }],
   },
 ];
 export function Onboarding({ request = 0 }: { request?: number }) {
+  const { pane, setPane } = useWorkspace();
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [step, setStep] = useState(0);
   const next = useRef<HTMLButtonElement>(null);
   const key =
@@ -55,6 +59,7 @@ export function Onboarding({ request = 0 }: { request?: number }) {
       : "scholion.tour.v1";
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      setExpanded(window.matchMedia("(min-width: 1360px)").matches);
       try {
         if (!localStorage.getItem(key)) setOpen(true);
       } catch {
@@ -67,6 +72,7 @@ export function Onboarding({ request = 0 }: { request?: number }) {
     if (!request) return;
     const frame = requestAnimationFrame(() => {
       setStep(0);
+      setExpanded(true);
       setOpen(true);
     });
     return () => cancelAnimationFrame(frame);
@@ -84,53 +90,33 @@ export function Onboarding({ request = 0 }: { request?: number }) {
   }
   if (!open) return null;
   const current = steps[step],
-    Icon = current.icon;
+    Icon = current.icon,
+    revealed = expanded && pane === null;
   return (
     <aside
       className="tour-coach"
+      data-expanded={revealed}
       aria-label="Getting started"
       onKeyDown={(event) => {
         if (event.key === "Escape") finish();
       }}
     >
-      <Icon size={22} className="tour-coach-icon" aria-hidden="true" />
-      <div className="tour-coach-copy" key={step}>
-        <h2>
-          {current.title}{" "}
-          <span>
+      <div className="tour-coach-header">
+        <button
+          className="tour-toggle"
+          aria-expanded={revealed}
+          aria-controls="tour-content"
+          onClick={() => {
+            setExpanded(!revealed);
+            if (pane) setPane(null);
+          }}
+        >
+          <Icon size={16} className="tour-coach-icon" aria-hidden="true" />
+          <span>Quick tour</span>
+          <span className="tour-count">
             {step + 1} / {steps.length}
           </span>
-        </h2>
-        <p>{current.body}</p>
-        <nav className="tour-destinations" aria-label="Try this feature">
-          {current.actions.map((action) => (
-            <AppLink
-              className="text-link"
-              href={action.href}
-              key={action.href}
-              onClick={finish}
-            >
-              {action.label}
-              <ArrowRight size={13} aria-hidden="true" />
-            </AppLink>
-          ))}
-        </nav>
-      </div>
-      <div className="tour-coach-actions">
-        {step > 0 && (
-          <button className="text-link" onClick={() => setStep(step - 1)}>
-            Back
-          </button>
-        )}
-        <button
-          ref={next}
-          className="button"
-          onClick={() =>
-            step === steps.length - 1 ? finish() : setStep(step + 1)
-          }
-        >
-          {step === steps.length - 1 ? "Start reading" : "Next"}
-          <ArrowRight size={16} />
+          <ChevronDown size={14} className="tour-chevron" aria-hidden="true" />
         </button>
         <button
           className="icon-button"
@@ -139,6 +125,42 @@ export function Onboarding({ request = 0 }: { request?: number }) {
         >
           <X size={18} />
         </button>
+      </div>
+      <div id="tour-content" hidden={!revealed}>
+        <div className="tour-coach-copy" key={step}>
+          <h2>{current.title}</h2>
+          <p>{current.body}</p>
+          <nav className="tour-destinations" aria-label="Try this feature">
+            {current.actions.map((action) => (
+              <AppLink
+                className="text-link"
+                href={action.href}
+                key={action.href}
+                onClick={finish}
+              >
+                {action.label}
+                <ArrowRight size={13} aria-hidden="true" />
+              </AppLink>
+            ))}
+          </nav>
+        </div>
+        <div className="tour-coach-actions">
+          {step > 0 && (
+            <button className="text-link" onClick={() => setStep(step - 1)}>
+              Back
+            </button>
+          )}
+          <button
+            ref={next}
+            className="button"
+            onClick={() =>
+              step === steps.length - 1 ? finish() : setStep(step + 1)
+            }
+          >
+            {step === steps.length - 1 ? "Start reading" : "Next"}
+            <ArrowRight size={16} />
+          </button>
+        </div>
       </div>
     </aside>
   );
