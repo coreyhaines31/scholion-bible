@@ -22,9 +22,44 @@ const catalog = (assets: PackAsset[]): Catalog => ({
   revision: "1234567890abcdef",
   assets,
 });
+const jonah = () =>
+  [1, 2, 3, 4].map((chapter) =>
+    asset(
+      `/data/translations/e2t/jonah/${chapter}.json`,
+      "translations",
+      "e2t",
+    ),
+  );
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+it.each([
+  ["an older catalog without the selected edition", () => []],
+  ["a catalog missing a selected chapter", () => jonah().slice(0, 3)],
+] as const)("rejects %s before changing saved data", async (_, chapters) => {
+  const open = vi.fn(async () => ({
+    match: async () => undefined,
+    put: vi.fn(),
+  }));
+  const saved = vi.fn();
+  vi.stubGlobal("location", { origin: "https://example.test" });
+  vi.stubGlobal("caches", { open });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response("text")),
+  );
+  vi.stubGlobal("localStorage", { setItem: saved });
+  await expect(
+    downloadPack(
+      catalog(chapters()),
+      { translations: ["e2t"], study: false, visuals: false },
+      new AbortController().signal,
+      () => {},
+    ),
+  ).rejects.toThrow("Update the offline reader");
+  expect(open).not.toHaveBeenCalled();
+  expect(saved).not.toHaveBeenCalled();
 });
 it("selects chosen translations and study chunks without duplicate aggregate lexicons", () => {
   const source = catalog([
@@ -65,13 +100,13 @@ it("checks source bytes before caching and resumes a verified file without downl
   });
   vi.stubGlobal("fetch", fetcher);
   vi.stubGlobal("localStorage", { setItem: saved });
-  const source = catalog([
-    asset("/data/translations/bsb/john/1.json", "translations", "bsb"),
-  ]);
+  const source = catalog(jonah());
+  for (const asset of source.assets.slice(0, 3))
+    files.set(asset.url, new Response("text"));
   const save = () =>
     downloadPack(
       source,
-      { translations: ["bsb"], study: false, visuals: false },
+      { translations: ["e2t"], study: false, visuals: false },
       new AbortController().signal,
       () => {},
     );
@@ -79,12 +114,10 @@ it("checks source bytes before caching and resumes a verified file without downl
   await save();
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(saved).toHaveBeenCalledTimes(2);
-  source.assets.push(
-    asset("/data/translations/bsb/john/2.json", "translations", "bsb"),
-  );
+  files.delete(source.assets[3].url);
   fetcher.mockImplementation(async () => new Response("bad!"));
   await expect(save()).rejects.toThrow("changed during download");
-  expect(files.has(source.assets[1].url)).toBe(false);
+  expect(files.has(source.assets[3].url)).toBe(false);
   expect(saved).toHaveBeenCalledTimes(2);
 });
 
@@ -107,14 +140,11 @@ it("keeps verified files resumable after a browser cache write fails", async () 
   });
   vi.stubGlobal("fetch", fetcher);
   vi.stubGlobal("localStorage", { setItem: saved });
-  const source = catalog([
-    asset("/data/translations/bsb/john/1.json", "translations", "bsb"),
-    asset("/data/translations/bsb/john/2.json", "translations", "bsb"),
-  ]);
+  const source = catalog(jonah());
   const save = () =>
     downloadPack(
       source,
-      { translations: ["bsb"], study: false, visuals: false },
+      { translations: ["e2t"], study: false, visuals: false },
       new AbortController().signal,
       () => {},
     );
@@ -123,6 +153,6 @@ it("keeps verified files resumable after a browser cache write fails", async () 
   expect(files.has(source.assets[0].url)).toBe(true);
   fail = false;
   await save();
-  expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(fetcher).toHaveBeenCalledTimes(5);
   expect(saved).toHaveBeenCalledTimes(1);
 });
