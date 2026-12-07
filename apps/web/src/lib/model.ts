@@ -4,7 +4,9 @@ import definitions from "../../../../data/packs/edition-books.json";
 
 export const books = canon;
 export type Translation = keyof typeof editionCatalog;
-export type Book = (typeof books)[number] & {anchors?: Record<string, string[]>};
+export type Book = (typeof books)[number] & {
+  anchors?: Record<string, string[]>;
+};
 export type Edition = {
   id: string;
   title: string;
