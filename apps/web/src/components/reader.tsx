@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useCallback,
   type ReactNode,
+  Fragment,
 } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -19,7 +20,6 @@ import {
   Shuffle,
 } from "lucide-react";
 import {
-  books,
   chapterHref,
   neighborChapter,
   translations,
@@ -28,6 +28,13 @@ import {
   type Translation,
   type Verse,
   type LanguageChapter,
+  editions,
+  translationPassage,
+  studyAvailable,
+  annotationScope,
+  verseAnchor,
+  verseLabel,
+  findBook,
 } from "@/lib/model";
 
 import { alignedSegments, lexicalId } from "@/lib/study";
@@ -43,7 +50,8 @@ import { AppLink } from "./app-link";
 import { usePopover } from "./use-popover";
 import { Footer } from "./shell";
 import { compactBookNames } from "@/lib/book-names";
-import { ChoiceSelect } from "./choice-select";
+import { TranslationPicker } from "./translation-picker";
+import { EditionSourceCredit } from "./edition-source-credit";
 
 export type ReaderProps = {
   book: Book;
@@ -55,6 +63,7 @@ export type ReaderProps = {
   homeMode?: boolean;
   offlineMode?: boolean;
   context?: ReactNode;
+  availableTranslations?: Translation[];
 };
 export function Reader({
   book,
@@ -66,7 +75,13 @@ export function Reader({
   homeMode = false,
   offlineMode = false,
   context,
+  availableTranslations,
 }: ReaderProps) {
+  const supported = studyAvailable(translation, book.slug);
+  const scope = annotationScope(translation, book.slug);
+  const primary = chapters[translation]!;
+  const [comparisons, setComparisons] = useState(chapters);
+  const [comparisonError, setComparisonError] = useState("");
   const { pane, setPassage, setPane } = useWorkspace();
   const router = useRouter();
   useEffect(() => {
@@ -75,12 +90,13 @@ export function Reader({
   const [parallel, setParallel] = useState<Translation | "">("");
   const [tab, setTab] = useState<StudyTab>("word");
   const { records: highlights } = useRecords<HighlightRecord>("highlight");
-  const highlight = (verse: number) =>
+  const highlight = (verse: Verse) =>
     highlights.find(
       (record) =>
         record.book === book.slug &&
         record.chapter === chapter &&
-        record.verse === verse,
+        record.translation === scope &&
+        (record.anchor ?? String(record.verse)) === verseAnchor(verse),
     )?.color;
   const [selected, setSelected] = useState<Selection | null>(null);
   const [focusStudy, setFocusStudy] = useState(false);
@@ -88,7 +104,7 @@ export function Reader({
   useLayoutEffect(() => {
     if (studyVisible && selected)
       document
-        .getElementById(`v${selected.verse}`)
+        .getElementById(`v${selected.anchor ?? selected.verse}`)
         ?.scrollIntoView({ block: "nearest" });
   }, [studyVisible, selected]);
   const wordTrigger = useRef<HTMLElement | null>(null);
@@ -97,21 +113,31 @@ export function Reader({
     wordTrigger.current?.focus({ preventScroll: true });
   }
   const openTool = useCallback(
-    (tool: StudyTab, verse: number) => {
+    (tool: StudyTab, verse: number, anchor = String(verse)) => {
       const row = language.verses.find((row) => row.verse === verse);
-      if (row) {
+      const text = primary.verses.find((row) => verseAnchor(row) === anchor);
+      if (text && verse > 0) {
         setPane("study");
-        setTab(tool);
-        setSelected({ verse, token: row.tokens[0] ?? null });
+        setTab(supported ? tool : "notes");
+        setSelected({
+          verse,
+          anchor,
+          label: verseLabel(text),
+          token: row?.tokens[0] ?? null,
+        });
       }
     },
-    [language, setPane],
+    [language, primary, supported, setPane],
   );
   useEffect(() => {
     function fromHash() {
-      const match = window.location.hash.match(/^#notes-(\d+)$/);
-      if (match) openTool("notes", Number(match[1]));
-      const verse = match?.[1] ?? window.location.hash.match(/^#v(\d+)$/)?.[1];
+      const match = window.location.hash.match(
+        /^#notes-(\d+[a-z]*(?:-\d+[a-z]*)?)$/,
+      );
+      if (match) openTool("notes", Number.parseInt(match[1], 10), match[1]);
+      const verse =
+        match?.[1] ??
+        window.location.hash.match(/^#v(\d+[a-z]*(?:-\d+[a-z]*)?)$/)?.[1];
       if (verse)
         document
           .getElementById(`v${verse}`)
@@ -141,6 +167,13 @@ export function Reader({
       setPane("study");
       return true;
     }
+    if (!supported) {
+      const first = primary.verses.find(
+        (verse) => verse.verse > 0 && verse.text,
+      );
+      if (first) openTool("notes", first.verse, verseAnchor(first));
+      return !!first;
+    }
     const verse = language.verses.find((row) =>
       row.tokens.some((token) => lexicalId(token)),
     );
@@ -151,8 +184,44 @@ export function Reader({
     setSelected({ verse: verse.verse, token });
     return true;
   }
-  const previous = neighborChapter(book, chapter, -1),
-    next = neighborChapter(book, chapter, 1);
+  const previous = neighborChapter(book, chapter, -1, translation),
+    next = neighborChapter(book, chapter, 1, translation);
+  const available =
+    availableTranslations ??
+    (offlineMode
+      ? (Object.keys(chapters) as Translation[])
+      : (Object.keys(translations) as Translation[]));
+  const comparable = supported
+    ? available.filter(
+        (code) =>
+          code !== translation &&
+          studyAvailable(code, book.slug) &&
+          findBook(book.slug, code)?.verseCounts[chapter - 1],
+      )
+    : [];
+  const alternate = comparable[0];
+  useEffect(() => {
+    if (!parallel || comparisons[parallel]) return;
+    const controller = new AbortController();
+    fetch(`/data/translations/${parallel}/${book.slug}/${chapter}.json`, {
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok)
+          throw new Error(
+            "This comparison is not saved. Connect once or save the edition in Offline & settings.",
+          );
+        return response.json() as Promise<Chapter>;
+      })
+      .then((data) => {
+        setComparisons((current) => ({ ...current, [parallel]: data }));
+        setComparisonError("");
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setComparisonError(error.message);
+      });
+    return () => controller.abort();
+  }, [parallel, comparisons, book.slug, chapter]);
   function verseText(verse: Verse) {
     return (
       <>
@@ -214,9 +283,6 @@ export function Reader({
       </>
     );
   }
-  const primary = chapters[translation]!;
-  const available = Object.keys(chapters) as Translation[],
-    alternate = available.find((code) => code !== translation);
   return (
     <main id="main-content" className="reader-page">
       {intro}
@@ -236,26 +302,15 @@ export function Reader({
             chapter={chapter}
             translation={translation}
           />
-          <ChoiceSelect
-            className="compact translation-choice"
-            label="Bible translation"
+          <TranslationPicker
             value={translation}
-            onValueChange={(value) => {
-              const href = chapterHref(
-                book.slug,
-                chapter,
-                value as Translation,
-              );
+            onChange={(value) => {
+              const passage = translationPassage(value, book.slug, chapter);
+              const href = chapterHref(passage.book, passage.chapter, value);
               if (navigator.onLine) router.push(href);
               else window.location.assign(href);
             }}
-            options={(offlineMode ? available : Object.keys(translations)).map(
-              (code) => ({
-                value: code,
-                label: code.toUpperCase(),
-                description: translations[code as Translation],
-              }),
-            )}
+            available={available}
           />
           {next && (
             <AppLink
@@ -270,8 +325,10 @@ export function Reader({
         <div className="reader-actions">
           <a
             className="icon-button study-tools-trigger"
-            aria-label="Open study tools"
-            title="Study tools"
+            aria-label={
+              supported ? "Open study tools" : "Open notes and highlights"
+            }
+            title={supported ? "Study tools" : "Notes & highlights"}
             aria-expanded={studyVisible}
             href="#chapter-study"
             onClick={(event) => {
@@ -300,7 +357,7 @@ export function Reader({
         onTransitionEnd={(event) => {
           if (event.target === event.currentTarget && studyVisible && selected)
             document
-              .getElementById(`v${selected.verse}`)
+              .getElementById(`v${selected.anchor ?? selected.verse}`)
               ?.scrollIntoView({ block: "nearest" });
         }}
       >
@@ -310,24 +367,28 @@ export function Reader({
               {book.name} {chapter}
             </h1>
             <p className="sr-only">{translations[translation]}</p>
+            {(!supported || editions[translation].draft) && (
+              <p className="edition-reading-note">
+                {editions[translation].draft ? "Draft edition. " : ""}
+                {!supported
+                  ? "Verse numbering follows this edition. Notes and highlights stay with it."
+                  : ""}{" "}
+                <a href={`/bible/${translation}#edition-notice`}>
+                  Edition details
+                </a>
+              </p>
+            )}
             {parallel ? (
               <>
                 <div className="parallel-heading">
                   <span>{translation.toUpperCase()}</span>
                   <div>
                     Compare with{" "}
-                    <ChoiceSelect
+                    <TranslationPicker
                       label="Comparison translation"
                       value={parallel}
-                      onValueChange={(value) =>
-                        setParallel(value as Translation)
-                      }
-                      options={available
-                        .filter((code) => code !== translation)
-                        .map((code) => ({
-                          value: code,
-                          label: code.toUpperCase(),
-                        }))}
+                      onChange={(value) => setParallel(value)}
+                      available={comparable}
                     />
                   </div>
                 </div>
@@ -337,7 +398,7 @@ export function Reader({
                       className="parallel-verse"
                       key={verse.verse}
                       id={`v${verse.verse}`}
-                      data-highlight={highlight(verse.verse)}
+                      data-highlight={highlight(verse)}
                       data-study-selected={
                         studyVisible && selected.verse === verse.verse
                       }
@@ -348,11 +409,14 @@ export function Reader({
                       </p>
                       <p className="verse-paragraph">
                         <sup className="verse-number">{verse.verse}</sup>
-                        {chapters[parallel]?.verses.find(
+                        {comparisons[parallel]?.verses.find(
                           (row) => row.verse === verse.verse,
                         )?.text || (
                           <span className="source-gap">
-                            No text at this position.
+                            {comparisonError ||
+                              (!comparisons[parallel]
+                                ? "Loading comparison…"
+                                : "No text at this position.")}
                           </span>
                         )}
                       </p>
@@ -365,58 +429,70 @@ export function Reader({
                 {Array.from(
                   { length: Math.ceil(primary.verses.length / 5) },
                   (_, index) => (
-                    <p className="verse-paragraph" key={index}>
+                    <div className="verse-paragraph" key={index}>
                       {primary.verses
                         .slice(index * 5, index * 5 + 5)
                         .map((verse) => (
-                          <span
-                            className="verse-span"
-                            key={verse.verse}
-                            id={`v${verse.verse}`}
-                            data-highlight={highlight(verse.verse)}
-                            data-study-selected={
-                              studyVisible && selected.verse === verse.verse
-                            }
-                          >
-                            <a
-                              className="verse-number"
-                              href={
-                                homeMode
-                                  ? chapterHref(
-                                      book.slug,
-                                      chapter,
-                                      translation,
-                                      verse.verse,
-                                    )
-                                  : `#v${verse.verse}`
+                          <Fragment key={verseAnchor(verse)}>
+                            {verse.headings?.map((heading, index) => (
+                              <h2 className="source-heading" key={index}>
+                                {heading}
+                              </h2>
+                            ))}
+                            <span
+                              className="verse-span"
+                              id={`v${verseAnchor(verse)}`}
+                              data-highlight={highlight(verse)}
+                              data-study-selected={
+                                studyVisible &&
+                                (selected.anchor ?? String(selected.verse)) ===
+                                  verseAnchor(verse)
                               }
-                              aria-label={`Verse ${verse.verse}, notes and highlights`}
-                              onClick={(event) => {
-                                if (
-                                  event.metaKey ||
-                                  event.ctrlKey ||
-                                  event.shiftKey ||
-                                  event.altKey
-                                )
-                                  return;
-                                event.preventDefault();
-                                if (!homeMode)
-                                  window.history.replaceState(
-                                    window.history.state,
-                                    "",
-                                    `#v${verse.verse}`,
-                                  );
-                                wordTrigger.current = event.currentTarget;
-                                setFocusStudy(event.detail === 0);
-                                openTool("notes", verse.verse);
-                              }}
                             >
-                              {verse.verse}
-                            </a>
-                            {verseText(verse)}{" "}
-                          </span>
+                              <a
+                                className="verse-number"
+                                href={
+                                  homeMode
+                                    ? chapterHref(
+                                        book.slug,
+                                        chapter,
+                                        translation,
+                                        verseAnchor(verse),
+                                      )
+                                    : `#v${verseAnchor(verse)}`
+                                }
+                                aria-label={`Verse ${verseLabel(verse)}, notes and highlights`}
+                                onClick={(event) => {
+                                  if (
+                                    event.metaKey ||
+                                    event.ctrlKey ||
+                                    event.shiftKey ||
+                                    event.altKey
+                                  )
+                                    return;
+                                  event.preventDefault();
+                                  if (!homeMode)
+                                    window.history.replaceState(
+                                      window.history.state,
+                                      "",
+                                      `#v${verseAnchor(verse)}`,
+                                    );
+                                  wordTrigger.current = event.currentTarget;
+                                  setFocusStudy(event.detail === 0);
+                                  openTool(
+                                    "notes",
+                                    verse.verse,
+                                    verseAnchor(verse),
+                                  );
+                                }}
+                              >
+                                {verseLabel(verse)}
+                              </a>
+                              {verseText(verse)}{" "}
+                            </span>
+                          </Fragment>
                         ))}
-                    </p>
+                    </div>
                   ),
                 )}
               </div>
@@ -425,7 +501,7 @@ export function Reader({
               {previous ? (
                 <AppLink
                   className="button"
-                  aria-label={`${books.find((item) => item.slug === previous.book)?.name} ${previous.chapter}`}
+                  aria-label={`${findBook(previous.book)?.name} ${previous.chapter}`}
                   href={chapterHref(
                     previous.book,
                     previous.chapter,
@@ -435,13 +511,11 @@ export function Reader({
                   <ChevronLeft size={17} />
                   <span>
                     <span className="passage-book-name">
-                      {books.find((item) => item.slug === previous.book)?.name}{" "}
-                      {previous.chapter}
+                      {findBook(previous.book)?.name} {previous.chapter}
                     </span>
                     <span className="passage-book-compact" aria-hidden="true">
                       {compactBookNames[previous.book] ??
-                        books.find((item) => item.slug === previous.book)
-                          ?.name}{" "}
+                        findBook(previous.book)?.name}{" "}
                       {previous.chapter}
                     </span>
                   </span>
@@ -458,18 +532,15 @@ export function Reader({
               {next ? (
                 <AppLink
                   className="button"
-                  aria-label={`${books.find((item) => item.slug === next.book)?.name} ${next.chapter}`}
+                  aria-label={`${findBook(next.book)?.name} ${next.chapter}`}
                   href={chapterHref(next.book, next.chapter, translation)}
                 >
                   <span>
                     <span className="passage-book-name">
-                      {books.find((item) => item.slug === next.book)?.name}{" "}
-                      {next.chapter}
+                      {findBook(next.book)?.name} {next.chapter}
                     </span>
                     <span className="passage-book-compact" aria-hidden="true">
-                      {compactBookNames[next.book] ??
-                        books.find((item) => item.slug === next.book)
-                          ?.name}{" "}
+                      {compactBookNames[next.book] ?? findBook(next.book)?.name}{" "}
                       {next.chapter}
                     </span>
                   </span>
@@ -480,13 +551,16 @@ export function Reader({
               )}
             </nav>
             <p className="source-credit">
-              {translation === "bsb"
-                ? "Berean Standard Bible. Public domain."
-                : translation === "web"
-                  ? "World English Bible. Public domain. Source wording preserved."
-                  : "King James Version (1769). Public domain in the United States; UK rights differ."}{" "}
-              <a href="/credits">Edition & source details</a>.
+              {translations[translation]}.{" "}
+              {editions[translation].license === "Public Domain"
+                ? "Public domain"
+                : editions[translation].license}
+              .
+              {translation === "kjv"
+                ? " Public domain in the United States; UK rights differ."
+                : ""}{" "}
             </p>
+            <EditionSourceCredit translation={translation} />
             {context && (
               <details className="chapter-study-disclosure">
                 <summary>Study this chapter</summary>
@@ -514,6 +588,7 @@ export function Reader({
               onSelect={setSelected}
               onClose={closeStudy}
               focusOnOpen={studyVisible && focusStudy}
+              verses={primary.verses}
             />
           )}
         </div>
