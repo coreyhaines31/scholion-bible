@@ -1,15 +1,89 @@
 import canon from "../../../../data/packs/canon.json";
+import editionCatalog from "../../../../data/packs/editions.json";
+import definitions from "../../../../data/packs/edition-books.json";
 
 export const books = canon;
-export const translations = {
-  bsb: "Berean Standard Bible",
-  web: "World English Bible",
-  kjv: "King James Version",
-} as const;
-export type Translation = keyof typeof translations;
-export type Book = (typeof books)[number];
+export type Translation = keyof typeof editionCatalog;
+export type Book = (typeof books)[number] & {anchors?: Record<string, string[]>};
+export type Edition = {
+  id: string;
+  title: string;
+  abbreviation: string;
+  books: Book[];
+  referenceSystem: "kjv" | "source";
+  license: string;
+  sourceId: string;
+  sourceHome?: string;
+  version?: string;
+  draft: boolean;
+  mappingNotes: string[];
+  chapterCount: number;
+  verseCount: number;
+};
+export const editions = editionCatalog as Record<Translation, Edition>;
+export const translationIds = [
+  "bsb",
+  "web",
+  "kjv",
+  ...Object.keys(editions)
+    .filter((id) => !["bsb", "web", "kjv"].includes(id))
+    .sort((a, b) =>
+      editions[a as Translation].title.localeCompare(
+        editions[b as Translation].title,
+      ),
+    ),
+] as Translation[];
+export const translations = Object.fromEntries(
+  translationIds.filter((id) => ["bsb", "web", "kjv"].includes(id)).map((id) => [id, editions[id].title]),
+) as Record<Translation, string>;
+export const allBooks: Book[] = definitions;
+export const editionBooks = (translation: Translation = "bsb") =>
+  editions[translation].books;
+export const chapterNumbers = (book: Book) =>
+  book.verseCounts.flatMap((count, index) => (count > 0 ? [index + 1] : []));
+export function studyAvailable(translation: Translation, slug: string) {
+  return (
+    editions[translation].referenceSystem === "kjv" &&
+    books.some((book) => book.slug === slug)
+  );
+}
+export const annotationScope = (translation: Translation, slug: string) =>
+  studyAvailable(translation, slug) ? undefined : translation;
+export const annotationKey = (
+  book: string,
+  chapter: number,
+  verse: number,
+  translation?: Translation,
+  anchor?: string,
+) =>
+  `${translation ? `${translation}:` : ""}${book}.${chapter}.${anchor ?? verse}`;
+export function translationPassage(
+  translation: Translation,
+  slug: string,
+  chapter: number,
+) {
+  const available = editionBooks(translation);
+  const matched =
+    available.find((b) => b.slug === slug) ??
+    available.find((b) => b.slug === `${slug}-greek`);
+  const book = matched ?? available[0];
+  return {
+    book: book.slug,
+    chapter:
+      matched && book.verseCounts[chapter - 1]
+        ? chapter
+        : chapterNumbers(book)[0],
+  };
+}
+export const verseAnchor = (verse: Verse) =>
+  verse.anchor ?? String(verse.verse);
+export const verseLabel = (verse: Verse) => verse.label ?? verseAnchor(verse);
 export type Verse = {
   verse: number;
+  anchor?: string;
+  label?: string;
+  verseEnd?: number;
+  headings?: string[];
   text: string;
   sourceReference?: string;
   footnotes?: string[];
@@ -121,14 +195,16 @@ export type Basemap = {
 export function isTranslation(value: string): value is Translation {
   return Object.hasOwn(translations, value);
 }
-export function findBook(slug: string) {
-  return books.find((book) => book.slug === slug);
+export function findBook(slug: string, translation?: Translation) {
+  return (translation ? editionBooks(translation) : allBooks).find(
+    (book) => book.slug === slug,
+  );
 }
 export function chapterHref(
   book: string,
   chapter = 1,
   translation: Translation = "bsb",
-  verse?: number,
+  verse?: number | string,
 ) {
   return `/bible/${translation}/${book}/${chapter}${verse ? `#v${verse}` : ""}`;
 }
@@ -144,11 +220,21 @@ export function neighborChapter(
   book: Book,
   chapter: number,
   direction: -1 | 1,
+  translation: Translation = "bsb",
 ) {
-  if (chapter + direction > 0 && chapter + direction <= book.chapters)
-    return { book: book.slug, chapter: chapter + direction };
-  const adjacent = books[book.order - 1 + direction];
+  const chapters = chapterNumbers(book),
+    index = chapters.indexOf(chapter);
+  if (chapters[index + direction])
+    return { book: book.slug, chapter: chapters[index + direction] };
+  const available = editionBooks(translation);
+  const adjacent =
+    available[
+      available.findIndex((item) => item.slug === book.slug) + direction
+    ];
   return adjacent
-    ? { book: adjacent.slug, chapter: direction === 1 ? 1 : adjacent.chapters }
+    ? {
+        book: adjacent.slug,
+        chapter: chapterNumbers(adjacent).at(direction === 1 ? 0 : -1)!,
+      }
     : null;
 }

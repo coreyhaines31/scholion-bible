@@ -1,5 +1,7 @@
 import { openDB, type DBSchema } from "idb";
 import type { PlanSpec, ReadingDay } from "./plan-engine";
+import type { Translation } from "./model";
+type EditionReference = { translation?: Translation; anchor?: string };
 export type SavedPlan = {
   id: string;
   type: "plan";
@@ -9,7 +11,7 @@ export type SavedPlan = {
   modifiedAt: string;
   slug?: string;
 };
-export type NoteRecord = {
+export type NoteRecord = EditionReference & {
   id: string;
   type: "note";
   book: string;
@@ -18,7 +20,7 @@ export type NoteRecord = {
   text: string;
   modifiedAt: string;
 };
-export type HighlightRecord = {
+export type HighlightRecord = EditionReference & {
   id: string;
   type: "highlight";
   book: string;
@@ -33,7 +35,8 @@ export type BookmarkRecord = {
   book: string;
   chapter: number;
   verse?: number;
-  translation: "bsb" | "web" | "kjv";
+  anchor?: string;
+  translation: Translation;
   modifiedAt: string;
 };
 export type StudyRecord = (

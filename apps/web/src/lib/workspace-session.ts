@@ -1,14 +1,38 @@
 import { z } from "zod";
+import {
+  allBooks,
+  editionBooks,
+  isTranslation,
+  type Translation,
+} from "./model";
 
 const key = "scholion.workspace.v1";
 const schema = z.object({
   pane: z.enum(["books", "search"]).nullable(),
-  search: z.object({
-    query: z.string().max(200),
-    translation: z.enum(["bsb", "web", "kjv"]),
-    scope: z.string().regex(/^(?:all|OT|NT|[1-9]|[1-5]\d|6[0-6])$/),
-    offset: z.number().int().min(0).max(31102),
-  }),
+  search: z
+    .object({
+      query: z.string().max(200),
+      translation: z.custom<Translation>(
+        (value) => typeof value === "string" && isTranslation(value),
+      ),
+      scope: z
+        .string()
+        .refine(
+          (value) =>
+            ["all", "OT", "NT", "DC"].includes(value) ||
+            allBooks.some((book) => String(book.order) === value),
+        ),
+      offset: z.number().int().min(0).max(100000),
+    })
+    .refine(
+      (search) =>
+        search.scope === "all" ||
+        editionBooks(search.translation).some(
+          (book) =>
+            book.testament === search.scope ||
+            String(book.order) === search.scope,
+        ),
+    ),
 });
 export type WorkspaceSession = z.infer<typeof schema>;
 
