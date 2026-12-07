@@ -19,6 +19,7 @@
   min-height: 0;
   display: grid;
   grid-template-columns: var(--navigation-width) minmax(0, 1fr);
+  transition: grid-template-columns 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .app-content {
   grid-column: 2;
@@ -28,17 +29,36 @@
 }
 .navigation-pane {
   grid-column: 1;
+  grid-row: 1;
   height: 100%;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   background: var(--surface);
   border-right: 1px solid var(--line);
-  padding: 12px;
+  padding: 0;
   scrollbar-width: thin;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 160ms ease,
+    visibility 0s 240ms;
 }
-.navigation-pane[hidden],
+.navigation-pane[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.navigation-pane-inner {
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  height: 100%;
+  min-height: 0;
+  padding: 12px;
+}
 .navigation-body[hidden] {
   display: none;
 }
@@ -87,6 +107,9 @@
   z-index: 3;
   background: var(--surface);
 }
+.pane-search {
+  padding: 3px;
+}
 .pane-search .search-form input {
   font-size: 0.8125rem;
   height: 40px;
@@ -113,7 +136,9 @@
   align-items: center;
   gap: 6px;
   width: 100%;
-  padding: 4px 0;
+  padding: 4px 8px;
+  min-height: 32px;
+  border-radius: 5px;
   background: transparent;
   color: var(--muted);
   text-align: left;
@@ -217,6 +242,20 @@
   width: 100%;
   text-align: left;
 }
+.book-navigation .navigation-book {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.navigation-book > svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform 180ms ease;
+}
+.navigation-book[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
+}
 .book-navigation a:hover,
 .book-navigation a[aria-current="page"] {
   background: var(--accent-soft);
@@ -232,6 +271,7 @@
   grid-template-columns: repeat(6, 1fr);
   padding: 4px 0 12px;
   gap: 2px;
+  animation: content-enter 160ms ease-out;
 }
 .navigation-chapters a {
   display: grid;
@@ -280,10 +320,28 @@
   height: auto;
   overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 0px;
+  transition: grid-template-columns 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .reader-page .reader-workspace.with-panel {
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+.study-pane {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 160ms ease,
+    visibility 0s 240ms;
+}
+.study-pane[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
 }
 .reader-page .scripture-scroll {
   min-width: 0;
@@ -301,16 +359,12 @@
   box-decoration-break: clone;
   border-radius: 3px;
 }
+.verse-span:target {
+  box-shadow: none;
+}
 .verse-span[data-study-selected="true"]:not([data-highlight]),
 .parallel-verse[data-study-selected="true"]:not([data-highlight]) {
   background: var(--accent-soft);
-}
-.verse-span[data-study-selected="true"],
-.parallel-verse[data-study-selected="true"] {
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 5px;
 }
 .verse-span[data-study-selected="true"] > .verse-number {
   color: var(--accent);
@@ -325,6 +379,7 @@
   border-radius: 0;
   box-shadow: none;
   z-index: auto;
+  width: 360px;
 }
 .reader-page .study-panel::before {
   display: none;
@@ -806,15 +861,21 @@
   }
   .app-workspace {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 0px minmax(0, 1fr);
+    transition-property: grid-template-rows;
   }
   .app-shell[data-navigation="true"] .app-workspace {
-    grid-template-rows: minmax(0, max(42%, 220px)) minmax(0, 1fr);
+    grid-template-rows: 42% minmax(0, 1fr);
   }
   .navigation-pane {
     grid-column: 1;
     grid-row: 1;
     border-right: 0;
     border-bottom: 1px solid var(--line);
+    padding: 0;
+  }
+  .navigation-pane-inner {
+    width: 100%;
     padding: 8px;
   }
   .navigation-pane .sidebar-heading {
@@ -829,14 +890,23 @@
   }
   .app-content {
     grid-column: 1;
-    grid-row: 1;
+    grid-row: 2;
   }
   .app-shell[data-navigation="true"] .app-content {
     grid-row: 2;
   }
   .reader-page .reader-workspace.with-panel {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, 46%);
+    grid-template-rows: minmax(0, 1fr) 46%;
+  }
+  .reader-page .reader-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 0px;
+    transition-property: grid-template-rows;
+  }
+  .study-pane {
+    grid-column: 1;
+    grid-row: 2;
   }
   .reader-page .study-panel {
     grid-column: 1;
@@ -859,6 +929,83 @@
     max-width: none;
     margin: 0;
     padding: 18px 20px;
+  }
+}
+
+@keyframes content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.tour-coach-copy,
+.navigation-body:not([hidden]) {
+  animation: content-enter 180ms ease-out;
+}
+.app-shell
+  :is(
+    .icon-button,
+    .button,
+    .choice-trigger,
+    .choice-option,
+    .navigation-book,
+    .navigation-views button,
+    .navigation-body > nav a,
+    .navigation-chapters a,
+    .passage-book-choice,
+    .theme-choice,
+    .highlight-choice,
+    .toolbar-brand,
+    .passage-control
+  ) {
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+.app-shell
+  :is(.icon-button, .button, .theme-choice, .highlight-choice):active:not(
+    :disabled
+  ) {
+  transform: scale(0.97);
+}
+.navigation-body > nav:not(.book-navigation) a:hover {
+  background: var(--subtle);
+  color: var(--ink);
+  border-radius: 5px;
+}
+.reader-popover {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease,
+    display 140ms allow-discrete,
+    overlay 140ms allow-discrete;
+}
+.reader-popover:popover-open {
+  opacity: 1;
+  transform: translateY(0);
+}
+@starting-style {
+  .reader-popover:popover-open {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *,
+  .app-shell *::before,
+  .app-shell *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }
 

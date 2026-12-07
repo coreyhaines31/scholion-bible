@@ -94,7 +94,7 @@ export function Onboarding({ request = 0 }: { request?: number }) {
       }}
     >
       <Icon size={22} className="tour-coach-icon" aria-hidden="true" />
-      <div className="tour-coach-copy">
+      <div className="tour-coach-copy" key={step}>
         <h2>
           {current.title}{" "}
           <span>

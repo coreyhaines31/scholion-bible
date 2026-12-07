@@ -93,7 +93,6 @@ export function Reader({
   }, [studyVisible, selected]);
   const wordTrigger = useRef<HTMLElement | null>(null);
   function closeStudy() {
-    setSelected(null);
     setPane(null);
     wordTrigger.current?.focus({ preventScroll: true });
   }
@@ -296,7 +295,15 @@ export function Reader({
           </button>
         </div>
       </div>
-      <div className={`reader-workspace ${studyVisible ? "with-panel" : ""}`}>
+      <div
+        className={`reader-workspace ${studyVisible ? "with-panel" : ""}`}
+        onTransitionEnd={(event) => {
+          if (event.target === event.currentTarget && studyVisible && selected)
+            document
+              .getElementById(`v${selected.verse}`)
+              ?.scrollIntoView({ block: "nearest" });
+        }}
+      >
         <div className="scripture-scroll">
           <article className={`scripture ${parallel ? "is-parallel" : ""}`}>
             <h1>
@@ -489,21 +496,27 @@ export function Reader({
             <Footer />
           </article>
         </div>
-        {studyVisible && selected && (
-          <StudyPanel
-            book={book.slug}
-            chapter={chapter}
-            translation={translation}
-            tab={tab}
-            onTab={setTab}
-            reference={`${book.name} ${chapter}`}
-            language={language}
-            selected={selected}
-            onSelect={setSelected}
-            onClose={closeStudy}
-            focusOnOpen={focusStudy}
-          />
-        )}
+        <div
+          className="study-pane"
+          data-open={studyVisible}
+          inert={!studyVisible}
+        >
+          {selected && (
+            <StudyPanel
+              book={book.slug}
+              chapter={chapter}
+              translation={translation}
+              tab={tab}
+              onTab={setTab}
+              reference={`${book.name} ${chapter}`}
+              language={language}
+              selected={selected}
+              onSelect={setSelected}
+              onClose={closeStudy}
+              focusOnOpen={studyVisible && focusStudy}
+            />
+          )}
+        </div>
       </div>
       <div
         id={menuId}

@@ -2,6 +2,7 @@
 
 import { AppLink as Link } from "./app-link";
 import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { books, chapterHref } from "@/lib/model";
 import { useMobileNavigation, useWorkspace } from "./workspace-context";
 
@@ -40,6 +41,7 @@ export function BookNavigation() {
                   }
                 >
                   {book.name}
+                  <ChevronRight size={14} aria-hidden="true" />
                 </button>
                 {expandedBook === book.slug && (
                   <div
