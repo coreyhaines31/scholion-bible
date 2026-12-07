@@ -120,11 +120,14 @@ for (const edition of orderedEditions) {
     ...(metadata.draft ? { reason: "Draft source edition" } : {}),
   });
   for (const book of metadata.books) {
+    const publishedChapters = book.verseCounts.filter(
+      (count) => count > 0,
+    ).length;
     add({
       path: `/bible/${edition}/${book.slug}`,
       family: "site-hubs",
       title: `${book.name} (${edition.toUpperCase()})`,
-      description: `Read ${book.name} in the ${name}. Browse ${book.chapters} chapters with attributed study sources.`,
+      description: `Read ${book.name} in ${name}. Browse ${publishedChapters} published ${publishedChapters === 1 ? "chapter" : "chapters"}.`,
       parent: `/bible/${edition}`,
       eligible: !metadata.draft,
       ...(metadata.draft ? { reason: "Draft source edition" } : {}),
