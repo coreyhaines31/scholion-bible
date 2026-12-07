@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X, Copy, ArrowRight } from "lucide-react";
 import {
   generatePlan,
@@ -27,8 +27,15 @@ export function PlanActions({
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [url, setUrl] = useState("");
-  const dialog = useRef<HTMLDialogElement>(null),
-    link = useRef<HTMLInputElement>(null);
+  const link = useRef<HTMLInputElement>(null),
+    shareTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (url) link.current?.focus();
+  }, [url]);
+  function closeSharing() {
+    setUrl("");
+    shareTrigger.current?.focus({ preventScroll: true });
+  }
   function chosenSpec(): PlanSpec {
     const value = { ...spec, daysPerWeek };
     delete value.startDate;
@@ -68,7 +75,6 @@ export function PlanActions({
     try {
       const encoded = await sharePlan(chosenSpec());
       setUrl(`${window.location.origin}/plans/import?plan=${encoded}`);
-      dialog.current?.showModal();
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -79,8 +85,7 @@ export function PlanActions({
   }
   return (
     <div className="plan-start-card">
-      <p className="eyebrow">Make a little room.</p>
-      <h3>At your pace.</h3>
+      <h3>Schedule</h3>
       <label className="field-label" htmlFor={`plan-days-${slug ?? "custom"}`}>
         Days per week
       </label>
@@ -135,65 +140,71 @@ export function PlanActions({
         {busy ? "Saving…" : label}
         <ArrowRight size={17} />
       </button>
-      <button className="button" onClick={share}>
-        Share the plan
+      <button className="button" ref={shareTrigger} onClick={share}>
+        Share plan
       </button>
       <p className="source-credit">
         Progress stays in this browser. A shared link contains the plan’s
         readings and pace.
       </p>
+      {url && (
+        <section
+          className="plan-share"
+          aria-labelledby="share-title"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              closeSharing();
+            }
+          }}
+        >
+          <div className="plan-share-heading">
+            <h4 id="share-title">Share this plan</h4>
+            <button
+              className="icon-button"
+              aria-label="Close sharing"
+              onClick={closeSharing}
+            >
+              <X size={20} />
+            </button>
+          </div>
+          <label htmlFor="plan-share-link" className="field-label">
+            Plan link
+          </label>
+          <input
+            ref={link}
+            id="plan-share-link"
+            readOnly
+            value={url}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          <button
+            className="button primary"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(url);
+                setMessage("Link copied.");
+              } catch {
+                link.current?.focus();
+                link.current?.select();
+                setMessage("Select and copy the link above.");
+              }
+            }}
+          >
+            <Copy size={17} />
+            Copy link
+          </button>
+          <p className="source-credit">
+            The link shares the readings and schedule. Your notes and progress
+            stay private.
+          </p>
+        </section>
+      )}
       {message && (
         <p className="form-message" role="status">
           {message}
         </p>
       )}
-      <dialog
-        className="share-dialog"
-        ref={dialog}
-        aria-labelledby="share-title"
-      >
-        <div className="dialog-top">
-          <h2 id="share-title">A little reading, shared.</h2>
-          <button
-            className="icon-button"
-            aria-label="Close sharing"
-            onClick={() => dialog.current?.close()}
-          >
-            <X size={20} />
-          </button>
-        </div>
-        <p className="muted">
-          The link previews the plan before adding it. Your notes and progress
-          stay with you.
-        </p>
-        <label htmlFor="plan-share-link" className="field-label">
-          Plan link
-        </label>
-        <input
-          ref={link}
-          id="plan-share-link"
-          readOnly
-          value={url}
-          onFocus={(event) => event.currentTarget.select()}
-        />
-        <button
-          className="button primary"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(url);
-              setMessage("Link copied.");
-            } catch {
-              link.current?.focus();
-              link.current?.select();
-              setMessage("Select and copy the link above.");
-            }
-          }}
-        >
-          <Copy size={17} />
-          Copy link
-        </button>
-        <p role="status">{message}</p>
-      </dialog>
     </div>
   );
 }

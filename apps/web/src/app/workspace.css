@@ -817,3 +817,30 @@
     padding: 16px;
   }
 }
+
+.plan-share {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 4px;
+}
+.plan-share-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.plan-share-heading h4 {
+  font: 500 0.875rem/1.4 var(--sans);
+  margin: 0;
+}
+.plan-share-heading .icon-button {
+  width: 32px;
+  height: 32px;
+}
+.plan-share .button {
+  margin-top: 10px;
+}
+.plan-share .source-credit {
+  margin: 12px 0 0;
+}
