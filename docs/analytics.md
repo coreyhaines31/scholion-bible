@@ -2,6 +2,20 @@
 
 Analytics stays off in local development and previews. Production can use the existing Fathom-only integration or manage Headstream and Fathom through TracerKit. This follows the product privacy boundary: study data stays in the browser, and installing measurement does not authorize personal profiles or access to notes, plans, searches, or progress.
 
+## Account resources
+
+Created or confirmed December 7, 2026, under the existing provider accounts; no plan upgrade or Stripe connection:
+
+| Service | Scholion resource |
+| --- | --- |
+| TracerKit | [Scholion](https://tracerkit.com/dashboard/sites/17e1e15a-df6d-48f5-93d7-e2c0107aae50), public key `tk_bBvdtn_JGhYwePgi` |
+| Headstream | [scholionbible.com](https://headstream.app/dashboard/settings?site=c5184d77-3bc1-4b08-a74f-0800927b83c2), public key `hs_835b044b82df149410cc430b` |
+| Fathom | [Scholion](https://app.usefathom.com/sites/GAFQMCOP), public ID `GAFQMCOP`, private dashboard |
+
+The published TracerKit configuration contains exactly two enabled, unproxied, pageload script tags: Headstream `d2f39b33-dd4b-492b-b7c7-3ae1dbedde0c` and Fathom `2933da78-7fce-4fe4-b192-fce315680ac2`. Both use afterInteractive/head and consent none. Headstream points at the local sanitizing endpoint, permits only the reviewed public paths, and disables heatmaps, outbound links, downloads and not-found capture. Fathom is manual, restricted to the canonical hostname, and honors DNT.
+
+The public site's production environment has not been changed. The integration code is on the local `feature/69-managed-analytics` branch pending approval to publish the source changes and release them. Provider configuration is complete; live delivery is not verified.
+
 ## Configuration
 
 Managed mode requires all three public production variables and a rebuild:
