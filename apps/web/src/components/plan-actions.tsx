@@ -28,14 +28,19 @@ export function PlanActions({
     [daysPerWeek, setDaysPerWeek] = useState(spec.daysPerWeek),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
-    [url, setUrl] = useState("");
+    [shared, setShared] = useState<{ spec: string; url: string } | null>(null);
+  const url = shared?.spec === JSON.stringify(chosenSpec()) ? shared.url : "";
   const link = useRef<HTMLInputElement>(null),
     shareTrigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (url) link.current?.focus();
   }, [url]);
+  function resetSharing() {
+    setShared(null);
+    setMessage("");
+  }
   function closeSharing() {
-    setUrl("");
+    resetSharing();
     shareTrigger.current?.focus({ preventScroll: true });
   }
   function chosenSpec(): PlanSpec {
@@ -77,8 +82,12 @@ export function PlanActions({
   async function share() {
     setMessage("");
     try {
-      const encoded = await sharePlan(chosenSpec());
-      setUrl(`${window.location.origin}/plans/import?plan=${encoded}`);
+      const plan = chosenSpec();
+      const encoded = await sharePlan(plan);
+      setShared({
+        spec: JSON.stringify(plan),
+        url: `${window.location.origin}/plans/import?plan=${encoded}`,
+      });
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -96,7 +105,10 @@ export function PlanActions({
       <select
         id={`plan-days-${slug ?? "custom"}`}
         value={daysPerWeek}
-        onChange={(event) => setDaysPerWeek(Number(event.target.value))}
+        onChange={(event) => {
+          setDaysPerWeek(Number(event.target.value));
+          resetSharing();
+        }}
       >
         {[7, 6, 5, 4, 3, 2, 1].map((value) => (
           <option value={value} key={value}>
@@ -124,14 +136,29 @@ export function PlanActions({
         id={`plan-date-${slug ?? "custom"}`}
         type="date"
         value={startDate}
-        onChange={(event) => setStartDate(event.target.value)}
+        onChange={(event) => {
+          setStartDate(event.target.value);
+          resetSharing();
+        }}
         max="9999-12-31"
       />
       <div className="date-shortcuts">
-        <button className="text-link" onClick={() => setStartDate(localDate())}>
+        <button
+          className="text-link"
+          onClick={() => {
+            setStartDate(localDate());
+            resetSharing();
+          }}
+        >
           Start today
         </button>
-        <button className="text-link" onClick={() => setStartDate("")}>
+        <button
+          className="text-link"
+          onClick={() => {
+            setStartDate("");
+            resetSharing();
+          }}
+        >
           Rolling start
         </button>
       </div>
