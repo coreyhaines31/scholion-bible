@@ -12,27 +12,27 @@ import {
 const steps = [
   {
     title: "Start with the text.",
-    body: "The homepage opens a familiar chapter. Choose another book or translation from the reading bar, or use the reading menu to compare editions. The sidebar holds your plans, library, and today’s verse and fact.",
+    body: "Choose a book or translation above. Open the Scholion mark for books, search, plans, and your library.",
     icon: BookOpen,
   },
   {
     title: "Follow a word.",
-    body: "Choose a word in the Berean text to explore its linked Greek or Hebrew, its definition, and other passages. References, Matthew Henry, maps, and art stay beside the text.",
+    body: "Select a word in the Berean text to explore its Greek or Hebrew, definition, and related passages beside your reading.",
     icon: Languages,
   },
   {
     title: "Keep what you notice.",
-    body: "Select a verse number to write a note or highlight the verse. Bookmark a passage to return to it. Your study stays in this browser, with backups in your library.",
+    body: "Select a verse number for notes, highlights, and bookmarks. Your study stays in this browser; keep a backup from your library.",
     icon: PencilLine,
   },
   {
     title: "Return at your pace.",
-    body: "Begin a reading plan or build one of your own. A shared link previews the readings; your notes and progress stay with you. Catch up whenever you need to.",
+    body: "Start a reading plan or build your own. Shared links preview the readings while your notes and progress stay with you.",
     icon: CalendarDays,
   },
   {
     title: "Take the text with you.",
-    body: "In Offline & settings, save the translations and study tools you want to keep. There’s no account to create and no subscription to start. Just room to read.",
+    body: "Save translations and study tools in Offline & settings. Then keep reading away from a connection, with no account or subscription.",
     icon: Download,
   },
 ];
