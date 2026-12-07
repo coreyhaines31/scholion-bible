@@ -1,8 +1,12 @@
 # Release and hosting
 
-No public deployment has been made. Release approval is tracked in [#68](https://github.com/coreyhaines31/scholion-bible/issues/68). Deploy production from `main` only.
+Corey approved the first public website and repository release on 6 December 2026 in the Codex conversation. [Release PR #77](https://github.com/coreyhaines31/scholion-bible/pull/77) merged into `main` at `1b14f8b3d050c1eddaa6df029f3c3ac289e256e7`. That commit was built in an isolated checkout and deployed to [scholionbible.com](https://scholionbible.com) through the authenticated local Vercel CLI. Release evidence and remaining setup are tracked in [#68](https://github.com/coreyhaines31/scholion-bible/issues/68). Deploy production from `main` only.
 
-The prepared `Approved production release` GitHub workflow is manual. It refuses branches other than `main`, runs the checks, builds on Ubuntu with the pinned Rust/WASM toolchain, then sends the prebuilt output to Vercel. This avoids relying on Rust being installed on Vercel’s default build image. The workflow has not been run against a Vercel account; remote packaging and domain behavior remain deployment checks.
+The prepared `Approved production release` GitHub workflow is manual. It refuses branches other than `main`, runs the checks, builds on Ubuntu with the pinned Rust/WASM toolchain, then sends the prebuilt output to Vercel. This avoids relying on Rust being installed on Vercel’s default build image. The workflow itself has not run: the saved CLI login cannot create its dedicated token (`403: Cannot create tokens for this app`). The `production` environment already requires Corey’s review and permits only `main`; its project and organization secrets are configured. Corey must create the separate token and store it as `VERCEL_TOKEN` before dispatching the workflow.
+
+The Vercel project is **Corey’s Apps / scholion-bible**, with Node 22, Root Directory `apps/web`, and the monorepo commands below. Both the apex and `www` domain are verified; `www` redirects permanently to the apex. Vercel confirmed the Namecheap DNS records match its recommendations. Initial hosted verification runs with indexing disabled, followed by an approved rebuild with indexing enabled. Plans whose source review status is pending remain noindex.
+
+Use `--archive=tgz` with `deploy --prebuilt`: the first unarchived upload failed because its 63,178 files exceeded Vercel’s 15,000-file request limit. The archived retry reached `READY` and assigned the production domains. Do not enable a second automatic Git deployment pipeline.
 
 ## One-time setup, after approval
 
@@ -15,7 +19,20 @@ The prepared `Approved production release` GitHub workflow is manual. It refuses
 7. Attach the confirmed domain and apply Vercel’s exact DNS records. Verify HTTPS and canonical redirects. Once the public release and editorial content are approved, set `SCHOLION_INDEXING=enabled` in production and rebuild from `main`. Preview builds stay noindex even if the flag is accidentally enabled.
 8. Follow #69 for Search Console verification and sitemap submission. Plans marked pending review remain noindex until their review status changes in the curation source.
 
-The deployment sequence follows [Vercel’s official GitHub Actions guide](https://vercel.com/kb/guide/how-can-i-use-github-actions-with-vercel): pull project settings, build, then deploy with `--prebuilt`. CLI 68.6.0 was the registry version checked on 6 December 2026. The Rust and npm dependency versions remain pinned in the repository.
+The deployment sequence follows [Vercel’s official GitHub Actions guide](https://vercel.com/kb/guide/how-can-i-use-github-actions-with-vercel): pull project settings, build, then deploy with `--prebuilt --archive=tgz`. CLI 68.6.0 was used for the first release. The Rust and npm dependency versions remain pinned in the repository.
+
+## Approved release with the local CLI
+
+Until the workflow token is configured, use an isolated checkout of the approved `main` commit. Keep the reviewed local server’s `.next` directory separate. Confirm the checkout matches `origin/main`, then run:
+
+```sh
+npx --yes vercel@68.6.0 pull --yes --environment=production --scope coreys-apps --project scholion-bible
+npx --yes vercel@68.6.0 build --prod --scope coreys-apps
+npm run test:wasm
+npx --yes vercel@68.6.0 deploy --prebuilt --archive=tgz --prod --scope coreys-apps
+```
+
+The existing login supplies authentication. `.vercel/` is local deployment state and must remain ignored. Never copy its environment files or authentication credentials into source control. Verify Vercel reports `READY`, the production aliases point to the intended deployment, and the real hosted checks pass before reporting a successful release.
 
 ## Local production review
 

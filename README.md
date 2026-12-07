@@ -2,6 +2,8 @@
 
 A free, open-source study Bible. **A closer reading.**
 
+Read at [scholionbible.com](https://scholionbible.com).
+
 Next.js App Router and TypeScript for the web shell; Rust for references, local search, reading plans and the deterministic data pipeline. No account, paid tier, advertising or third-party Bible API. The web reader includes BSB, WEB and KJV, word study, cross-references, Matthew Henry, maps and art, plans, local notes and backups, and selected offline downloads. Native shells can follow later.
 
 ## Development
@@ -23,12 +25,12 @@ Application code is MIT. Bible texts, lexicons, cross-references, commentary, ma
 
 The default reader uses off-white Light with Georgia; Sepia, Slate and Dark plus alternate reading typefaces are user preferences. Data import and licensing details are documented with each source.
 
-Production deployment, public repository release and domain/DNS changes require Corey’s review. This working repository is private while the initial build is reviewed.
+Corey approved the first public release on 6 December 2026. Production releases come from `main` after review; feature work branches from `development`.
 
 ## Review and release
 
 Run the complete `npm run build` before using a production server. Open `/review` for the private walkthrough and `/brand-review` for the selected identity. The logo package is `apps/web/public/brand/scholion-bible-logo-kit.zip`. Both review routes return 404 in Vercel production.
 
-See [deployment](docs/deployment.md), [launch audit](docs/launch-audit.md), [SEO strategy](docs/seo/strategy.md), [content and edition credits](data/LICENSES/README.md), [offline behavior](docs/offline.md), and [personal-data backups](docs/personal-data.md). The manual production workflow builds on GitHub’s pinned Rust toolchain and only publishes from `main` after approval.
+See [deployment](docs/deployment.md), [launch audit](docs/launch-audit.md), [SEO strategy](docs/seo/strategy.md), [content and edition credits](data/LICENSES/README.md), [offline behavior](docs/offline.md), and [personal-data backups](docs/personal-data.md). The manual production workflow builds on GitHub’s pinned Rust toolchain and only publishes from `main` after approval. Its dedicated Vercel token still needs configuration; the first release used the authenticated local CLI.
 
 The starter art collection is 13 works, with explicit credits and passage associations. Many passages have no curated image yet. Public reading-plan previews remain noindex until the editorial review. The Chrome new-tab extension and native Mac/iOS shells are future work tracked in issues #54 and #57.
