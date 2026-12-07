@@ -11,7 +11,7 @@ export async function PageSchema({ path }: { path: string }) {
     parent = parent.parent ? entries.get(parent.parent) : undefined;
   }
   const url = `${canonicalOrigin}${path}`,
-    term = /^\/strongs\/[gh]\d+$/.test(path);
+    term = entry.term;
   const graph: Record<string, unknown>[] = [
     {
       "@type": "WebSite",
@@ -49,8 +49,8 @@ export async function PageSchema({ path }: { path: string }) {
     graph.push({
       "@type": "DefinedTerm",
       "@id": `${url}#term`,
-      name: entry.title.split(" · ").slice(1).join(" · "),
-      termCode: path.split("/").pop()!.toUpperCase(),
+      name: term.name,
+      termCode: term.code,
       description: entry.description,
       url,
       inDefinedTermSet: {
