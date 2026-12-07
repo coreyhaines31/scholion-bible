@@ -14,7 +14,7 @@ Created or confirmed December 7, 2026, under the existing provider accounts; no 
 
 The published TracerKit configuration contains exactly two enabled, unproxied, pageload script tags: Headstream `d2f39b33-dd4b-492b-b7c7-3ae1dbedde0c` and Fathom `2933da78-7fce-4fe4-b192-fce315680ac2`. Both use afterInteractive/head and consent none. Headstream points at the local sanitizing endpoint, permits only the reviewed public paths, and disables heatmaps, outbound links, downloads and not-found capture. Fathom is manual, restricted to the canonical hostname, and honors DNT.
 
-The public site's production environment has not been changed. The integration code is on the local `feature/69-managed-analytics` branch pending approval to publish the source changes and release them. Provider configuration is complete; live delivery is not verified.
+The public site's production environment has not been changed. The integration is prepared on `feature/69-managed-analytics` for public draft-PR review. Production release remains an approval step. Provider configuration is complete; live delivery is not verified.
 
 ## Configuration
 
@@ -59,3 +59,5 @@ Local Node 22 production verification on December 7:
 - The initial full build failed during prerendering with ENOSPC. Disk Forecast moved only eligible rebuildable output/caches, skipped in-use files, and reclaimed 3.8 GB after Corey approved emptying Trash. The complete build then passed.
 
 The published provider config was checked separately and contains the expected two scripts and privacy attributes. Live provider receipts still require the approved code release and production configuration; these local checks do not establish live delivery.
+
+The feature incorporates development through `1498280fb`, including the later SEO and Search Console work. Format, lint, typecheck and all 58 unit tests passed after that merge. The PR CI runs the complete combined pipeline; its checks are the release-review source for the merged snapshot.
