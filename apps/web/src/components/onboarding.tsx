@@ -146,7 +146,13 @@ export function Onboarding({ request = 0 }: { request?: number }) {
         </div>
         <div className="tour-coach-actions">
           {step > 0 && (
-            <button className="text-link" onClick={() => setStep(step - 1)}>
+            <button
+              className="text-link"
+              onClick={() => {
+                setStep(step - 1);
+                next.current?.focus({ preventScroll: true });
+              }}
+            >
               Back
             </button>
           )}
