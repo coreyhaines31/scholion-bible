@@ -9,6 +9,7 @@ import {
   chapterNumbers,
 } from "@/lib/model";
 import { readPack } from "@/lib/data.server";
+import { publisherNotice } from "@/lib/publisher-notice";
 export function generateStaticParams() {
   return Object.keys(translations).map((translation) => ({ translation }));
 }
@@ -50,9 +51,10 @@ export default async function TranslationPage({
       </p>
       <h1>{translations[translation]}</h1>
       <p className="muted">
-        {edition.books.length} books · {edition.chapterCount.toLocaleString()}{" "}
-        chapters{edition.draft ? " · Draft edition" : ""}. This edition’s
-        published coverage and verse numbering are preserved.
+        {edition.books.length} {edition.books.length === 1 ? "book" : "books"} ·{" "}
+        {edition.chapterCount.toLocaleString()} chapters
+        {edition.draft ? " · Draft edition" : ""}. This edition’s published
+        coverage and verse numbering are preserved.
       </p>
       <div className="book-grid">
         {editionBooks(translation).map((book) => (
@@ -103,7 +105,9 @@ export default async function TranslationPage({
             </p>
             <details>
               <summary>Publisher’s notice & provenance</summary>
-              <p className="edition-notice-text">{notice.notice}</p>
+              <p className="edition-notice-text">
+                {publisherNotice(notice.notice)}
+              </p>
               <p className="source-credit">
                 Fetched {notice.fetchedAt}. SHA-256:{" "}
                 <code>{notice.upstreamSha256}</code>

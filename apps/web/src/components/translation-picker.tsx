@@ -96,7 +96,8 @@ export function TranslationPicker({
                 <strong>{editions[code].title}</strong>
                 <small>
                   {editions[code].abbreviation} · {editions[code].books.length}{" "}
-                  books{editions[code].draft ? " · Draft" : ""}
+                  {editions[code].books.length === 1 ? "book" : "books"}
+                  {editions[code].draft ? " · Draft" : ""}
                 </small>
               </span>
               {code === value && <Check size={16} aria-hidden="true" />}

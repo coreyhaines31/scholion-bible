@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { editions, type Translation } from "@/lib/model";
+import { publisherNotice } from "@/lib/publisher-notice";
 
 type Notice = {
   notice: string;
@@ -48,7 +49,9 @@ export function EditionSourceCredit({
             {notice.attribution} <a href={notice.sourceHome}>Source</a> ·{" "}
             <a href={notice.licenseUrl}>License</a>
           </p>
-          <p className="edition-notice-text">{notice.notice}</p>
+          <p className="edition-notice-text">
+            {publisherNotice(notice.notice)}
+          </p>
         </>
       ) : (
         <p role="status">{error || "Loading the publisher’s notice…"}</p>

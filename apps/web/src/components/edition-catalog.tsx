@@ -52,7 +52,8 @@ export function EditionCatalog() {
                 <a href={`/bible/${id}`}>{edition.title}</a>
               </h3>
               <p className="muted">
-                {edition.books.length} books ·{" "}
+                {edition.books.length}{" "}
+                {edition.books.length === 1 ? "book" : "books"} ·{" "}
                 {edition.chapterCount.toLocaleString()} chapters
               </p>
               <div>
