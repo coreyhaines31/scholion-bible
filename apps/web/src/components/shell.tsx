@@ -24,6 +24,10 @@ import {
   type WorkspaceSearch,
 } from "./workspace-context";
 import { Search as BibleSearch } from "./search";
+import {
+  readWorkspaceSession,
+  writeWorkspaceSession,
+} from "@/lib/workspace-session";
 const navigation = [
   { href: "/", label: "Open a chapter", icon: BookOpen },
   { href: "/search", label: "Search", icon: Search },
@@ -45,6 +49,22 @@ export function AppShell({ children }: { children: ReactNode }) {
     scope: "all",
     offset: 0,
   });
+  const [sessionReady, setSessionReady] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const saved = readWorkspaceSession();
+      if (saved) {
+        setSearch(saved.search);
+        setPane(saved.pane);
+      }
+      setSessionReady(true);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  useEffect(() => {
+    if (sessionReady)
+      writeWorkspaceSession({ pane: pane === "study" ? null : pane, search });
+  }, [sessionReady, pane, search]);
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {

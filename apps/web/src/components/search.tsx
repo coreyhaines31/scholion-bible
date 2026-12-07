@@ -16,6 +16,7 @@ import {
   type SearchPage,
 } from "@/lib/search-fallback";
 import { useUrlParameter } from "@/lib/use-url-parameter";
+import { writeWorkspaceSession } from "@/lib/workspace-session";
 type Result = {
   seq: number;
   key?: string;
@@ -137,6 +138,11 @@ export function Search({
   }
   function keepResults(href: string) {
     setSelectedHref(href);
+    if (!navigator.onLine)
+      writeWorkspaceSession({
+        pane: "search",
+        search: { query, translation, scope, offset },
+      });
     if (!embedded) {
       setSearch({ query, translation, scope, offset });
       setPane("search");
