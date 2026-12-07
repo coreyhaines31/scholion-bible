@@ -1,0 +1,75 @@
+.r3-compare-section {
+  margin-top: 84px;
+  padding-top: 40px;
+  border-top: 1px solid var(--r3-rule);
+}
+.r3-comparison-layout {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 60px;
+  margin-top: 30px;
+  align-items: center;
+}
+.r3-comparison-copy p {
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--r3-muted);
+}
+.r3-comparison-copy small {
+  display: block;
+  margin-top: 24px;
+  font-size: 9px;
+  line-height: 1.7;
+  color: var(--r3-muted);
+}
+.r3-competition-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--r3-rule);
+  background: #fff;
+}
+.r3-competition-grid > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 12px;
+  min-height: 170px;
+}
+.r3-competition-grid > :nth-child(odd) {
+  border-right: 1px solid var(--r3-rule);
+}
+.r3-competition-grid > :nth-child(-n + 2) {
+  border-bottom: 1px solid var(--r3-rule);
+}
+.r3-competition-grid img {
+  object-fit: contain;
+}
+.r3-competition-grid span {
+  font-size: 11px;
+  margin-top: 12px;
+}
+.r3-competition-grid small {
+  font-size: 9px;
+  color: var(--r3-muted);
+  margin-top: 4px;
+}
+.r3-competition-scholion {
+  background: #f1f3ed;
+}
+.r3-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 40px 0;
+  margin-top: 60px;
+  border-top: 1px solid var(--r3-rule);
+  font-size: 10px;
+}
+.r3-footer small {
+  display: block;
+  color: var(--r3-muted);
+  font-size: 9px;
+  margin-top: 5px;
+}
