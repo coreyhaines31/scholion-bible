@@ -49,12 +49,20 @@ export function AppShell({ children }: { children: ReactNode }) {
     function shortcut(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        setSearch((current) =>
+          current.query || !passage
+            ? current
+            : { ...current, translation: passage.translation },
+        );
         setPane("search");
+        document
+          .querySelector<HTMLInputElement>(".pane-search input[type='search']")
+          ?.focus({ preventScroll: true });
       }
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, []);
+  }, [passage]);
   return (
     <WorkspaceContext
       value={{
@@ -150,6 +158,12 @@ function Header() {
 function NavigationPane() {
   const path = usePathname();
   const { pane, setPane, search, startTour } = useWorkspace();
+  function closeNavigation() {
+    setPane(null);
+    document
+      .querySelector<HTMLButtonElement>(".toolbar-brand")
+      ?.focus({ preventScroll: true });
+  }
   return (
     <aside
       id="navigation-pane"
@@ -161,8 +175,7 @@ function NavigationPane() {
           event.key === "Escape" &&
           !document.querySelector(":popover-open")
         ) {
-          setPane(null);
-          document.querySelector<HTMLButtonElement>(".toolbar-brand")?.focus();
+          closeNavigation();
         }
       }}
     >
@@ -184,7 +197,7 @@ function NavigationPane() {
         <button
           className="icon-button"
           aria-label="Close sidebar"
-          onClick={() => setPane(null)}
+          onClick={closeNavigation}
         >
           <X size={20} />
         </button>

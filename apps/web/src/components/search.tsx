@@ -171,6 +171,19 @@ export function Search({
               : "A passage, a word, a connection…"
           }
           onChange={(event) => changeQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && query) {
+              event.preventDefault();
+              event.stopPropagation();
+              changeQuery("");
+            } else if (event.key === "ArrowDown" && page?.hits.length) {
+              event.preventDefault();
+              input.current
+                ?.closest(".pane-search, .search-interface")
+                ?.querySelector<HTMLAnchorElement>(".search-result")
+                ?.focus();
+            }
+          }}
         />
         {query && (
           <button
