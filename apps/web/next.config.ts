@@ -60,6 +60,11 @@ const config: NextConfig = {
           ]
         : []),
       {
+        source: "/:path*",
+        missing: [{ type: "host", value: "scholionbible\\.com" }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
         source: "/sw.js",
         headers: [
           {

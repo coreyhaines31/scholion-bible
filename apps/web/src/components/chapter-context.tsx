@@ -5,7 +5,13 @@ import {
   getArt,
   getChapterPlaces,
 } from "@/lib/data.server";
-import { books, chapterHref, type Translation } from "@/lib/model";
+import {
+  books,
+  editions,
+  chapterHref,
+  referenceTranslation,
+  type Translation,
+} from "@/lib/model";
 import { commentaryExcerpt } from "@/lib/commentary";
 
 export async function ChapterContext({
@@ -67,21 +73,31 @@ export async function ChapterContext({
         <section>
           <h3>Connected passages</h3>
           <ul className="context-links">
-            {refs.map(({ verse, row }, index) => (
-              <li key={index}>
-                <a
-                  href={chapterHref(
-                    books[row[0] - 1].slug,
-                    row[1],
-                    translation,
-                    row[2],
-                  )}
-                >
-                  {books[row[0] - 1].name} {row[1]}:{row[2]}
-                </a>{" "}
-                <small className="muted">from verse {verse}</small>
-              </li>
-            ))}
+            {refs.map(({ verse, row }, index) => {
+              const targetBook = books[row[0] - 1],
+                targetTranslation = referenceTranslation(
+                  translation,
+                  targetBook.slug,
+                  row[1],
+                );
+              return (
+                <li key={index}>
+                  <a
+                    href={chapterHref(
+                      targetBook.slug,
+                      row[1],
+                      targetTranslation,
+                      row[2],
+                    )}
+                  >
+                    {targetBook.name} {row[1]}:{row[2]}
+                    {targetTranslation !== translation &&
+                      ` (${editions[targetTranslation].abbreviation})`}
+                  </a>{" "}
+                  <small className="muted">from verse {verse}</small>
+                </li>
+              );
+            })}
           </ul>
           <p className="source-credit">
             OpenBible.info cross-references · CC BY.
