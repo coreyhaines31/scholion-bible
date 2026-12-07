@@ -1,0 +1,11 @@
+# Search discovery implementation
+
+`npm run seo:prepare` builds one route registry from the pinned verse grids, actual commentary/cross-references/alignment data, lexical definitions and occurrences, and public-plan review status. `seoMetadata`, structured data, and family sitemaps use that registry. It is regenerated during every root build; do not edit its JSON by hand.
+
+Every edition has a self-canonical chapter URL. Verses remain chapter fragments. The complete paginated Greek/Hebrew directories make lexical pages reachable without using search. Entries without an occurrence-backed substantive definition remain usable but noindex. Starter public plans stay noindex until their source curation is marked approved. Search, personal state, plan imports, settings, offline fallback, daily rotation, and brand review are excluded.
+
+Indexing requires **both** `VERCEL_ENV=production` and `SCHOLION_INDEXING=enabled`. Set that explicit flag only for the approved production release. Local and preview builds retain noindex metadata and response headers; their sitemap index is empty. Production sitemap shards use the one canonical origin, contain eligible routes only, and omit invented update dates. Structured data describes the visible page, breadcrumbs, and named lexical terms; it makes no rich-result promises.
+
+Run a complete build, start it through Portless in a dedicated Clinch tab, then `npm run seo:audit`. Use `SEO_AUDIT_ORIGIN` to select the local review host and `SEO_AUDIT_INDEXING=enabled` when auditing a production-policy test build. The audit requests rendered HTML for every hub, follows the actual anchor graph from the app entry to every eligible route, samples chapter/word/plan/private responses, parses JSON-LD, checks canonical and noindex rules, compares the complete sitemap set with eligibility, and verifies aliases and real 404 responses. It writes `.data-cache/seo-audit.json`; it does not submit anything to search engines.
+
+The research strategy explains query intent, page-family boundaries, source standards, phased discovery, and post-launch monitoring. No traffic or ranking forecast is asserted. Search Console verification and sitemap submission follow Corey's production approval.

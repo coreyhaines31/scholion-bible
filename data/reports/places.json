@@ -1,0 +1,21 @@
+{
+  "ancientRecords": 1342,
+  "modernCandidates": 1596,
+  "ccByRecords": 1322,
+  "osmDerivedRecords": 20,
+  "locatedRecords": 1335,
+  "unlocatedRecords": 7,
+  "unlocatedIds": [
+    "ab9a5ec",
+    "a849ca2",
+    "a2227ba",
+    "a13cde9",
+    "a378ddd",
+    "a1ad8e1",
+    "ab4d194"
+  ],
+  "referenceAssociations": 8742,
+  "chapterCount": 860,
+  "invalidReferences": [],
+  "note": "Only a highest-scored identifiable point is exposed per ancient place; alternatives retain source ids/scores. Natural regions use representative points, not asserted boundaries. Place references are metadata, not Bible quotations. No upstream imagery or OSM geometry ships."
+}

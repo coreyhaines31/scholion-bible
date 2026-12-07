@@ -1,0 +1,50 @@
+name: Approved production release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: scholion-production
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the main branch
+        run: test "$GITHUB_REF" = refs/heads/main
+  deploy:
+    needs: guard
+    environment: production
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      NEXT_PUBLIC_QA_STORAGE: "0"
+      NEXT_PUBLIC_REQUIRE_WASM: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+          components: clippy,rustfmt
+          targets: wasm32-unknown-unknown
+      - run: npm ci
+      - run: cargo fmt --all --check
+      - run: cargo test --workspace
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Pull the approved production settings
+        run: npx --yes vercel@68.6.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Build with the pinned Rust toolchain
+        run: npx --yes vercel@68.6.0 build --prod --token="$VERCEL_TOKEN"
+      - run: npm run test:wasm
+      - name: Publish the prebuilt release
+        run: npx --yes vercel@68.6.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"

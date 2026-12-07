@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-06",
+  "environment": "Local Next.js production server over Portless HTTPS; warm requests, no network throttling",
+  "build": "6wCQiWpSdKWees8pNbWQB",
+  "prerenderedPages": 4008,
+  "largestFunctionTraceBytes": 211040000,
+  "largestFunctionTraceNote": "Sum of unique traced file sizes, rounded to 10KB; remote Vercel packaging remains unverified",
+  "wasm": { "rawBytes": 606899, "gzipBytes": 198265, "brotliBytes": 161979 },
+  "responses": [
+    {
+      "path": "/bible/bsb/john/1",
+      "status": 200,
+      "htmlBytes": 528910,
+      "gzipBytes": 138699,
+      "localSeconds": 0.073
+    },
+    {
+      "path": "/strongs/g3056",
+      "status": 200,
+      "htmlBytes": 42808,
+      "gzipBytes": 9365,
+      "localSeconds": 0.015
+    }
+  ],
+  "limits": "These measurements are not field Core Web Vitals or Lighthouse results. Chapter HTML includes source-backed study context and hydration data."
+}

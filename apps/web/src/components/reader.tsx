@@ -1,0 +1,601 @@
+"use client";
+
+import {
+  useRef,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  type ReactNode,
+} from "react";
+import { useRouter } from "next/navigation";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Columns2,
+  X,
+  BookOpen,
+  Ellipsis,
+  Shuffle,
+} from "lucide-react";
+import {
+  books,
+  chapterHref,
+  neighborChapter,
+  translations,
+  type Book,
+  type Chapter,
+  type Translation,
+  type Verse,
+  type LanguageChapter,
+} from "@/lib/model";
+
+import { alignedSegments, lexicalId } from "@/lib/study";
+import { StudyPanel, type Selection, type StudyTab } from "./study-panel";
+
+import { AppearanceControls } from "./appearance";
+import { BookmarkButton } from "./personal-study";
+import { useRecords } from "@/lib/use-records";
+import type { HighlightRecord } from "@/lib/storage";
+import { useWorkspace } from "./workspace-context";
+import { PassagePicker } from "./passage-picker";
+import { AppLink } from "./app-link";
+import { usePopover } from "./use-popover";
+import { Footer } from "./shell";
+import { compactBookNames } from "@/lib/book-names";
+
+export type ReaderProps = {
+  book: Book;
+  chapter: number;
+  translation: Translation;
+  chapters: Partial<Record<Translation, Chapter>>;
+  language: LanguageChapter;
+  intro?: ReactNode;
+  homeMode?: boolean;
+  offlineMode?: boolean;
+  context?: ReactNode;
+};
+export function Reader({
+  book,
+  chapter,
+  translation,
+  chapters,
+  language,
+  intro,
+  homeMode = false,
+  offlineMode = false,
+  context,
+}: ReaderProps) {
+  const { pane, setPassage, setPane } = useWorkspace();
+  const router = useRouter();
+  useEffect(() => {
+    setPassage({ book: book.slug, chapter, translation });
+  }, [book.slug, chapter, translation, setPassage]);
+  const [parallel, setParallel] = useState<Translation | "">("");
+  const [tab, setTab] = useState<StudyTab>("word");
+  const { records: highlights } = useRecords<HighlightRecord>("highlight");
+  const highlight = (verse: number) =>
+    highlights.find(
+      (record) =>
+        record.book === book.slug &&
+        record.chapter === chapter &&
+        record.verse === verse,
+    )?.color;
+  const [selected, setSelected] = useState<Selection | null>(null);
+  const [focusStudy, setFocusStudy] = useState(false);
+  const studyVisible = !!selected && pane === "study";
+  useLayoutEffect(() => {
+    if (studyVisible && selected)
+      document
+        .getElementById(`v${selected.verse}`)
+        ?.scrollIntoView({ block: "nearest" });
+  }, [studyVisible, selected]);
+  const wordTrigger = useRef<HTMLElement | null>(null);
+  function closeStudy() {
+    setSelected(null);
+    setPane(null);
+    wordTrigger.current?.focus({ preventScroll: true });
+  }
+  const openTool = useCallback(
+    (tool: StudyTab, verse: number) => {
+      const row = language.verses.find((row) => row.verse === verse);
+      if (row) {
+        setPane("study");
+        setTab(tool);
+        setSelected({ verse, token: row.tokens[0] ?? null });
+      }
+    },
+    [language, setPane],
+  );
+  useEffect(() => {
+    function fromHash() {
+      const match = window.location.hash.match(/^#notes-(\d+)$/);
+      if (match) openTool("notes", Number(match[1]));
+      const verse = match?.[1] ?? window.location.hash.match(/^#v(\d+)$/)?.[1];
+      if (verse)
+        document
+          .getElementById(`v${verse}`)
+          ?.scrollIntoView({ block: "center" });
+    }
+    const frame = requestAnimationFrame(fromHash);
+    window.addEventListener("hashchange", fromHash);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", fromHash);
+    };
+  }, [openTool]);
+  const {
+    id: menuId,
+    trigger: menuTrigger,
+    content: options,
+    position: positionMenu,
+  } = usePopover();
+  const [menuView, setMenuView] = useState<"reading" | "appearance">("reading");
+  useLayoutEffect(() => {
+    options.current?.scrollTo(0, 0);
+  }, [menuView, options]);
+  function showStudy(trigger: HTMLElement | null, focus = false) {
+    wordTrigger.current = trigger;
+    setFocusStudy(focus);
+    if (selected) {
+      setPane("study");
+      return true;
+    }
+    const verse = language.verses.find((row) =>
+      row.tokens.some((token) => lexicalId(token)),
+    );
+    const token = verse?.tokens.find((token) => lexicalId(token));
+    if (!verse || !token) return false;
+    setPane("study");
+    setTab("word");
+    setSelected({ verse: verse.verse, token });
+    return true;
+  }
+  const previous = neighborChapter(book, chapter, -1),
+    next = neighborChapter(book, chapter, 1);
+  function verseText(verse: Verse) {
+    return (
+      <>
+        {(verse.text && translation === "bsb"
+          ? alignedSegments(
+              verse.text,
+              language.verses.find((row) => row.verse === verse.verse)
+                ?.tokens ?? [],
+            ).map((segment, index) => {
+              const id = segment.token && lexicalId(segment.token);
+              return segment.token && id ? (
+                <a
+                  key={index}
+                  className={`study-word ${tab === "word" && selected?.token?.[0] === segment.token[0] ? "selected" : ""}`}
+                  href={`/strongs/${id.toLowerCase()}`}
+                  aria-label={`Study ${segment.text}: ${segment.token[2]}`}
+                  onClick={(event) => {
+                    if (
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey
+                    )
+                      return;
+                    event.preventDefault();
+                    wordTrigger.current = event.currentTarget;
+                    setFocusStudy(event.detail === 0);
+                    setPane("study");
+                    setTab("word");
+                    setSelected({ verse: verse.verse, token: segment.token! });
+                  }}
+                >
+                  {segment.text}
+                </a>
+              ) : (
+                <span key={index}>{segment.text}</span>
+              );
+            })
+          : verse.text) || (
+          <span className="source-gap">
+            No text at this verse position in {translation.toUpperCase()}.
+          </span>
+        )}
+        {verse.sourceReference && (
+          <small className="source-mapping">
+            Source: {verse.sourceReference}
+          </small>
+        )}
+        {verse.footnotes?.map((note, index) => (
+          <sup
+            key={index}
+            className="footnote-marker"
+            title={typeof note === "string" ? note : JSON.stringify(note)}
+            aria-label={`Footnote: ${typeof note === "string" ? note : JSON.stringify(note)}`}
+          >
+            †
+          </sup>
+        ))}
+      </>
+    );
+  }
+  const primary = chapters[translation]!;
+  const available = Object.keys(chapters) as Translation[],
+    alternate = available.find((code) => code !== translation);
+  return (
+    <main id="main-content" className="reader-page">
+      {intro}
+      <div className="reader-bar">
+        <div className="passage-controls">
+          {previous ? (
+            <AppLink
+              className="icon-button desktop-only"
+              aria-label="Previous chapter"
+              href={chapterHref(previous.book, previous.chapter, translation)}
+            >
+              <ChevronLeft size={20} />
+            </AppLink>
+          ) : null}
+          <PassagePicker
+            book={book}
+            chapter={chapter}
+            translation={translation}
+          />
+          <label className="select-wrap">
+            <span className="sr-only">Bible translation</span>
+            <select
+              value={translation}
+              onChange={(event) => {
+                const href = chapterHref(
+                  book.slug,
+                  chapter,
+                  event.target.value as Translation,
+                );
+                if (navigator.onLine) router.push(href);
+                else window.location.assign(href);
+              }}
+            >
+              {(offlineMode ? available : Object.keys(translations)).map(
+                (code) => (
+                  <option key={code} value={code}>
+                    {code.toUpperCase()}
+                  </option>
+                ),
+              )}
+            </select>
+            <ChevronDown size={14} aria-hidden="true" />
+          </label>
+          {next && (
+            <AppLink
+              className="icon-button desktop-only"
+              aria-label="Next chapter"
+              href={chapterHref(next.book, next.chapter, translation)}
+            >
+              <ChevronRight size={20} />
+            </AppLink>
+          )}
+        </div>
+        <div className="reader-actions">
+          <a
+            className="icon-button study-tools-trigger"
+            aria-label="Open study tools"
+            title="Study tools"
+            aria-expanded={studyVisible}
+            href="#chapter-study"
+            onClick={(event) => {
+              if (studyVisible) {
+                event.preventDefault();
+                closeStudy();
+              } else if (showStudy(event.currentTarget, event.detail === 0))
+                event.preventDefault();
+            }}
+          >
+            <BookOpen size={20} />
+          </a>
+          <button
+            ref={menuTrigger}
+            className="icon-button"
+            aria-label="Reading menu"
+            title="Reading menu"
+            popoverTarget={menuId}
+          >
+            <Ellipsis size={20} />
+          </button>
+        </div>
+      </div>
+      <div className={`reader-workspace ${studyVisible ? "with-panel" : ""}`}>
+        <div className="scripture-scroll">
+          <article className={`scripture ${parallel ? "is-parallel" : ""}`}>
+            <h1>
+              {book.name} {chapter}
+            </h1>
+            <p className="sr-only">{translations[translation]}</p>
+            {parallel ? (
+              <>
+                <div className="parallel-heading">
+                  <span>{translation.toUpperCase()}</span>
+                  <label>
+                    Compare with{" "}
+                    <select
+                      aria-label="Comparison translation"
+                      value={parallel}
+                      onChange={(event) =>
+                        setParallel(event.target.value as Translation)
+                      }
+                    >
+                      {available
+                        .filter((code) => code !== translation)
+                        .map((code) => (
+                          <option key={code} value={code}>
+                            {code.toUpperCase()}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                </div>
+                <div className="parallel-verses">
+                  {primary.verses.map((verse) => (
+                    <div
+                      className="parallel-verse"
+                      key={verse.verse}
+                      id={`v${verse.verse}`}
+                      data-highlight={highlight(verse.verse)}
+                    >
+                      <p className="verse-paragraph">
+                        <sup className="verse-number">{verse.verse}</sup>
+                        {verseText(verse)}
+                      </p>
+                      <p className="verse-paragraph">
+                        <sup className="verse-number">{verse.verse}</sup>
+                        {chapters[parallel]?.verses.find(
+                          (row) => row.verse === verse.verse,
+                        )?.text || (
+                          <span className="source-gap">
+                            No text at this position.
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className={book.slug === "psalms" ? "poetry" : ""}>
+                {Array.from(
+                  { length: Math.ceil(primary.verses.length / 5) },
+                  (_, index) => (
+                    <p className="verse-paragraph" key={index}>
+                      {primary.verses
+                        .slice(index * 5, index * 5 + 5)
+                        .map((verse) => (
+                          <span
+                            className="verse-span"
+                            key={verse.verse}
+                            id={`v${verse.verse}`}
+                            data-highlight={highlight(verse.verse)}
+                          >
+                            <a
+                              className="verse-number"
+                              href={
+                                homeMode
+                                  ? chapterHref(
+                                      book.slug,
+                                      chapter,
+                                      translation,
+                                      verse.verse,
+                                    )
+                                  : `#v${verse.verse}`
+                              }
+                              aria-label={`Verse ${verse.verse}, notes and highlights`}
+                              onClick={(event) => {
+                                if (
+                                  event.metaKey ||
+                                  event.ctrlKey ||
+                                  event.shiftKey ||
+                                  event.altKey
+                                )
+                                  return;
+                                event.preventDefault();
+                                if (!homeMode)
+                                  window.history.replaceState(
+                                    window.history.state,
+                                    "",
+                                    `#v${verse.verse}`,
+                                  );
+                                wordTrigger.current = event.currentTarget;
+                                setFocusStudy(event.detail === 0);
+                                openTool("notes", verse.verse);
+                              }}
+                            >
+                              {verse.verse}
+                            </a>
+                            {verseText(verse)}{" "}
+                          </span>
+                        ))}
+                    </p>
+                  ),
+                )}
+              </div>
+            )}
+            <nav className="chapter-navigation" aria-label="Chapter navigation">
+              {previous ? (
+                <AppLink
+                  className="button"
+                  aria-label={`${books.find((item) => item.slug === previous.book)?.name} ${previous.chapter}`}
+                  href={chapterHref(
+                    previous.book,
+                    previous.chapter,
+                    translation,
+                  )}
+                >
+                  <ChevronLeft size={17} />
+                  <span>
+                    <span className="passage-book-name">
+                      {books.find((item) => item.slug === previous.book)?.name}{" "}
+                      {previous.chapter}
+                    </span>
+                    <span className="passage-book-compact" aria-hidden="true">
+                      {compactBookNames[previous.book] ??
+                        books.find((item) => item.slug === previous.book)
+                          ?.name}{" "}
+                      {previous.chapter}
+                    </span>
+                  </span>
+                </AppLink>
+              ) : (
+                <span />
+              )}
+              <AppLink
+                className="text-link"
+                href={`/bible/${translation}/${book.slug}`}
+              >
+                All chapters
+              </AppLink>
+              {next ? (
+                <AppLink
+                  className="button"
+                  aria-label={`${books.find((item) => item.slug === next.book)?.name} ${next.chapter}`}
+                  href={chapterHref(next.book, next.chapter, translation)}
+                >
+                  <span>
+                    <span className="passage-book-name">
+                      {books.find((item) => item.slug === next.book)?.name}{" "}
+                      {next.chapter}
+                    </span>
+                    <span className="passage-book-compact" aria-hidden="true">
+                      {compactBookNames[next.book] ??
+                        books.find((item) => item.slug === next.book)
+                          ?.name}{" "}
+                      {next.chapter}
+                    </span>
+                  </span>
+                  <ChevronRight size={17} />
+                </AppLink>
+              ) : (
+                <span />
+              )}
+            </nav>
+            <p className="source-credit">
+              {translation === "bsb"
+                ? "Berean Standard Bible. Public domain."
+                : translation === "web"
+                  ? "World English Bible. Public domain. Source wording preserved."
+                  : "King James Version (1769). Public domain in the United States; UK rights differ."}{" "}
+              <a href="/credits">Edition & source details</a>.
+            </p>
+            {context && (
+              <details className="chapter-study-disclosure">
+                <summary>Study this chapter</summary>
+                {context}
+              </details>
+            )}
+            <Footer />
+          </article>
+        </div>
+        {studyVisible && selected && (
+          <StudyPanel
+            book={book.slug}
+            chapter={chapter}
+            translation={translation}
+            tab={tab}
+            onTab={setTab}
+            reference={`${book.name} ${chapter}`}
+            language={language}
+            selected={selected}
+            onSelect={setSelected}
+            onClose={closeStudy}
+            focusOnOpen={focusStudy}
+          />
+        )}
+      </div>
+      <div
+        id={menuId}
+        ref={options}
+        popover="auto"
+        className="reader-popover reading-options"
+        role="dialog"
+        aria-label="Reading menu"
+        onToggle={(event) => {
+          positionMenu();
+          if (event.newState === "closed") setMenuView("reading");
+        }}
+      >
+        {menuView === "appearance" ? (
+          <AppearanceControls
+            onDone={() => options.current?.hidePopover()}
+            onBack={() => setMenuView("reading")}
+          />
+        ) : (
+          <>
+            <div className="popover-heading">
+              <h2 id="reading-menu-title">Reading</h2>
+              <button
+                className="icon-button"
+                aria-label="Close reading menu"
+                onClick={() => options.current?.hidePopover()}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <a
+              className="reader-menu-action"
+              href="#chapter-study"
+              onClick={(event) => {
+                options.current?.hidePopover();
+                if (showStudy(menuTrigger.current, event.detail === 0))
+                  event.preventDefault();
+              }}
+            >
+              <BookOpen size={18} />
+              Study this passage
+            </a>
+            <BookmarkButton
+              book={book.slug}
+              chapter={chapter}
+              translation={translation}
+              label="Bookmark this chapter"
+            />
+            <button
+              className="reader-menu-action"
+              disabled={!alternate}
+              onClick={() => {
+                setParallel(parallel ? "" : (alternate ?? ""));
+                options.current?.hidePopover();
+              }}
+            >
+              <Columns2 size={18} />
+              {parallel ? "Close comparison" : "Compare translations"}
+            </button>
+            <AppLink
+              className="reader-menu-action"
+              href={`/?after=${book.slug}.${chapter}`}
+            >
+              <Shuffle size={18} />
+              Open another familiar chapter
+            </AppLink>
+            <AppLink className="reader-menu-action" href="/today">
+              Today’s verse & fact
+            </AppLink>
+            <button
+              className="reader-menu-action"
+              onClick={() => {
+                options.current?.hidePopover();
+                setPane("search");
+              }}
+            >
+              Search the Bible
+            </button>
+            <button
+              className="reader-menu-action"
+              onClick={() => setMenuView("appearance")}
+            >
+              <span className="appearance-symbol" aria-hidden="true">
+                Aa
+              </span>
+              Reading appearance
+            </button>
+            <AppLink className="reader-menu-action" href="/settings">
+              Offline & settings
+            </AppLink>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

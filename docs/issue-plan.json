@@ -1,0 +1,158 @@
+[
+  {
+    "number": 1,
+    "title": "Scaffold the repo",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/1",
+    "milestone": "M0 \u00b7 Foundation"
+  },
+  {
+    "number": 2,
+    "title": "License manifest and build gate",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/2",
+    "milestone": "M0 \u00b7 Foundation"
+  },
+  {
+    "number": 3,
+    "title": "Pinned source fetcher",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/3",
+    "milestone": "M0 \u00b7 Foundation"
+  },
+  {
+    "number": 4,
+    "title": "Translations importer (BSB, WEB, KJV)",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/4",
+    "milestone": "M1 \u00b7 Data"
+  },
+  {
+    "number": 5,
+    "title": "Original-language importer",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/5",
+    "milestone": "M1 \u00b7 Data"
+  },
+  {
+    "number": 6,
+    "title": "Lexicon importer",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/6",
+    "milestone": "M1 \u00b7 Data"
+  },
+  {
+    "number": 7,
+    "title": "Cross-reference importer",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/7",
+    "milestone": "M1 \u00b7 Data"
+  },
+  {
+    "number": 8,
+    "title": "Commentary importer",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/8",
+    "milestone": "M1 \u00b7 Data"
+  },
+  {
+    "number": 9,
+    "title": "Places and basemap importer",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/9",
+    "milestone": "M1 \u00b7 Data"
+  },
+  {
+    "number": 10,
+    "title": "Art importer and curation file",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/10",
+    "milestone": "M1 \u00b7 Data"
+  },
+  {
+    "number": 11,
+    "title": "Data pack format",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/11",
+    "milestone": "M1 \u00b7 Data"
+  },
+  {
+    "number": 12,
+    "title": "References and chapters",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/12",
+    "milestone": "M2 \u00b7 Core"
+  },
+  {
+    "number": 13,
+    "title": "Search",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/13",
+    "milestone": "M2 \u00b7 Core"
+  },
+  {
+    "number": 14,
+    "title": "Plan engine",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/14",
+    "milestone": "M2 \u00b7 Core"
+  },
+  {
+    "number": 15,
+    "title": "WASM package",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/15",
+    "milestone": "M2 \u00b7 Core"
+  },
+  {
+    "number": 16,
+    "title": "Reader pages",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/16",
+    "milestone": "M3 \u00b7 Web app"
+  },
+  {
+    "number": 17,
+    "title": "Study panel and interlinear",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/17",
+    "milestone": "M3 \u00b7 Web app"
+  },
+  {
+    "number": 18,
+    "title": "Cross-reference and commentary panels",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/18",
+    "milestone": "M3 \u00b7 Web app"
+  },
+  {
+    "number": 19,
+    "title": "Places map and art panel",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/19",
+    "milestone": "M3 \u00b7 Web app"
+  },
+  {
+    "number": 20,
+    "title": "Search UI",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/20",
+    "milestone": "M3 \u00b7 Web app"
+  },
+  {
+    "number": 21,
+    "title": "Plans UI and public plan pages",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/21",
+    "milestone": "M3 \u00b7 Web app"
+  },
+  {
+    "number": 22,
+    "title": "Notes, highlights and bookmarks",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/22",
+    "milestone": "M3 \u00b7 Web app"
+  },
+  {
+    "number": 23,
+    "title": "Offline",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/23",
+    "milestone": "M3 \u00b7 Web app"
+  },
+  {
+    "number": 24,
+    "title": "Programmatic SEO",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/24",
+    "milestone": "M3 \u00b7 Web app"
+  },
+  {
+    "number": 25,
+    "title": "Credits page and footer",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/25",
+    "milestone": "M3 \u00b7 Web app"
+  },
+  {
+    "number": 26,
+    "title": "Launch audit",
+    "url": "https://github.com/coreyhaines31/scholion-bible/issues/26",
+    "milestone": "M4 \u00b7 Launch"
+  }
+]

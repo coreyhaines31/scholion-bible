@@ -1,0 +1,7 @@
+data/
+apps/web/src/generated/
+apps/web/public/
+apps/web/.next/
+node_modules/
+target/
+.data-cache/

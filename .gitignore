@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+target/
+.env*
+!.env.example
+data/raw/
+.data-cache/
+*.tsbuildinfo
+.DS_Store
+__pycache__/
+apps/web/public/data/
+apps/web/public/wasm/
+apps/web/public/sw.js
+
+apps/web/next-env.d.ts

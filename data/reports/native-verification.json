@@ -1,0 +1,71 @@
+{
+  "mainSha256": "c262d1f1628d85baac7eeae2793bdb672479c2aeb54eb92942e9ff7e867059e9",
+  "osmSha256": "4194c6ca69d722b362ec32cb5f1cd1475a49f1d3bc3c99ac0f870626cfefdb50",
+  "englishRangesChecked": 384543,
+  "invalidEnglishRanges": 0,
+  "fractionalSourceOrders": 40,
+  "canonicalFixtures": [
+    {
+      "book": "genesis",
+      "chapter": 1,
+      "verse": 1,
+      "translations": {
+        "BSB": "In the beginning God created the heavens and the earth.",
+        "KJV": "In the beginning God created the heaven and the earth.",
+        "WEB": "In the beginning, God created the heavens and the earth."
+      }
+    },
+    {
+      "book": "psalms",
+      "chapter": 23,
+      "verse": 1,
+      "translations": {
+        "BSB": "A Psalm of David. The LORD is my shepherd; I shall not want.",
+        "KJV": "The LORD is my shepherd; I shall not want.",
+        "WEB": "The LORD is my shepherd; I shall lack nothing."
+      }
+    },
+    {
+      "book": "john",
+      "chapter": 1,
+      "verse": 1,
+      "translations": {
+        "BSB": "In the beginning was the Word, and the Word was with God, and the Word was God.",
+        "KJV": "In the beginning was the Word, and the Word was with God, and the Word was God.",
+        "WEB": "In the beginning was the Word, and the Word was with God, and the Word was God."
+      }
+    },
+    {
+      "book": "john",
+      "chapter": 3,
+      "verse": 16,
+      "translations": {
+        "BSB": "For God so loved the world that He gave His one and only Son, that everyone who believes in Him shall not perish but have eternal life.",
+        "KJV": "¶ For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.",
+        "WEB": "For God so loved the world, that he gave his only born Son, that whoever believes in him should not perish, but have eternal life."
+      }
+    }
+  ],
+  "indexedQueryPlans": {
+    "reference": [
+      "SEARCH verse_keys USING COVERING INDEX sqlite_autoindex_verse_keys_1 (book_id=? AND chapter=? AND verse=?)"
+    ],
+    "strong": [
+      "SEARCH token_lexical_ids USING COVERING INDEX lexical_postings_by_id (lexical_id=? AND corpus=?)"
+    ],
+    "lemma": [
+      "SEARCH lemma_postings USING PRIMARY KEY (normalized_lemma=?)"
+    ],
+    "commentary": [
+      "SEARCH commentary_sections USING COVERING INDEX commentary_by_range (book_id=? AND chapter=? AND start_verse<?)"
+    ],
+    "place": [
+      "SEARCH place_references USING COVERING INDEX place_references_by_chapter (book_id=? AND chapter=?)"
+    ]
+  },
+  "integrity": "ok",
+  "foreignKeys": "ok",
+  "placeCollectionCount": 1342,
+  "placeReferenceCollectionCount": 8742,
+  "identicalRebuild": true
+}

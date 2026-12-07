@@ -1,0 +1,19 @@
+{
+  "sourceRevision": "bb795a7684f6dd11",
+  "eligibleHash": "811eb88f7794d94011115e00a5d048a55c05be8d4f236939ec2249dabbd75433",
+  "candidates": 23548,
+  "eligible": 16645,
+  "excluded": 6903,
+  "families": {
+    "chapters-bsb": 1189,
+    "chapters-kjv": 1189,
+    "chapters-web": 1189,
+    "site-hubs": 405,
+    "strongs-greek": 5337,
+    "strongs-hebrew": 7336
+  },
+  "reasons": {
+    "Public plan curation awaits editorial approval": 6,
+    "No occurrence-backed definition in the shipped Berean alignment": 6897
+  }
+}

@@ -1,0 +1,13 @@
+[package]
+name = "bible-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+bible-core = { path = "../bible-core" }
+serde_json.workspace = true
+wasm-bindgen = "=0.2.130"

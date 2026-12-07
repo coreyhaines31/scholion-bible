@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "wasmBindgen": "0.2.130",
+  "rawBytes": 606899,
+  "gzipBytes": 198265,
+  "brotliBytes": 161979,
+  "glueBytes": 15170,
+  "loading": "Lazy, browser-local; search can run in a worker. Scripture HTML does not depend on WASM."
+}
