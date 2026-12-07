@@ -2,6 +2,8 @@
 
 Audit date: 6 December 2026. This is a private local review, not a public launch. The production release workflow has not been dispatched. Main, DNS, Vercel hosting, public repository publication, and search-engine submission await Corey’s approval in #68.
 
+This records the baseline audit merged in PR #73. The subsequent workspace redesign in draft PR #75 has its own [fluid reading QA record](fluid-reading-qa.md). Its new network-disabled navigation check remains open in #76; baseline offline results below do not verify that new flow.
+
 ## Verification results
 
 | Check                     | Observed result                                                                                                                                                                                                               |
