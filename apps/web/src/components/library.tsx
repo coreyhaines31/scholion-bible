@@ -215,17 +215,17 @@ export function Library() {
             const title =
               record.type === "plan"
                 ? record.spec.name
-                : `${findBook(record.book)?.name} ${record.chapter}${record.verse ? `:${record.verse}` : ""}`;
+                : `${findBook(record.book)?.name} ${record.chapter}${record.verse ? `:${record.anchor ?? record.verse}` : ""}${record.translation ? ` · ${record.translation.toUpperCase()}` : ""}`;
             const href =
               record.type === "plan"
                 ? `/plans?active=${encodeURIComponent(record.id)}#your-plans`
                 : record.type === "note"
-                  ? `${chapterHref(record.book, record.chapter)}#notes-${record.verse}`
+                  ? `${chapterHref(record.book, record.chapter, record.translation ?? "bsb")}#notes-${record.anchor ?? record.verse}`
                   : chapterHref(
                       record.book,
                       record.chapter,
-                      record.type === "bookmark" ? record.translation : "bsb",
-                      record.verse,
+                      record.translation ?? "bsb",
+                      record.anchor ?? record.verse,
                     );
             return (
               <article className="library-item" key={record.id}>
