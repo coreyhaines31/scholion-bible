@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { ArrowLeft, Minus, Plus, X } from "lucide-react";
 import { usePopover } from "./use-popover";
+import { ChoiceSelect } from "./choice-select";
 
 const defaults = {
   theme: "light",
@@ -121,36 +122,41 @@ export function AppearanceControls({
           ))}
         </div>
       </fieldset>
-      <label className="appearance-typeface">
+      <div className="appearance-typeface">
         Typeface
-        <select
+        <ChoiceSelect
+          label="Reading typeface"
           value={settings.font}
-          onChange={(event) => update({ font: event.target.value })}
-        >
-          <option value="classic">Georgia</option>
-          <option value="literary">Crimson Pro</option>
-          <option value="clear">Instrument Sans</option>
-        </select>
-      </label>
+          onValueChange={(font) => update({ font })}
+          options={[
+            { value: "classic", label: "Georgia" },
+            { value: "literary", label: "Crimson Pro" },
+            { value: "clear", label: "Instrument Sans" },
+          ]}
+        />
+      </div>
       <div className="settings-fields">
-        <div className="appearance-size" aria-label="Text size">
-          <button
-            className="icon-button"
-            aria-label="Decrease text size"
-            disabled={settings.size <= 18}
-            onClick={() => update({ size: Math.max(18, settings.size - 1) })}
-          >
-            <Minus size={17} />
-          </button>
-          <output aria-live="polite">{settings.size} px</output>
-          <button
-            className="icon-button"
-            aria-label="Increase text size"
-            disabled={settings.size >= 34}
-            onClick={() => update({ size: Math.min(34, settings.size + 1) })}
-          >
-            <Plus size={17} />
-          </button>
+        <div className="appearance-size-row">
+          <span>Text size</span>
+          <div className="appearance-size" aria-label="Text size">
+            <button
+              className="icon-button"
+              aria-label="Decrease text size"
+              disabled={settings.size <= 18}
+              onClick={() => update({ size: Math.max(18, settings.size - 1) })}
+            >
+              <Minus size={17} />
+            </button>
+            <output aria-live="polite">{settings.size} px</output>
+            <button
+              className="icon-button"
+              aria-label="Increase text size"
+              disabled={settings.size >= 34}
+              onClick={() => update({ size: Math.min(34, settings.size + 1) })}
+            >
+              <Plus size={17} />
+            </button>
+          </div>
         </div>
         <label className="settings-toggle">
           <input

@@ -10,7 +10,6 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Columns2,
@@ -44,6 +43,7 @@ import { AppLink } from "./app-link";
 import { usePopover } from "./use-popover";
 import { Footer } from "./shell";
 import { compactBookNames } from "@/lib/book-names";
+import { ChoiceSelect } from "./choice-select";
 
 export type ReaderProps = {
   book: Book;
@@ -237,30 +237,27 @@ export function Reader({
             chapter={chapter}
             translation={translation}
           />
-          <label className="select-wrap">
-            <span className="sr-only">Bible translation</span>
-            <select
-              value={translation}
-              onChange={(event) => {
-                const href = chapterHref(
-                  book.slug,
-                  chapter,
-                  event.target.value as Translation,
-                );
-                if (navigator.onLine) router.push(href);
-                else window.location.assign(href);
-              }}
-            >
-              {(offlineMode ? available : Object.keys(translations)).map(
-                (code) => (
-                  <option key={code} value={code}>
-                    {code.toUpperCase()}
-                  </option>
-                ),
-              )}
-            </select>
-            <ChevronDown size={14} aria-hidden="true" />
-          </label>
+          <ChoiceSelect
+            className="compact translation-choice"
+            label="Bible translation"
+            value={translation}
+            onValueChange={(value) => {
+              const href = chapterHref(
+                book.slug,
+                chapter,
+                value as Translation,
+              );
+              if (navigator.onLine) router.push(href);
+              else window.location.assign(href);
+            }}
+            options={(offlineMode ? available : Object.keys(translations)).map(
+              (code) => ({
+                value: code,
+                label: code.toUpperCase(),
+                description: translations[code as Translation],
+              }),
+            )}
+          />
           {next && (
             <AppLink
               className="icon-button desktop-only"
@@ -310,24 +307,22 @@ export function Reader({
               <>
                 <div className="parallel-heading">
                   <span>{translation.toUpperCase()}</span>
-                  <label>
+                  <div>
                     Compare with{" "}
-                    <select
-                      aria-label="Comparison translation"
+                    <ChoiceSelect
+                      label="Comparison translation"
                       value={parallel}
-                      onChange={(event) =>
-                        setParallel(event.target.value as Translation)
+                      onValueChange={(value) =>
+                        setParallel(value as Translation)
                       }
-                    >
-                      {available
+                      options={available
                         .filter((code) => code !== translation)
-                        .map((code) => (
-                          <option key={code} value={code}>
-                            {code.toUpperCase()}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
+                        .map((code) => ({
+                          value: code,
+                          label: code.toUpperCase(),
+                        }))}
+                    />
+                  </div>
                 </div>
                 <div className="parallel-verses">
                   {primary.verses.map((verse) => (
