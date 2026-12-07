@@ -64,7 +64,11 @@ function distance(left: string, right: string) {
   }
   return row[right.length];
 }
-export function resolveBook(value: string, available: Book[] = books): Book {
+export function resolveBook(
+  value: string,
+  available: Book[] = books,
+  allowFuzzy = true,
+): Book {
   const input = compact(
     value
       .replace(/^III\s+/i, "3 ")
@@ -80,6 +84,7 @@ export function resolveBook(value: string, available: Book[] = books): Book {
       ) || book.slug === aliases[input],
   );
   if (direct) return direct;
+  if (!allowFuzzy) throw new Error("Unknown Bible book");
   const scores = available
     .filter((book) => !/^\d/.test(input) || input[0] === book.slug[0])
     .map((book) => ({
@@ -107,7 +112,7 @@ export function parseReferenceFallback(
     .trim()
     .match(/^(.+?)(\d+(?::\d+[a-z]*)?(?:\s*[-–—]\s*\d+(?::\d+)?[a-z]*)?)?$/i);
   if (!match) throw new Error("Enter a valid reference");
-  const book = resolveBook(match[1], available),
+  const book = resolveBook(match[1], available, match[2] !== undefined),
     parts = (match[2] ?? "1").replace(/\s/g, "").split(/[-–—]/),
     start = parts[0].split(":").map((value) => Number.parseInt(value, 10)),
     end = parts[1]?.split(":").map((value) => Number.parseInt(value, 10));

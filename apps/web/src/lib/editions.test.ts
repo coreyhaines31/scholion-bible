@@ -70,6 +70,8 @@ it("preserves lettered and additional-book annotations through both backup forma
 });
 
 it("searches additional books and source anchors without a KJV-only filter", () => {
+  expect(() => parseReferenceFallback("love")).toThrow();
+  expect(parseReferenceFallback("revalation 21").chapter).toBe(21);
   const available = editionBooks("dra");
   expect(
     parseReferenceFallback("Esther Greek 1:12a", editionBooks("kjvcp")).anchor,
