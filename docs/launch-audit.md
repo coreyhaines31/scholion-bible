@@ -2,7 +2,7 @@
 
 Audit date: 6 December 2026. This is a private local review, not a public launch. The production release workflow has not been dispatched. Main, DNS, Vercel hosting, public repository publication, and search-engine submission await Corey’s approval in #68.
 
-This records the baseline audit merged in PR #73. The subsequent workspace redesign in draft PR #75 has its own [fluid reading QA record](fluid-reading-qa.md). Its new network-disabled navigation check remains open in #76; baseline offline results below do not verify that new flow.
+This records the baseline audit merged in PR #73. The subsequent workspace redesign in PR #75 has its own [fluid reading QA record](fluid-reading-qa.md). Its directly observed Chrome for Testing offline regression pass resolves #76, including preserved search results, notes deep links, and note persistence. The compact utility screens and 320-pixel navigation fixes are recorded there. Baseline measurements below retain their original scope.
 
 ## Verification results
 
