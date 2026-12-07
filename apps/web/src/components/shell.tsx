@@ -55,7 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       const saved = readWorkspaceSession();
       if (saved) {
         setSearch(saved.search);
-        setPane(saved.pane);
+        setPane((current) => current ?? saved.pane);
       }
       setSessionReady(true);
     });
