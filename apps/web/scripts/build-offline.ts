@@ -67,8 +67,14 @@ for (const asset of catalog.assets.filter(
       /\/(mark|mark-inverse|wordmark|wordmark-inverse|favicon)\.svg$|\/(app-icon-(192|512)|apple-touch-icon)\.png$/.test(
         asset.url,
       )),
-))
+)) {
   assets.push({ url: asset.url, sha256: asset.sha256 });
+  if (asset.category === "brand")
+    assets.push({
+      url: `${asset.url}?v=colophon-1`,
+      sha256: asset.sha256,
+    });
+}
 for (const name of ["bible_wasm.js", "bible_wasm_bg.wasm"])
   assets.push({
     url: `/wasm/${name}`,
