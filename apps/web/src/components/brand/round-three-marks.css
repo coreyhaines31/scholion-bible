@@ -1,0 +1,89 @@
+.r3-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  white-space: nowrap;
+  text-align: left;
+}
+.r3-lockup > svg {
+  flex: none;
+}
+.r3-wordmark {
+  font:
+    400 28px/1 Crimson,
+    Georgia,
+    serif;
+  letter-spacing: -0.7px;
+}
+.r3-wordmark small {
+  font-size: 0.57em;
+  margin-left: 5px;
+  letter-spacing: 0;
+}
+.r3-folio .r3-wordmark {
+  font-size: 27px;
+}
+.r3-folio .r3-wordmark small {
+  display: block;
+  font:
+    400 8px/1.2 Instrument,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 2.1px;
+  margin: 5px 0 0 1px;
+}
+.r3-brackets .r3-wordmark {
+  font:
+    400 23px/1 Instrument,
+    sans-serif;
+  letter-spacing: -1px;
+}
+.r3-brackets .r3-wordmark small {
+  display: block;
+  font:
+    400 9px/1 Instrument,
+    sans-serif;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin: 6px 0 0 1px;
+}
+.r3-colophon .r3-wordmark {
+  font:
+    400 21px/1 Crimson,
+    Georgia,
+    serif;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+}
+.r3-colophon .r3-wordmark small {
+  display: block;
+  font:
+    400 8px/1 Instrument,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin: 6px 0 0 2px;
+}
+.toolbar-brand .r3-lockup {
+  height: 40px;
+  padding-inline: 4px;
+}
+.toolbar-brand .r3-lockup > svg {
+  width: 24px;
+  height: 28px;
+}
+.toolbar-brand .r3-wordmark {
+  font-size: 21px;
+}
+.toolbar-brand .r3-brackets .r3-wordmark {
+  font-size: 19px;
+}
+.toolbar-brand .r3-colophon .r3-wordmark {
+  font-size: 17px;
+}
+@media (max-width: 760px) {
+  .toolbar-brand .r3-wordmark {
+    display: none;
+  }
+}

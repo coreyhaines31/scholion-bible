@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Onboarding } from "./onboarding";
 import { Appearance } from "./appearance";
+import { DevelopmentLogo } from "./brand/development-logo";
 import { BookNavigation } from "./book-navigation";
 import {
   WorkspaceContext,
@@ -148,7 +149,7 @@ function Header() {
             title="Toggle sidebar"
             onClick={() => setPane(navigationOpen ? null : "books")}
           >
-            <span className="toolbar-brand-art" aria-hidden="true" />
+            <DevelopmentLogo />
           </button>
         </div>
         <span className="toolbar-section-title">

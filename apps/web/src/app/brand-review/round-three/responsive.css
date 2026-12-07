@@ -1,0 +1,163 @@
+@media (max-width: 950px) {
+  .r3-content {
+    padding-inline: 28px;
+  }
+  .r3-intro {
+    gap: 28px 36px;
+  }
+  .r3-logo-plate {
+    height: 160px;
+    padding: 18px;
+  }
+  .r3-logo-plate .r3-lockup {
+    gap: 10px;
+  }
+  .r3-logo-plate .r3-lockup > svg {
+    width: 46px;
+    height: 52px;
+  }
+  .r3-logo-plate .r3-wordmark {
+    font-size: 34px;
+  }
+  .r3-logo-plate .r3-folio .r3-wordmark {
+    font-size: 34px;
+  }
+  .r3-logo-plate .r3-brackets .r3-wordmark {
+    font-size: 30px;
+  }
+  .r3-logo-plate .r3-colophon .r3-wordmark {
+    font-size: 24px;
+  }
+  .r3-scale-row {
+    gap: 12px;
+    padding-inline: 20px;
+  }
+  .r3-preview-toolbar {
+    gap: 14px;
+    padding-inline: 16px;
+  }
+  .r3-preview-actions {
+    gap: 12px;
+  }
+  .r3-comparison-layout {
+    gap: 30px;
+  }
+}
+@media (max-width: 650px) {
+  .r3-topbar {
+    padding: 18px 20px;
+  }
+  .r3-topbar > span {
+    display: none;
+  }
+  .r3-content {
+    padding-inline: 20px;
+  }
+  .r3-intro {
+    grid-template-columns: 1fr;
+    padding: 40px 0 30px;
+    gap: 24px;
+  }
+  .r3-intro h1 {
+    font-size: 58px;
+    letter-spacing: -1.9px;
+  }
+  .r3-intro-aside {
+    max-width: none;
+  }
+  .r3-concepts {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .r3-logo-plate {
+    height: 180px;
+  }
+  .r3-card-label {
+    padding-inline: 18px;
+  }
+  .r3-card-description {
+    padding-inline: 20px;
+  }
+  .r3-scale-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 44px auto;
+    gap: 10px;
+    padding-inline: 18px;
+  }
+  .r3-scale-row > span:not(.r3-reverse) {
+    flex-direction: column;
+    justify-content: flex-end;
+    align-self: stretch;
+    gap: 6px;
+  }
+  .r3-scale-row .r3-reverse {
+    margin-left: 0;
+  }
+  .r3-section-title h2 {
+    font-size: 30px;
+  }
+  .r3-section-title {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .r3-direction-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .r3-direction-tabs button {
+    padding: 10px 8px;
+    gap: 7px;
+  }
+  .r3-application-section {
+    margin-top: 52px;
+  }
+  .r3-preview-toolbar {
+    grid-template-columns: 1fr auto;
+    padding-inline: 12px;
+  }
+  .r3-preview-passage {
+    gap: 6px;
+    font-size: 11px;
+  }
+  .r3-preview-actions {
+    display: none;
+  }
+  .r3-preview-toolbar .r3-wordmark {
+    display: none;
+  }
+  .r3-preview-reading {
+    padding: 32px 24px;
+  }
+  .r3-preview-reading p {
+    font-size: 20px;
+  }
+  .r3-secondary-previews,
+  .r3-comparison-layout {
+    grid-template-columns: 1fr;
+  }
+  .r3-preview-caption {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .r3-icon-preview {
+    min-height: 300px;
+  }
+  .r3-compare-section {
+    margin-top: 52px;
+    padding-top: 32px;
+  }
+  .r3-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .r3-page *,
+  .r3-page *::before,
+  .r3-page *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
