@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowLeft, Check, ChevronDown, Search, X } from "lucide-react";
 import { books, chapterHref, type Book, type Translation } from "@/lib/model";
 import { AppLink } from "./app-link";
 import { usePopover } from "./use-popover";
@@ -18,7 +18,21 @@ export function PassagePicker({
 }) {
   const { id, trigger, content, position } = usePopover("center");
   const [selectedBook, setSelectedBook] = useState(book.slug);
+  const [choosingBook, setChoosingBook] = useState(false);
+  const [query, setQuery] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const bookButton = useRef<HTMLButtonElement>(null);
   const targetBook = books.find((item) => item.slug === selectedBook)!;
+  const matches = books.filter((item) =>
+    item.name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  function chooseBook(slug: string) {
+    setSelectedBook(slug);
+    setChoosingBook(false);
+    requestAnimationFrame(() =>
+      bookButton.current?.focus({ preventScroll: true }),
+    );
+  }
   return (
     <>
       <button
@@ -44,10 +58,29 @@ export function PassagePicker({
         role="dialog"
         aria-label="Choose passage"
         className="reader-popover passage-popover"
-        onToggle={position}
+        onToggle={(event) => {
+          if (event.newState === "open") {
+            setSelectedBook(book.slug);
+            setChoosingBook(false);
+            setQuery("");
+          }
+          position();
+        }}
       >
         <div className="popover-heading">
-          <h2>Choose a passage</h2>
+          {choosingBook && (
+            <button
+              className="icon-button"
+              aria-label="Back to chapters"
+              onClick={() => {
+                setChoosingBook(false);
+                requestAnimationFrame(() => bookButton.current?.focus());
+              }}
+            >
+              <ArrowLeft size={18} />
+            </button>
+          )}
+          <h2>{choosingBook ? "Choose a book" : "Choose a chapter"}</h2>
           <button
             className="icon-button"
             aria-label="Close passage picker"
@@ -56,42 +89,84 @@ export function PassagePicker({
             <X size={18} />
           </button>
         </div>
-        <label className="sr-only" htmlFor={`${id}-book`}>
-          Book
-        </label>
-        <div className="passage-book-select">
-          <select
-            id={`${id}-book`}
-            value={selectedBook}
-            onChange={(event) => setSelectedBook(event.target.value)}
-          >
-            {books.map((item) => (
-              <option value={item.slug} key={item.slug}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={16} aria-hidden="true" />
-        </div>
-        <div className="chapter-grid">
-          {Array.from({ length: targetBook.chapters }, (_, index) => (
-            <AppLink
-              prefetch={false}
-              className="chapter-choice"
-              key={index}
-              href={chapterHref(selectedBook, index + 1, translation)}
-              aria-label={`${targetBook.name} ${index + 1}`}
-              aria-current={
-                selectedBook === book.slug && chapter === index + 1
-                  ? "page"
-                  : undefined
-              }
-              onClick={() => content.current?.hidePopover()}
+        {choosingBook ? (
+          <>
+            <div className="passage-book-search search-form">
+              <Search size={17} aria-hidden="true" />
+              <input
+                ref={input}
+                aria-label="Find a book"
+                placeholder="Find a book…"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && matches[0])
+                    chooseBook(matches[0].slug);
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    content.current
+                      ?.querySelector<HTMLButtonElement>(".passage-book-choice")
+                      ?.focus();
+                  }
+                }}
+              />
+            </div>
+            <div className="passage-book-list" aria-label="Books">
+              {matches.map((item) => (
+                <button
+                  key={item.slug}
+                  className="passage-book-choice"
+                  aria-pressed={item.slug === selectedBook}
+                  onClick={() => chooseBook(item.slug)}
+                >
+                  {item.name}
+                  {item.slug === selectedBook && (
+                    <Check size={15} aria-hidden="true" />
+                  )}
+                </button>
+              ))}
+            </div>
+            {!matches.length && (
+              <p className="muted">No books match “{query}”.</p>
+            )}
+          </>
+        ) : (
+          <>
+            <button
+              ref={bookButton}
+              className="passage-book-button"
+              aria-label={`Change book: ${targetBook.name}`}
+              onClick={() => {
+                setChoosingBook(true);
+                requestAnimationFrame(() => input.current?.focus());
+              }}
             >
-              {index + 1}
-            </AppLink>
-          ))}
-        </div>
+              {targetBook.name}
+              <span>
+                Change book <ChevronDown size={14} aria-hidden="true" />
+              </span>
+            </button>
+            <div className="chapter-grid">
+              {Array.from({ length: targetBook.chapters }, (_, index) => (
+                <AppLink
+                  prefetch={false}
+                  className="chapter-choice"
+                  key={index}
+                  href={chapterHref(selectedBook, index + 1, translation)}
+                  aria-label={`${targetBook.name} ${index + 1}`}
+                  aria-current={
+                    selectedBook === book.slug && chapter === index + 1
+                      ? "page"
+                      : undefined
+                  }
+                  onClick={() => content.current?.hidePopover()}
+                >
+                  {index + 1}
+                </AppLink>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </>
   );

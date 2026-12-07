@@ -10,7 +10,6 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Columns2,
@@ -44,6 +43,7 @@ import { AppLink } from "./app-link";
 import { usePopover } from "./use-popover";
 import { Footer } from "./shell";
 import { compactBookNames } from "@/lib/book-names";
+import { ChoiceSelect } from "./choice-select";
 
 export type ReaderProps = {
   book: Book;
@@ -93,7 +93,6 @@ export function Reader({
   }, [studyVisible, selected]);
   const wordTrigger = useRef<HTMLElement | null>(null);
   function closeStudy() {
-    setSelected(null);
     setPane(null);
     wordTrigger.current?.focus({ preventScroll: true });
   }
@@ -237,30 +236,27 @@ export function Reader({
             chapter={chapter}
             translation={translation}
           />
-          <label className="select-wrap">
-            <span className="sr-only">Bible translation</span>
-            <select
-              value={translation}
-              onChange={(event) => {
-                const href = chapterHref(
-                  book.slug,
-                  chapter,
-                  event.target.value as Translation,
-                );
-                if (navigator.onLine) router.push(href);
-                else window.location.assign(href);
-              }}
-            >
-              {(offlineMode ? available : Object.keys(translations)).map(
-                (code) => (
-                  <option key={code} value={code}>
-                    {code.toUpperCase()}
-                  </option>
-                ),
-              )}
-            </select>
-            <ChevronDown size={14} aria-hidden="true" />
-          </label>
+          <ChoiceSelect
+            className="compact translation-choice"
+            label="Bible translation"
+            value={translation}
+            onValueChange={(value) => {
+              const href = chapterHref(
+                book.slug,
+                chapter,
+                value as Translation,
+              );
+              if (navigator.onLine) router.push(href);
+              else window.location.assign(href);
+            }}
+            options={(offlineMode ? available : Object.keys(translations)).map(
+              (code) => ({
+                value: code,
+                label: code.toUpperCase(),
+                description: translations[code as Translation],
+              }),
+            )}
+          />
           {next && (
             <AppLink
               className="icon-button desktop-only"
@@ -299,7 +295,15 @@ export function Reader({
           </button>
         </div>
       </div>
-      <div className={`reader-workspace ${studyVisible ? "with-panel" : ""}`}>
+      <div
+        className={`reader-workspace ${studyVisible ? "with-panel" : ""}`}
+        onTransitionEnd={(event) => {
+          if (event.target === event.currentTarget && studyVisible && selected)
+            document
+              .getElementById(`v${selected.verse}`)
+              ?.scrollIntoView({ block: "nearest" });
+        }}
+      >
         <div className="scripture-scroll">
           <article className={`scripture ${parallel ? "is-parallel" : ""}`}>
             <h1>
@@ -310,24 +314,22 @@ export function Reader({
               <>
                 <div className="parallel-heading">
                   <span>{translation.toUpperCase()}</span>
-                  <label>
+                  <div>
                     Compare with{" "}
-                    <select
-                      aria-label="Comparison translation"
+                    <ChoiceSelect
+                      label="Comparison translation"
                       value={parallel}
-                      onChange={(event) =>
-                        setParallel(event.target.value as Translation)
+                      onValueChange={(value) =>
+                        setParallel(value as Translation)
                       }
-                    >
-                      {available
+                      options={available
                         .filter((code) => code !== translation)
-                        .map((code) => (
-                          <option key={code} value={code}>
-                            {code.toUpperCase()}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
+                        .map((code) => ({
+                          value: code,
+                          label: code.toUpperCase(),
+                        }))}
+                    />
+                  </div>
                 </div>
                 <div className="parallel-verses">
                   {primary.verses.map((verse) => (
@@ -336,6 +338,9 @@ export function Reader({
                       key={verse.verse}
                       id={`v${verse.verse}`}
                       data-highlight={highlight(verse.verse)}
+                      data-study-selected={
+                        studyVisible && selected.verse === verse.verse
+                      }
                     >
                       <p className="verse-paragraph">
                         <sup className="verse-number">{verse.verse}</sup>
@@ -369,6 +374,9 @@ export function Reader({
                             key={verse.verse}
                             id={`v${verse.verse}`}
                             data-highlight={highlight(verse.verse)}
+                            data-study-selected={
+                              studyVisible && selected.verse === verse.verse
+                            }
                           >
                             <a
                               className="verse-number"
@@ -488,21 +496,27 @@ export function Reader({
             <Footer />
           </article>
         </div>
-        {studyVisible && selected && (
-          <StudyPanel
-            book={book.slug}
-            chapter={chapter}
-            translation={translation}
-            tab={tab}
-            onTab={setTab}
-            reference={`${book.name} ${chapter}`}
-            language={language}
-            selected={selected}
-            onSelect={setSelected}
-            onClose={closeStudy}
-            focusOnOpen={focusStudy}
-          />
-        )}
+        <div
+          className="study-pane"
+          data-open={studyVisible}
+          inert={!studyVisible}
+        >
+          {selected && (
+            <StudyPanel
+              book={book.slug}
+              chapter={chapter}
+              translation={translation}
+              tab={tab}
+              onTab={setTab}
+              reference={`${book.name} ${chapter}`}
+              language={language}
+              selected={selected}
+              onSelect={setSelected}
+              onClose={closeStudy}
+              focusOnOpen={studyVisible && focusStudy}
+            />
+          )}
+        </div>
       </div>
       <div
         id={menuId}

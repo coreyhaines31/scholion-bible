@@ -7,6 +7,7 @@ import { VisualStudy } from "./visual-study";
 import { PassageNotes } from "./personal-study";
 import type { LanguageChapter, PackedToken, Translation } from "@/lib/model";
 import morphology from "../../../../data/packs/language/morphology.json";
+import { ChoiceSelect } from "./choice-select";
 
 export type Selection = { verse: number; token: PackedToken | null };
 export type StudyTab =
@@ -76,28 +77,21 @@ export function StudyPanel({
           </button>
         </div>
         <div className="study-tool-row">
-          <label className="study-tool-select">
-            <span className="sr-only">Study tool</span>
-            <select
-              value={tab}
-              onChange={(event) => onTab(event.target.value as StudyTab)}
-              aria-label="Study tool"
-            >
-              {tabs.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="panel-verse-select">
+          <ChoiceSelect
+            className="study-tool-select"
+            label="Study tool"
+            value={tab}
+            options={tabs}
+            onValueChange={(value) => onTab(value as StudyTab)}
+          />
+          <div className="panel-verse-select">
             Verse{" "}
-            <select
-              aria-label="Study verse"
-              value={selected.verse}
-              onChange={(event) => {
+            <ChoiceSelect
+              label="Study verse"
+              value={String(selected.verse)}
+              onValueChange={(value) => {
                 const verse = language.verses.find(
-                  (row) => row.verse === Number(event.target.value),
+                  (row) => row.verse === Number(value),
                 );
                 if (verse)
                   onSelect({
@@ -105,14 +99,12 @@ export function StudyPanel({
                     token: verse.tokens[0] ?? null,
                   });
               }}
-            >
-              {language.verses.map((verse) => (
-                <option value={verse.verse} key={verse.verse}>
-                  {verse.verse}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={language.verses.map(({ verse }) => ({
+                value: String(verse),
+                label: String(verse),
+              }))}
+            />
+          </div>
         </div>
       </div>
       <div className="panel-content">
