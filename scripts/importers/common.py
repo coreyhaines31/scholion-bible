@@ -26,6 +26,9 @@ def register_source(source, paths):
     if source.get('sha256'):
         download_url = source.get('url') if source.get('rawFile') else source.get('sourceUrl', source.get('url'))
         entry['upstream'] = {'url': download_url, 'sha256': source['sha256']}
+    for field in ['processing', 'sourceWordingSha256', 'wordingSha256']:
+        if source.get(field):
+            entry[field] = source[field]
     assert entry['files'], entry['id']
     manifest['sources'] = [s for s in manifest['sources'] if s['id'] != entry['id']] + [entry]
     manifest['sources'].sort(key=lambda s: s['id'])

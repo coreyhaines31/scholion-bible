@@ -5,10 +5,24 @@ import { WordStudy } from "./word-study";
 import { PassageStudy } from "./passage-study";
 import { VisualStudy } from "./visual-study";
 import { PassageNotes } from "./personal-study";
-import type { LanguageChapter, PackedToken, Translation } from "@/lib/model";
+import {
+  studyAvailable,
+  verseAnchor,
+  verseLabel,
+  type LanguageChapter,
+  type PackedToken,
+  type Translation,
+  type Verse,
+} from "@/lib/model";
 import morphology from "../../../../data/packs/language/morphology.json";
+import { ChoiceSelect } from "./choice-select";
 
-export type Selection = { verse: number; token: PackedToken | null };
+export type Selection = {
+  verse: number;
+  anchor?: string;
+  label?: string;
+  token: PackedToken | null;
+};
 export type StudyTab =
   "word" | "references" | "commentary" | "places" | "art" | "notes";
 const tabs: { value: StudyTab; label: string }[] = [
@@ -31,6 +45,7 @@ export function StudyPanel({
   onSelect,
   onClose,
   focusOnOpen = false,
+  verses,
 }: {
   book: string;
   chapter: number;
@@ -43,7 +58,11 @@ export function StudyPanel({
   onSelect: (value: Selection) => void;
   onClose: () => void;
   focusOnOpen?: boolean;
+  verses?: Verse[];
 }) {
+  const supported = studyAvailable(translation, book);
+  const available: Verse[] =
+    verses ?? language.verses.map((row) => ({ verse: row.verse, text: "" }));
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (focusOnOpen) close.current?.focus({ preventScroll: true });
@@ -52,6 +71,11 @@ export function StudyPanel({
       language.verses.find((verse) => verse.verse === selected.verse)?.tokens ??
       [],
     token = selected.token;
+  const sourceNotes =
+    available.find(
+      (verse) =>
+        verseAnchor(verse) === (selected.anchor ?? String(selected.verse)),
+    )?.footnotes ?? [];
   return (
     <aside
       id="study-panel"
@@ -64,7 +88,7 @@ export function StudyPanel({
       <div className="panel-header">
         <div className="panel-heading">
           <p className="eyebrow">
-            {reference}:{selected.verse}
+            {reference}:{selected.label ?? selected.anchor ?? selected.verse}
           </p>
           <button
             ref={close}
@@ -76,54 +100,77 @@ export function StudyPanel({
           </button>
         </div>
         <div className="study-tool-row">
-          <label className="study-tool-select">
-            <span className="sr-only">Study tool</span>
-            <select
-              value={tab}
-              onChange={(event) => onTab(event.target.value as StudyTab)}
-              aria-label="Study tool"
-            >
-              {tabs.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="panel-verse-select">
+          <ChoiceSelect
+            className="study-tool-select"
+            label="Study tool"
+            value={tab}
+            options={
+              supported ? tabs : tabs.filter((item) => item.value === "notes")
+            }
+            onValueChange={(value) => onTab(value as StudyTab)}
+          />
+          <div className="panel-verse-select">
             Verse{" "}
-            <select
-              aria-label="Study verse"
-              value={selected.verse}
-              onChange={(event) => {
-                const verse = language.verses.find(
-                  (row) => row.verse === Number(event.target.value),
+            <ChoiceSelect
+              label="Study verse"
+              value={selected.anchor ?? String(selected.verse)}
+              onValueChange={(value) => {
+                const verse = available.find(
+                  (row) => verseAnchor(row) === value,
                 );
                 if (verse)
                   onSelect({
                     verse: verse.verse,
-                    token: verse.tokens[0] ?? null,
+                    anchor: verseAnchor(verse),
+                    label: verseLabel(verse),
+                    token:
+                      language.verses.find((row) => row.verse === verse.verse)
+                        ?.tokens[0] ?? null,
                   });
               }}
-            >
-              {language.verses.map((verse) => (
-                <option value={verse.verse} key={verse.verse}>
-                  {verse.verse}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={available.map((verse) => ({
+                value: verseAnchor(verse),
+                label: verseLabel(verse),
+                ...(verse.label && verse.label !== verseAnchor(verse)
+                  ? { description: `Publisher’s printed label: ${verse.label}` }
+                  : {}),
+              }))}
+            />
+          </div>
         </div>
       </div>
       <div className="panel-content">
         {tab === "notes" ? (
-          <PassageNotes
-            key={`${book}.${chapter}.${selected.verse}`}
-            book={book}
-            chapter={chapter}
-            verse={selected.verse}
-            translation={translation}
-          />
+          <>
+            {sourceNotes.length > 0 && (
+              <section
+                className="translator-notes"
+                aria-label="Translator notes"
+              >
+                <h3>Translator notes</h3>
+                <ul>
+                  {sourceNotes.map((note, index) => (
+                    <li key={index}>{note}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {selected.verse > 0 ? (
+              <PassageNotes
+                key={`${translation}:${book}.${chapter}.${selected.anchor ?? selected.verse}`}
+                book={book}
+                chapter={chapter}
+                verse={selected.verse}
+                translation={translation}
+                anchor={selected.anchor}
+              />
+            ) : (
+              <p className="muted">
+                This is a source heading. Add your own notes beside a numbered
+                verse.
+              </p>
+            )}
+          </>
         ) : tab === "places" || tab === "art" ? (
           <VisualStudy book={book} chapter={chapter} tab={tab} />
         ) : tab !== "word" ? (

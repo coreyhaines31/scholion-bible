@@ -1,0 +1,21 @@
+{
+  "purpose": "Private comparative identity review. Unmodified reference icons; third-party marks remain owned by their respective owners.",
+  "retrieved": "2026-12-06",
+  "sources": [
+    {
+      "file": "simply-my-bible.png",
+      "product": "Simply My Bible",
+      "source": "https://simplymybible.com/apple-touch-icon.png"
+    },
+    {
+      "file": "youversion.png",
+      "product": "YouVersion Bible App",
+      "source": "https://cdn.prod.website-files.com/68a2d1038ded21fa4f161139/68b84bbb10942bb5e9d9cb36_Logos.png"
+    },
+    {
+      "file": "blue-letter-bible.png",
+      "product": "Blue Letter Bible",
+      "source": "https://www.blueletterbible.org/assets/images/favicon/apple-touch-icon-144x144.png"
+    }
+  ]
+}

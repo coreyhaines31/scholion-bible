@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Onboarding } from "./onboarding";
 import { Appearance } from "./appearance";
+import { DevelopmentLogo } from "./brand/development-logo";
 import { BookNavigation } from "./book-navigation";
 import {
   WorkspaceContext,
@@ -148,7 +149,7 @@ function Header() {
             title="Toggle sidebar"
             onClick={() => setPane(navigationOpen ? null : "books")}
           >
-            <span className="toolbar-brand-art" aria-hidden="true" />
+            <DevelopmentLogo />
           </button>
         </div>
         <span className="toolbar-section-title">
@@ -191,7 +192,10 @@ function Header() {
 function NavigationPane() {
   const path = usePathname();
   const { pane, setPane, search, startTour } = useWorkspace();
+  const navigationOpen = pane === "books" || pane === "search";
   const dismissNavigation = useMobileNavigation();
+  const [view, setView] = useState<"books" | "search">("books");
+  if (navigationOpen && pane !== view) setView(pane);
   function closeNavigation() {
     setPane(null);
     document
@@ -203,7 +207,8 @@ function NavigationPane() {
       id="navigation-pane"
       className="navigation-pane"
       aria-label="Bible navigation"
-      hidden={pane !== "books" && pane !== "search"}
+      data-open={navigationOpen}
+      inert={!navigationOpen}
       onKeyDown={(event) => {
         if (
           event.key === "Escape" &&
@@ -213,83 +218,87 @@ function NavigationPane() {
         }
       }}
     >
-      <div className="sidebar-heading">
-        <div className="navigation-views" aria-label="Navigation view">
-          <button
-            aria-pressed={pane === "books"}
-            onClick={() => setPane("books")}
-          >
-            Books
-          </button>
-          <button
-            aria-pressed={pane === "search"}
-            onClick={() => setPane("search")}
-          >
-            Search
-          </button>
-        </div>
-        <button
-          className="icon-button"
-          aria-label="Close sidebar"
-          onClick={closeNavigation}
-        >
-          <X size={20} />
-        </button>
-      </div>
-      <div className="navigation-body" hidden={pane !== "books"}>
-        <BookNavigation />
-        <nav aria-label="Main">
-          {navigation
-            .filter(
-              ({ href }) =>
-                href !== "/bible" && href !== "/strongs" && href !== "/search",
-            )
-            .map(({ href, label, icon: Icon }) => (
-              <Link
-                prefetch={false}
-                key={href}
-                href={href}
-                aria-current={path === href ? "page" : undefined}
-                onClick={dismissNavigation}
-              >
-                <Icon size={18} />
-                {label}
-              </Link>
-            ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <button
-            className="text-link"
-            onClick={() => {
-              setPane(null);
-              startTour();
-            }}
-          >
-            Quick tour
-          </button>
-          <div>
-            <Link href="/bible" onClick={dismissNavigation}>
-              All books & translations
-            </Link>
-            <Link href="/strongs" onClick={dismissNavigation}>
-              Greek & Hebrew lexicon
-            </Link>
-            <Link href="/about" onClick={dismissNavigation}>
-              About Scholion
-            </Link>
-            <Link href="/credits" onClick={dismissNavigation}>
-              Sources & credits
-            </Link>
+      <div className="navigation-pane-inner">
+        <div className="sidebar-heading">
+          <div className="navigation-views" aria-label="Navigation view">
+            <button
+              aria-pressed={view === "books"}
+              onClick={() => setPane("books")}
+            >
+              Books
+            </button>
+            <button
+              aria-pressed={view === "search"}
+              onClick={() => setPane("search")}
+            >
+              Search
+            </button>
           </div>
-          <p>
-            A closer reading.
-            <br />
-            Free forever.
-          </p>
+          <button
+            className="icon-button"
+            aria-label="Close sidebar"
+            onClick={closeNavigation}
+          >
+            <X size={20} />
+          </button>
         </div>
-      </div>
-      <div className="navigation-body" hidden={pane !== "search"}>
-        {(pane === "search" || search.query) && <BibleSearch embedded />}
+        <div className="navigation-body" hidden={view !== "books"}>
+          <BookNavigation />
+          <nav aria-label="Main">
+            {navigation
+              .filter(
+                ({ href }) =>
+                  href !== "/bible" &&
+                  href !== "/strongs" &&
+                  href !== "/search",
+              )
+              .map(({ href, label, icon: Icon }) => (
+                <Link
+                  prefetch={false}
+                  key={href}
+                  href={href}
+                  aria-current={path === href ? "page" : undefined}
+                  onClick={dismissNavigation}
+                >
+                  <Icon size={18} />
+                  {label}
+                </Link>
+              ))}
+          </nav>
+          <div className="sidebar-bottom">
+            <button
+              className="text-link"
+              onClick={() => {
+                setPane(null);
+                startTour();
+              }}
+            >
+              Quick tour
+            </button>
+            <div>
+              <Link href="/bible" onClick={dismissNavigation}>
+                All books & translations
+              </Link>
+              <Link href="/strongs" onClick={dismissNavigation}>
+                Greek & Hebrew lexicon
+              </Link>
+              <Link href="/about" onClick={dismissNavigation}>
+                About Scholion
+              </Link>
+              <Link href="/credits" onClick={dismissNavigation}>
+                Sources & credits
+              </Link>
+            </div>
+            <p>
+              A closer reading.
+              <br />
+              Free forever.
+            </p>
+          </div>
+        </div>
+        <div className="navigation-body" hidden={view !== "search"}>
+          {(view === "search" || search.query) && <BibleSearch embedded />}
+        </div>
       </div>
     </aside>
   );

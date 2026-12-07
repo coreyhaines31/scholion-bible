@@ -1,4 +1,4 @@
-import type { Translation } from "./model";
+import { editions, type Translation } from "./model";
 export type PackAsset = {
   url: string;
   sha256: string;
@@ -25,10 +25,21 @@ export function selectedAssets(catalog: Catalog, choice: DownloadChoice) {
     asset.category === "translations"
       ? choice.translations.includes(asset.translation as Translation)
       : asset.category === "search"
-        ? choice.translations.some(
+        ? (asset.url === "/data/search/annotations.json" &&
+            choice.translations.some(
+              (id) => editions[id].referenceSystem === "kjv",
+            )) ||
+          choice.translations.some(
             (translation) => asset.url === `/data/search/${translation}.json`,
           )
-        : ["books", "canon", "plans", "daily"].includes(asset.category) ||
+        : (asset.category === "editions" &&
+            (asset.url === "/data/editions.json" ||
+              choice.translations.some(
+                (id) => asset.url === `/data/editions/${id}.json`,
+              ))) ||
+          ["books", "canon", "edition-books", "plans", "daily"].includes(
+            asset.category,
+          ) ||
           (choice.study &&
             (["language", "crossrefs", "commentary"].includes(asset.category) ||
               (asset.category === "lexicon" &&

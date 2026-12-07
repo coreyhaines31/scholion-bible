@@ -36,11 +36,13 @@ const books = await json<Book[]>("canon.json"),
   words = await json<Word[]>("lexicon/index.json"),
   catalog = await json<{ revision: string }>("catalog.json"),
   rows: Entry[] = [];
-const editions = {
-  bsb: "Berean Standard Bible",
-  web: "World English Bible",
-  kjv: "King James Version",
-};
+const editions =
+  await json<
+    Record<
+      string,
+      { title: string; books: Book[]; draft: boolean; referenceSystem: string }
+    >
+  >("editions.json");
 function add(row: Entry) {
   rows.push(row);
 }
@@ -53,7 +55,7 @@ const hubs = [
   [
     "/bible",
     "Read the Bible",
-    "Browse all 66 books in BSB, WEB, and KJV, with study tools beside the passage.",
+    `Browse ${Object.keys(editions).length} free English Bible editions, including modern and historical translations, with edition notes and offline reading.`,
   ],
   [
     "/strongs",
@@ -98,38 +100,59 @@ for (const route of ["about", "credits"]) {
     /* Include source pages only when implemented. */
   }
 }
-for (const [edition, name] of Object.entries(editions)) {
+const chapterWording = new Map<string, string>();
+const orderedEditions = [
+  "bsb",
+  "web",
+  "kjv",
+  ...Object.keys(editions).filter((id) => !["bsb", "web", "kjv"].includes(id)),
+];
+for (const edition of orderedEditions) {
+  const metadata = editions[edition];
+  const name = metadata.title;
   add({
     path: `/bible/${edition}`,
     family: "site-hubs",
     title: name,
-    description: `Read all 66 books in the ${name}. Choose a chapter and follow its study tools.`,
+    description: `Read ${metadata.books.length} books in the ${name}. Browse its published chapters, edition details, and source license.`,
     parent: "/bible",
-    eligible: true,
+    eligible: !metadata.draft,
+    ...(metadata.draft ? { reason: "Draft source edition" } : {}),
   });
-  for (const book of books) {
+  for (const book of metadata.books) {
     add({
       path: `/bible/${edition}/${book.slug}`,
       family: "site-hubs",
       title: `${book.name} (${edition.toUpperCase()})`,
       description: `Read ${book.name} in the ${name}. Browse ${book.chapters} chapters with attributed study sources.`,
       parent: `/bible/${edition}`,
-      eligible: true,
+      eligible: !metadata.draft,
+      ...(metadata.draft ? { reason: "Draft source edition" } : {}),
     });
     for (let chapter = 1; chapter <= book.chapters; chapter++) {
+      if (!book.verseCounts[chapter - 1]) continue;
+      const supported =
+        metadata.referenceSystem === "kjv" &&
+        books.some((item) => item.slug === book.slug);
       const [text, commentary, refs, language] = await Promise.all([
         json<{ verses: { verse: number; text: string }[] }>(
           `translations/${edition}/${book.slug}/${chapter}.json`,
         ),
-        json<{ sections: { paragraphs: string[] }[] }>(
-          `commentary/${book.slug}/${chapter}.json`,
-        ),
-        json<{ verses: Record<string, unknown[]> }>(
-          `crossrefs/${book.slug}/${chapter}.json`,
-        ),
-        json<{ verses: { tokens: unknown[] }[] }>(
-          `language/${book.slug}/${chapter}.json`,
-        ),
+        supported
+          ? json<{ sections: { paragraphs: string[] }[] }>(
+              `commentary/${book.slug}/${chapter}.json`,
+            )
+          : Promise.resolve({ sections: [] }),
+        supported
+          ? json<{ verses: Record<string, unknown[]> }>(
+              `crossrefs/${book.slug}/${chapter}.json`,
+            )
+          : Promise.resolve({ verses: {} as Record<string, unknown[]> }),
+        supported
+          ? json<{ verses: { tokens: unknown[] }[] }>(
+              `language/${book.slug}/${chapter}.json`,
+            )
+          : Promise.resolve({ verses: [] }),
       ]);
       const valid =
         text.verses.length === book.verseCounts[chapter - 1] &&
@@ -149,21 +172,43 @@ for (const [edition, name] of Object.entries(editions)) {
           0,
         ),
       };
+      const fingerprint = createHash("sha256")
+        .update(
+          `${book.slug}/${chapter}\n${text.verses.map((row) => row.text.trim().replace(/\s+/g, " ").toLowerCase()).join("\n")}`,
+        )
+        .digest("hex");
+      const duplicate = chapterWording.get(fingerprint);
       const eligible =
+        !metadata.draft &&
+        supported &&
         valid &&
+        !duplicate &&
         capabilities.commentarySections +
           capabilities.crossReferences +
           capabilities.alignedTokens >
           0;
+      if (eligible)
+        chapterWording.set(
+          fingerprint,
+          `/bible/${edition}/${book.slug}/${chapter}`,
+        );
       add({
         path: `/bible/${edition}/${book.slug}/${chapter}`,
         family: `chapters-${edition}`,
         title: `${book.name} ${chapter} (${edition.toUpperCase()})`,
-        description: `Read ${book.name} ${chapter} in the ${name}. ${capabilities.commentarySections ? "Study Matthew Henry’s commentary and " : "Follow "}connected passages, with BSB original-language tools beside the text.`,
+        description: supported
+          ? `Read ${book.name} ${chapter} in the ${name}. ${capabilities.commentarySections ? "Study Matthew Henry’s commentary and " : "Follow "}connected passages, with BSB original-language tools beside the text.`
+          : `Read ${book.name} ${chapter} in the ${name}, with its source verse numbering and edition notice.`,
         parent: `/bible/${edition}/${book.slug}`,
         eligible,
         ...(!eligible
-          ? { reason: "Incomplete verse grid or no sourced study context" }
+          ? {
+              reason: duplicate
+                ? `Same chapter wording as ${duplicate}`
+                : metadata.draft
+                  ? "Draft source edition"
+                  : "Source-specific numbering or incomplete sourced study context",
+            }
           : {}),
         capabilities,
       });

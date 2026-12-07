@@ -24,6 +24,9 @@ pub struct Source {
     pub attribution: String,
     pub fetched_at: String,
     pub files: Vec<Asset>,
+    pub processing: Option<String>,
+    pub source_wording_sha256: Option<String>,
+    pub wording_sha256: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -49,7 +52,14 @@ pub fn check_source(source: &Source) -> Result<(), String> {
         "ODbL-1.0",
         "OFL-1.1",
     ];
-    if !allowed.contains(&source.license.as_str()) {
+    let unchanged_nd = source.license == "CC-BY-ND-4.0"
+        && source.processing.as_deref() == Some("format-only")
+        && source.source_wording_sha256 == source.wording_sha256
+        && source
+            .wording_sha256
+            .as_ref()
+            .is_some_and(|hash| hash.len() == 64 && hash.bytes().all(|c| c.is_ascii_hexdigit()));
+    if !allowed.contains(&source.license.as_str()) && !unchanged_nd {
         return Err(format!(
             "{} has an unapproved license: {}",
             source.id, source.license
@@ -166,6 +176,9 @@ mod tests {
                 path: "data/packs/example.json".into(),
                 sha256: "a".repeat(64),
             }],
+            processing: None,
+            source_wording_sha256: None,
+            wording_sha256: None,
         }
     }
     #[test]
@@ -183,6 +196,18 @@ mod tests {
         assert!(check_source(&source).is_err());
         let mut source = example();
         source.files[0].sha256.clear();
+        assert!(check_source(&source).is_err());
+    }
+    #[test]
+    fn nd_requires_unchanged_wording_and_format_only_processing() {
+        let mut source = example();
+        source.license = "CC-BY-ND-4.0".into();
+        assert!(check_source(&source).is_err());
+        source.processing = Some("format-only".into());
+        source.source_wording_sha256 = Some("a".repeat(64));
+        source.wording_sha256 = Some("a".repeat(64));
+        assert!(check_source(&source).is_ok());
+        source.wording_sha256 = Some("b".repeat(64));
         assert!(check_source(&source).is_err());
     }
     #[test]

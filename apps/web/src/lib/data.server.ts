@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { cache } from "react";
+import { gunzipSync } from "node:zlib";
 import type {
   Chapter,
   LanguageChapter,
@@ -14,17 +15,28 @@ import type {
 } from "./model";
 import { findBook } from "./model";
 
-const root = resolve(process.cwd(), "../../data/packs");
-export const readPack = cache(
-  async <T>(path: string): Promise<T> =>
-    JSON.parse(await readFile(resolve(root, path), "utf8")) as T,
-);
-export function validChapter(slug: string, chapter: number) {
-  const book = findBook(slug);
+const root = resolve(process.cwd(), "server-data");
+export const readPack = cache(async <T>(path: string): Promise<T> => {
+  const chapter = path.match(/^(translations\/[^/]+\/[^/]+)\/(\d+)\.json$/);
+  const packed = JSON.parse(
+    gunzipSync(
+      await readFile(
+        resolve(root, chapter ? `${chapter[1]}.json.gz` : `${path}.gz`),
+      ),
+    ).toString("utf8"),
+  );
+  return (chapter ? packed[chapter[2]] : packed) as T;
+});
+export function validChapter(
+  slug: string,
+  chapter: number,
+  translation: Translation = "bsb",
+) {
+  const book = findBook(slug, translation);
   return book &&
     Number.isInteger(chapter) &&
     chapter > 0 &&
-    chapter <= book.chapters
+    book.verseCounts[chapter - 1] > 0
     ? book
     : null;
 }
@@ -33,7 +45,8 @@ export function getChapter(
   slug: string,
   chapter: number,
 ) {
-  if (!validChapter(slug, chapter)) throw new Error("Invalid chapter");
+  if (!validChapter(slug, chapter, translation))
+    throw new Error("Invalid chapter");
   return readPack<Chapter>(
     `translations/${translation}/${slug}/${chapter}.json`,
   );

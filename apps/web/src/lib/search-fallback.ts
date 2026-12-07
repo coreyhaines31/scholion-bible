@@ -5,19 +5,22 @@ export type Reference = {
   verse?: number | null;
   endChapter?: number | null;
   endVerse?: number | null;
+  anchor?: string;
 };
 export type CorpusVerse = {
   book: number;
   chapter: number;
   verse: number;
   text: string;
-  strongs: string[];
-  lemmas: string[];
+  strongs?: string[];
+  lemmas?: string[];
+  anchor?: string;
+  label?: string;
   sourceReference?: string;
 };
 export type SearchOptions = {
   book?: number;
-  testament?: "OT" | "NT";
+  testament?: "OT" | "NT" | "DC";
   offset?: number;
   limit?: number;
 };
@@ -61,23 +64,28 @@ function distance(left: string, right: string) {
   }
   return row[right.length];
 }
-export function resolveBook(value: string): Book {
+export function resolveBook(
+  value: string,
+  available: Book[] = books,
+  allowFuzzy = true,
+): Book {
   const input = compact(
     value
       .replace(/^III\s+/i, "3 ")
       .replace(/^II\s+/i, "2 ")
       .replace(/^I\s+/i, "1 "),
   );
-  if (/^[0-9]/.test(input) && !/^[123]/.test(input))
+  if (/^[0-9]/.test(input) && !/^[1234]/.test(input))
     throw new Error("Invalid book ordinal");
-  const direct = books.find(
+  const direct = available.find(
     (book) =>
       [compact(book.name), compact(book.slug), compact(book.code)].includes(
         input,
       ) || book.slug === aliases[input],
   );
   if (direct) return direct;
-  const scores = books
+  if (!allowFuzzy) throw new Error("Unknown Bible book");
+  const scores = available
     .filter((book) => !/^\d/.test(input) || input[0] === book.slug[0])
     .map((book) => ({
       book,
@@ -95,16 +103,19 @@ export function resolveBook(value: string): Book {
     return scores[0].book;
   throw new Error("Unknown or ambiguous Bible book");
 }
-export function parseReferenceFallback(input: string): Reference {
+export function parseReferenceFallback(
+  input: string,
+  available: Book[] = books,
+): Reference {
   if (input.length > 160) throw new Error("Reference is too long");
   const match = input
     .trim()
-    .match(/^(.+?)(\d+(?::\d+)?(?:\s*[-–—]\s*\d+(?::\d+)?)?)?$/);
+    .match(/^(.+?)(\d+(?::\d+[a-z]*)?(?:\s*[-–—]\s*\d+(?::\d+)?[a-z]*)?)?$/i);
   if (!match) throw new Error("Enter a valid reference");
-  const book = resolveBook(match[1]),
+  const book = resolveBook(match[1], available, match[2] !== undefined),
     parts = (match[2] ?? "1").replace(/\s/g, "").split(/[-–—]/),
-    start = parts[0].split(":").map(Number),
-    end = parts[1]?.split(":").map(Number);
+    start = parts[0].split(":").map((value) => Number.parseInt(value, 10)),
+    end = parts[1]?.split(":").map((value) => Number.parseInt(value, 10));
   const ref: Reference = {
     book: book.order,
     chapter: start[0],
@@ -112,6 +123,12 @@ export function parseReferenceFallback(input: string): Reference {
     endChapter: end ? (end.length > 1 || !start[1] ? end[0] : start[0]) : null,
     endVerse: end ? (end.length > 1 ? end[1] : start[1] ? end[0] : null) : null,
   };
+  const anchor = parts[0].split(":")[1];
+  if (anchor && /[a-z]/i.test(anchor)) {
+    if (!book.anchors?.[String(ref.chapter)]?.includes(anchor.toLowerCase()))
+      throw new Error("Unknown source verse label");
+    ref.anchor = anchor.toLowerCase();
+  }
   for (const [chapter, verse] of [
     [ref.chapter, ref.verse],
     [ref.endChapter ?? ref.chapter, ref.endVerse],
@@ -150,7 +167,10 @@ function strong(value: string) {
     ? `${match[1].toUpperCase()}${Number(match[2])}${match[3].toUpperCase()}`
     : null;
 }
-export function createFallbackSearch(corpus: CorpusVerse[]) {
+export function createFallbackSearch(
+  corpus: CorpusVerse[],
+  available: Book[] = books,
+) {
   const rows = corpus.map((verse) => ({
     verse,
     normalized: ` ${normalizeSearch(verse.text)} `,
@@ -168,7 +188,10 @@ export function createFallbackSearch(corpus: CorpusVerse[]) {
         value = raw.replace(/^-/, "").replaceAll('"', "");
       if (/^(book|in):/i.test(value)) {
         if (excluded) throw new Error("Use the book filter to select a book");
-        const book = resolveBook(value.slice(value.indexOf(":") + 1)).order;
+        const book = resolveBook(
+          value.slice(value.indexOf(":") + 1),
+          available,
+        ).order;
         if (selectedBook && book !== selectedBook)
           return { total: 0, offset: options.offset ?? 0, hits: [] };
         selectedBook = book;
@@ -204,7 +227,8 @@ export function createFallbackSearch(corpus: CorpusVerse[]) {
       if (
         (selectedBook && verse.book !== selectedBook) ||
         (options.testament &&
-          (verse.book <= 39 ? "OT" : "NT") !== options.testament)
+          available.find((book) => book.order === verse.book)?.testament !==
+            options.testament)
       )
         continue;
       if (
@@ -213,8 +237,8 @@ export function createFallbackSearch(corpus: CorpusVerse[]) {
             term.field === "text"
               ? normalized.includes(term.value)
               : term.field === "strong"
-                ? verse.strongs.some((value) => strong(value) === term.value)
-                : verse.lemmas.some(
+                ? verse.strongs?.some((value) => strong(value) === term.value)
+                : verse.lemmas?.some(
                     (lemma) => normalizeSearch(lemma) === term.value,
                   );
           return term.excluded ? !found : found;
@@ -228,6 +252,8 @@ export function createFallbackSearch(corpus: CorpusVerse[]) {
           chapter,
           verse: verse.verse,
           text,
+          ...(verse.anchor ? { anchor: verse.anchor } : {}),
+          ...(verse.label ? { label: verse.label } : {}),
           ...(sourceReference ? { sourceReference } : {}),
         });
       }

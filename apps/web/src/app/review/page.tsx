@@ -54,8 +54,8 @@ export default function Review() {
   if (process.env.VERCEL_ENV === "production") notFound();
   return (
     <main id="main-content" className="page-shell narrow-page about-page">
-      <p className="eyebrow">Private review · v1</p>
-      <h1>Scholion, ready to read.</h1>
+      <p className="eyebrow">Private review · reader and identity update</p>
+      <h1>Scholion, a closer look.</h1>
       <p className="about-lead">
         A quiet Bible reader with study tools in the margin. Start with a
         passage, then follow what catches your attention.
@@ -64,13 +64,9 @@ export default function Review() {
         <AppLink className="button primary" href="/">
           Open a chapter
         </AppLink>
-        <a
-          className="text-link"
-          href="/brand/scholion-bible-logo-kit.zip"
-          download="scholion-bible-logo-kit.zip"
-        >
-          Logo kit
-        </a>
+        <AppLink className="text-link" href="/brand-review/round-three">
+          The colophon identity
+        </AppLink>
       </div>
       {journeys.map(([title, href, description]) => (
         <section className="about-section" key={href}>
@@ -81,30 +77,37 @@ export default function Review() {
         </section>
       ))}
       <section className="about-section">
-        <h2>The reference mark.</h2>
+        <h2>The colophon.</h2>
         <p>
-          C is the selected identity: a text block with a raised editorial
-          asterisk. The logo opens the sidebar; the passage controls stay
-          centered. Light is the default, with Sepia, Slate, and Dark in reading
-          appearance.
+          Corey selected D: four turned page corners leave a cross in the
+          negative space. The working app now uses this mark in its navbar,
+          favicon, app icons, and share image. Compare light and dark
+          applications or download the outlined logo kit.
         </p>
-        <a className="text-link" href="/brand-review">
-          View the identity comparison
-        </a>
+        <AppLink className="text-link" href="/brand-review/round-three">
+          Review the selected identity
+        </AppLink>
       </section>
       <section className="about-section">
-        <h2>Before the public release.</h2>
+        <h2>Review this update.</h2>
         <p>
-          The repository and this review remain private. Public deployment and
-          indexing await Corey’s approval. The source collection, starter plans,
-          and daily material have a separate editorial review.
+          The first release is live. The updated reader controls and selected
+          colophon identity are available here for review. Production changes
+          require Corey’s approval. The starter art, plans, and daily material
+          have a separate editorial review.
         </p>
         <div className="hero-actions">
           <a
             className="button"
-            href="https://github.com/coreyhaines31/scholion-bible/issues/68"
+            href="https://github.com/coreyhaines31/scholion-bible/issues/85"
           >
-            Release review
+            Review this update
+          </a>
+          <a
+            className="text-link"
+            href="https://github.com/coreyhaines31/scholion-bible/issues/89"
+          >
+            Colophon implementation
           </a>
           <a
             className="text-link"

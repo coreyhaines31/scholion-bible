@@ -24,6 +24,10 @@ const csp = [
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  outputFileTracingIncludes: { "/*": ["./server-data/**/*"] },
+  outputFileTracingExcludes: {
+    "/*": ["../../data/packs/**/*", "public/data/**/*"],
+  },
   async headers() {
     return [
       {

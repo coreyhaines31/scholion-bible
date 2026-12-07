@@ -2,7 +2,13 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { ChapterContext } from "@/components/chapter-context";
 import { PageSchema } from "@/components/page-schema";
 import { Reader } from "@/components/reader";
-import { books, translations } from "@/lib/model";
+import {
+  editionBooks,
+  chapterNumbers,
+  translations,
+  type Translation,
+  studyAvailable,
+} from "@/lib/model";
 import { getChapter, getLanguage } from "@/lib/data.server";
 import { canonicalBible } from "@/lib/canonical";
 import { seoMetadata } from "@/lib/seo.server";
@@ -10,12 +16,21 @@ type Props = {
   params: Promise<{ translation: string; book: string; chapter: string }>;
 };
 export function generateStaticParams() {
-  return Object.keys(translations).flatMap((translation) =>
-    books.flatMap((book) =>
-      Array.from({ length: book.chapters }, (_, i) => ({
+  return (Object.keys(translations) as Translation[]).flatMap((translation) =>
+    editionBooks(translation).flatMap((book) =>
+      (["bsb", "web", "kjv"].includes(translation)
+        ? chapterNumbers(book)
+        : chapterNumbers(book).filter(
+            (number) =>
+              (book.slug === editionBooks(translation)[0].slug &&
+                number === chapterNumbers(book)[0]) ||
+              (["genesis", "john", "psalms"].includes(book.slug) &&
+                [1, 3, 23].includes(number)),
+          )
+      ).map((number) => ({
         translation,
         book: book.slug,
-        chapter: String(i + 1),
+        chapter: String(number),
       })),
     ),
   );
@@ -32,11 +47,12 @@ export default async function ChapterPage({ params }: Props) {
   if (canonical.path !== `/bible/${p.translation}/${p.book}/${p.chapter}`)
     permanentRedirect(canonical.path);
   const { book, chapter, translation } = canonical,
-    [bsb, kjv, web, language] = await Promise.all([
-      getChapter("bsb", book.slug, chapter),
-      getChapter("kjv", book.slug, chapter),
-      getChapter("web", book.slug, chapter),
-      getLanguage(book.slug, chapter),
+    supported = studyAvailable(translation, book.slug),
+    [primary, language] = await Promise.all([
+      getChapter(translation, book.slug, chapter),
+      supported
+        ? getLanguage(book.slug, chapter)
+        : Promise.resolve({ book: book.slug, chapter, verses: [] }),
     ]);
   return (
     <>
@@ -47,13 +63,15 @@ export default async function ChapterPage({ params }: Props) {
         chapter={chapter}
         translation={translation}
         language={language}
-        chapters={{ bsb, kjv, web }}
+        chapters={{ [translation]: primary }}
         context={
-          <ChapterContext
-            book={book.slug}
-            chapter={chapter}
-            translation={translation}
-          />
+          supported ? (
+            <ChapterContext
+              book={book.slug}
+              chapter={chapter}
+              translation={translation}
+            />
+          ) : undefined
         }
       />
     </>

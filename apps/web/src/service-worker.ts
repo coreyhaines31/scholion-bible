@@ -8,6 +8,39 @@ declare const SW_BUILD: {
 const worker = self as unknown as ServiceWorkerGlobalScope;
 const shellName = `scholion-shell-${SW_BUILD.id}`,
   dataName = `scholion-data-${SW_BUILD.revision}`;
+type SourceAsset = { url: string; sha256: string; bytes: number };
+let sourceAssets: Promise<Map<string, SourceAsset>> | undefined;
+async function previousSource(url: string) {
+  try {
+    sourceAssets ??= (async () => {
+      const response = await (
+        await caches.open(dataName)
+      ).match("/data/catalog.json");
+      if (!response) throw new Error("No current source catalog");
+      const catalog = (await response.json()) as { assets: SourceAsset[] };
+      return new Map(catalog.assets.map((asset) => [asset.url, asset]));
+    })().catch(() => {
+      sourceAssets = undefined;
+      return new Map<string, SourceAsset>();
+    });
+    const expected = (await sourceAssets).get(url);
+    if (!expected || !/^[a-f0-9]{64}$/.test(expected.sha256)) return;
+    for (const name of await caches.keys()) {
+      if (name === dataName || !name.startsWith("scholion-data-")) continue;
+      const response = await (await caches.open(name)).match(url);
+      if (!response?.ok) continue;
+      const bytes = await response.clone().arrayBuffer();
+      if (bytes.byteLength !== expected.bytes) continue;
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      const hash = Array.from(new Uint8Array(digest), (byte) =>
+        byte.toString(16).padStart(2, "0"),
+      ).join("");
+      if (hash === expected.sha256) return response;
+    }
+  } catch {
+    /* A missing or damaged old cache must not prevent an online fetch. */
+  }
+}
 async function checked(asset: { url: string; sha256?: string }) {
   const response = await fetch(asset.url, { cache: "reload" });
   if (!response.ok) throw new Error(`Offline shell file failed: ${asset.url}`);
@@ -97,6 +130,8 @@ worker.addEventListener("fetch", (event) => {
       (async () => {
         const cached = await (await caches.open(dataName)).match(url.pathname);
         if (cached) return cached;
+        const previous = await previousSource(url.pathname);
+        if (previous) return previous;
         try {
           return await fetch(request);
         } catch {
