@@ -1,3 +1,4 @@
+import { AppLink } from "@/components/app-link";
 import { decodePlan, planDays } from "@/lib/plan-engine";
 import { PlanReadings } from "@/components/plan-readings";
 import { PlanActions } from "@/components/plan-actions";
@@ -24,9 +25,9 @@ export default async function ImportPage({
           This reading plan link is incomplete, too large, or uses an
           unsupported format.
         </p>
-        <a className="button primary" href="/plans">
+        <AppLink className="button primary" href="/plans">
           Find a reading plan
-        </a>
+        </AppLink>
       </main>
     );
   }

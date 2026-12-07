@@ -1,4 +1,5 @@
 "use client";
+import { AppLink } from "@/components/app-link";
 import { useState } from "react";
 import { Check, CalendarDays } from "lucide-react";
 import { useRecords } from "@/lib/use-records";
@@ -32,13 +33,13 @@ export function SavedPlans({ active }: { active?: string }) {
         <>
           <div className="section-head">
             <h2>Your reading.</h2>
-            <a className="text-link" href="/library">
+            <AppLink className="text-link" href="/library">
               Your library
-            </a>
+            </AppLink>
           </div>
           <div className="saved-plan-list">
             {records.map((plan) => (
-              <a
+              <AppLink
                 className={`saved-plan-card ${selected?.id === plan.id ? "selected" : ""}`}
                 href={`/plans?active=${encodeURIComponent(plan.id)}#your-plans`}
                 key={plan.id}
@@ -55,7 +56,7 @@ export function SavedPlans({ active }: { active?: string }) {
                     max={plan.days.length}
                   />
                 </div>
-              </a>
+              </AppLink>
             ))}
           </div>
         </>
@@ -133,7 +134,7 @@ export function SavedPlans({ active }: { active?: string }) {
                   </p>
                   <div className="reading-chapters">
                     {day.chapters.map((position) => (
-                      <a
+                      <AppLink
                         key={`${position.book}.${position.chapter}`}
                         href={chapterHref(
                           books[position.book - 1].slug,
@@ -141,7 +142,7 @@ export function SavedPlans({ active }: { active?: string }) {
                         )}
                       >
                         {books[position.book - 1].name} {position.chapter}
-                      </a>
+                      </AppLink>
                     ))}
                   </div>
                   <div className="plan-attachments">
@@ -154,8 +155,8 @@ export function SavedPlans({ active }: { active?: string }) {
             ))}
           </ol>
           <p className="source-credit">
-            Stored in this browser. <a href="/library">Export a backup</a> to
-            keep a copy.
+            Stored in this browser.{" "}
+            <AppLink href="/library">Export a backup</AppLink> to keep a copy.
           </p>
         </div>
       )}

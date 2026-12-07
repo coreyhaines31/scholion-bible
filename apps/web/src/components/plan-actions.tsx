@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { X, Copy, ArrowRight } from "lucide-react";
 import {
   generatePlan,
@@ -22,6 +23,7 @@ export function PlanActions({
   slug?: string;
   label?: string;
 }) {
+  const router = useRouter();
   const [startDate, setStartDate] = useState(spec.startDate ?? ""),
     [daysPerWeek, setDaysPerWeek] = useState(spec.daysPerWeek),
     [message, setMessage] = useState(""),
@@ -61,7 +63,9 @@ export function PlanActions({
           };
         await insertRecordIfMissing(record);
       }
-      window.location.href = `/plans?active=${encodeURIComponent(id)}`;
+      const href = `/plans?active=${encodeURIComponent(id)}`;
+      if (navigator.onLine) router.push(href);
+      else window.location.assign(href);
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "The plan couldn’t be saved.",

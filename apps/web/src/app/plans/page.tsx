@@ -1,3 +1,4 @@
+import { AppLink } from "@/components/app-link";
 import { seoMetadata } from "@/lib/seo.server";
 import { PageSchema } from "@/components/page-schema";
 import { readPack } from "@/lib/data.server";
@@ -21,9 +22,9 @@ export default async function PlansPage({
           <h1>Reading plans</h1>
           <p className="muted">Choose a plan or build your own.</p>
         </div>
-        <a href="/plans/new" className="button primary">
+        <AppLink href="/plans/new" className="button primary">
           Build a reading plan
-        </a>
+        </AppLink>
       </div>
       <SavedPlans active={typeof active === "string" ? active : undefined} />
       <section>
@@ -34,7 +35,7 @@ export default async function PlansPage({
           {plans.map((plan, index) => {
             const days = planDays(plan.spec);
             return (
-              <a
+              <AppLink
                 className={`plan-card ${index === 0 ? "featured" : ""}`}
                 href={`/plans/${plan.slug}`}
                 key={plan.slug}
@@ -46,14 +47,15 @@ export default async function PlansPage({
                   <span>{days.length} readings</span>
                   <span>Preview plan →</span>
                 </div>
-              </a>
+              </AppLink>
             );
           })}
         </div>
       </section>
       <p className="source-credit">
         Plans use complete chapters. Your schedule and progress are kept
-        locally, and can be exported from <a href="/library">your library</a>.
+        locally, and can be exported from{" "}
+        <AppLink href="/library">your library</AppLink>.
       </p>
     </main>
   );
