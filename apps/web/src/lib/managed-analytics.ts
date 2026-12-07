@@ -162,6 +162,7 @@ export function safeLoaderConfig(
             "data-site": keys.fathom,
             "data-auto": "false",
             "data-honor-dnt": "true",
+            "data-included-domains": new URL(canonicalOrigin).hostname,
           }
         : {
             "data-key": keys.headstream,

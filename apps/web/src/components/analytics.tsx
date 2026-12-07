@@ -89,6 +89,7 @@ export function Analytics({
       data-site={siteId}
       data-auto="false"
       data-honor-dnt="true"
+      data-included-domains={new URL(canonicalOrigin).hostname}
       strategy="afterInteractive"
       onReady={track}
     />

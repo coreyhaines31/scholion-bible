@@ -149,5 +149,8 @@ it("allows only the requested libraries and enforces their privacy attributes", 
     "/api/analytics/headstream/collect",
   );
   expect(result?.tags[1]?.attributes["data-auto"]).toBe("false");
+  expect(result?.tags[1]?.attributes["data-included-domains"]).toBe(
+    "scholionbible.com",
+  );
   expect(JSON.stringify(result)).not.toMatch(/other.example|inlineCode|secret/);
 });
