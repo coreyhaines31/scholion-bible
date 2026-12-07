@@ -7,20 +7,33 @@ import { spawnSync } from "node:child_process";
 import { gzipSync, brotliCompressSync } from "node:zlib";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
-const cargo = existsSync(path.join(homedir(), ".cargo/bin/cargo"))
-  ? path.join(homedir(), ".cargo/bin/cargo")
+const cargoBin = path.join(
+  process.env.CARGO_HOME || path.join(homedir(), ".cargo"),
+  "bin",
+);
+const cargo = existsSync(path.join(cargoBin, "cargo"))
+  ? path.join(cargoBin, "cargo")
   : "cargo";
-const bindgen = existsSync(path.join(homedir(), ".cargo/bin/wasm-bindgen"))
-  ? path.join(homedir(), ".cargo/bin/wasm-bindgen")
-  : "wasm-bindgen";
+const bindgen = path.join(cargoBin, "wasm-bindgen");
+const rustEnv = {
+  ...process.env,
+  PATH: [cargoBin, process.env.PATH].filter(Boolean).join(path.delimiter),
+};
 function run(command: string, args: string[]) {
-  const result = spawnSync(command, args, { cwd: root, stdio: "inherit" });
+  const result = spawnSync(command, args, {
+    cwd: root,
+    stdio: "inherit",
+    env: rustEnv,
+  });
   if (result.status !== 0)
     throw new Error(
       `${command} failed (${result.status ?? result.error?.message})`,
     );
 }
-const version = spawnSync(bindgen, ["--version"], { encoding: "utf8" });
+const version = spawnSync(bindgen, ["--version"], {
+  encoding: "utf8",
+  env: rustEnv,
+});
 if (version.status !== 0 || !version.stdout.includes("0.2.130"))
   run(cargo, [
     "install",
