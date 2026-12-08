@@ -103,7 +103,7 @@ export async function analyticsResponse(
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     if (!response.ok) return empty(502);
-    if (!config) return empty(204);
+    if (!config) return empty(headstream ? response.status : 204);
     const result = safeLoaderConfig(await readBody(response), keys);
     return result ? Response.json(result, { headers: noStore }) : empty(502);
   } catch {

@@ -19,7 +19,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}${analyticsHost}${managedHosts}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob:${analyticsHost}`,
   "font-src 'self'",
   `connect-src 'self'${dev ? " ws: wss:" : ""}${analyticsHost}`,
   "worker-src 'self' blob:",

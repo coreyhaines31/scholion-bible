@@ -154,3 +154,48 @@ it("allows only the requested libraries and enforces their privacy attributes", 
   );
   expect(JSON.stringify(result)).not.toMatch(/other.example|inlineCode|secret/);
 });
+
+it("retains only bounded collector status metadata for TracerKit delivery health", () => {
+  const result = safeTracerkitBatch(
+    {
+      k: keys.tracerkit,
+      b: [
+        {
+          t: id,
+          k: "loaded",
+          s: id,
+          ts: event.ts,
+          u: url,
+          m: {
+            via: "collector",
+            status: 202,
+            message: "secret",
+            identity: "private",
+          },
+        },
+        {
+          t: id,
+          k: "error",
+          s: id,
+          ts: event.ts,
+          u: url,
+          m: { via: "script", message: "secret" },
+        },
+        {
+          t: id,
+          k: "error",
+          s: id,
+          ts: event.ts,
+          u: url,
+          m: { via: "collector", status: "secret" },
+        },
+      ],
+    },
+    keys.tracerkit,
+  );
+  expect(result?.b).toHaveLength(3);
+  expect(result?.b[0]?.m).toEqual({ via: "collector", status: 202 });
+  expect(result?.b[1]?.m).toBeUndefined();
+  expect(result?.b[2]?.m).toBeUndefined();
+  expect(JSON.stringify(result)).not.toMatch(/secret|private|message|identity/);
+});
