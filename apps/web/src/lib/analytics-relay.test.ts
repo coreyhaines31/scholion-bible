@@ -199,3 +199,19 @@ it("sanitizes tag-health traffic on the TracerKit ingest route", async () => {
   expect(forwarded.b[0].u).toBe("https://scholionbible.com/bible/bsb/john/1");
   expect(JSON.stringify(forwarded)).not.toMatch(/identity|private|#notes/);
 });
+
+it("preserves Headstream acceptance status without exposing the upstream body", async () => {
+  const send = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(
+      Response.json({ private: "upstream response" }, { status: 202 }),
+    );
+  const response = await analyticsResponse(request(), path, env, send);
+  expect(response.status).toBe(202);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(await response.text()).toBe("");
+  send.mockResolvedValue(new Response(null, { status: 204 }));
+  expect((await analyticsResponse(request(), path, env, send)).status).toBe(
+    204,
+  );
+});

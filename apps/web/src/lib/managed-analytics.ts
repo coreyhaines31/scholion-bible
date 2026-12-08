@@ -39,6 +39,10 @@ export function referringOrigin(raw: string) {
 
 const opaqueId = z.string().regex(/^[a-f0-9-]{16,64}$/i);
 const timestamp = z.number().int().positive();
+const collectorReceipt = z.object({
+  via: z.literal("collector"),
+  status: z.number().int().min(100).max(599).optional(),
+});
 const beacon = z.object({
   t: z.uuid(),
   k: z.enum(["loaded", "fired", "error"]),
@@ -47,6 +51,7 @@ const beacon = z.object({
   ts: timestamp,
   e: z.enum(["pageview", "routechange"]).optional(),
   eid: opaqueId.optional(),
+  m: z.unknown().optional(),
 });
 const touch = z.object({
   u: z.string().max(4096),
@@ -92,8 +97,12 @@ export function safeTracerkitBatch(raw: unknown, key: string) {
   const b = batch.b.flatMap((value) => {
     const result = beacon.safeParse(value);
     if (!result.success) return [];
-    const u = publicAnalyticsUrl(result.data.u);
-    return u ? [{ ...result.data, u }] : [];
+    const { m, ...event } = result.data;
+    const u = publicAnalyticsUrl(event.u);
+    const receipt = collectorReceipt.safeParse(m);
+    return u
+      ? [{ ...event, u, ...(receipt.success ? { m: receipt.data } : {}) }]
+      : [];
   });
   const u = batch.tc && publicAnalyticsUrl(batch.tc.u);
   const tc =
