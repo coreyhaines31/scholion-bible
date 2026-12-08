@@ -14,7 +14,7 @@ Created or confirmed December 7, 2026, under the existing provider accounts; no 
 
 The published TracerKit configuration contains exactly two enabled, unproxied, pageload script tags: Headstream `d2f39b33-dd4b-492b-b7c7-3ae1dbedde0c` and Fathom `2933da78-7fce-4fe4-b192-fce315680ac2`. Both use afterInteractive/head and consent none. Headstream points at the local sanitizing endpoint, permits only the reviewed public paths, and disables heatmaps, outbound links, downloads and not-found capture. Fathom is manual, restricted to the canonical hostname, and honors DNT.
 
-The public site's production environment has not been changed. The integration is prepared on `feature/69-managed-analytics` for public draft-PR review. Production release remains an approval step. Provider configuration is complete; live delivery is not verified.
+Managed analytics is configured for the canonical production site. Releases go through `development` to `main`; live collector responses and provider dashboards are part of release verification. Loading an SDK alone does not establish pageview delivery.
 
 ## Configuration
 
@@ -34,7 +34,9 @@ Only valid canonical reader and lexical paths, discovery, About and credits are 
 
 TracerKit and Headstream normally include raw URLs. Here their collector traffic goes through `/api/analytics`, which removes queries, fragments, referring-page paths, identities and unknown properties before export. TracerKit receives opaque IDs and whether the requested tags loaded/fired/failed; Headstream receives pageviews with anonymous browser/session IDs. Cookies and authorization headers are never forwarded. On production Vercel, Headstream can receive the trusted request IP and browser User-Agent for traffic classification. Browser CSP blocks direct requests to these two collectors, preserving the relay boundary.
 
-Fathom is called with a clean canonical URL and referring origin. Its SDK separately reads some query parameters, so the integration skips Fathom pageviews whenever the page has a query string. Headstream can still count these eligible visits after relay sanitization. This deliberately makes the providers' totals differ. Fragments are never supplied. No dummy public IDs may be used in live QA.
+The Headstream relay preserves the upstream success status and discards its body. TracerKit recognizes Headstream's `202` as delivery; converting it to `204` incorrectly reports a collector error. Tag-health metadata permits only the fixed `via: "collector"` marker and an optional integer HTTP status from 100 through 599. Free-form error messages and arbitrary metadata remain excluded.
+
+Fathom is called with a clean canonical URL and referring origin. Its SDK sends pageviews as images, so configured production permits `https://cdn.usefathom.com` in both `img-src` and `connect-src`. Its SDK separately reads some query parameters, so the integration skips Fathom pageviews whenever the page has a query string. Headstream can still count these eligible visits after relay sanitization. This deliberately makes the providers' totals differ. Fragments are never supplied. No dummy public IDs may be used in live QA.
 
 ## Rollout and rollback
 
@@ -58,6 +60,6 @@ Local Node 22 production verification on December 7:
 - HTTPS collector checks returned 204 for DNT/GPC and 403 for a foreign Origin. The initial HTTP harness reached the expected HTTPS redirect; the corrected checks used HTTPS directly. Aside lacks `addInitScript`, so browser-flag simulation was unavailable; opt-out policy and relay behavior were verified by unit/HTTP checks.
 - The initial full build failed during prerendering with ENOSPC. Disk Forecast moved only eligible rebuildable output/caches, skipped in-use files, and reclaimed 3.8 GB after Corey approved emptying Trash. The complete build then passed.
 
-The published provider config was checked separately and contains the expected two scripts and privacy attributes. Live provider receipts still require the approved code release and production configuration; these local checks do not establish live delivery.
+The published provider config was checked separately and contains the expected two scripts and privacy attributes. These local checks do not establish live delivery; production verification must also confirm Fathom's image request and Headstream's accepted collector response in a real browser, followed by provider dashboard receipts.
 
 The feature incorporates development through `1498280fb`, including the later SEO and Search Console work. Format, lint, typecheck and all 58 unit tests passed after that merge. The PR CI runs the complete combined pipeline; its checks are the release-review source for the merged snapshot.
