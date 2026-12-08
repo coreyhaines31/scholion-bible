@@ -54,21 +54,11 @@
 .app-toolbar-start {
   gap: 2px;
 }
-.sidebar-toggle[aria-expanded="true"] {
-  color: var(--ink);
-}
 /* Below 360px the mark would collide with the centered passage picker. */
 @media (max-width: 359px) {
   .app-toolbar-start .toolbar-brand {
     display: none;
   }
-}
-/* The first tour step points at the sidebar toggle. */
-.app-shell:has(.tour-coach[data-step="0"][data-expanded="true"])
-  .sidebar-toggle {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: var(--accent-soft);
 }
 .navigation-pane-inner {
   display: flex;
@@ -1065,6 +1055,10 @@
 .app-shell :is(button, a, input, select, textarea):focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent);
   outline-offset: 2px;
+}
+/* Header controls sit beside the logo, so their focus ring stays neutral. */
+.app-header :is(.icon-button, .toolbar-brand):focus-visible {
+  outline-color: var(--muted);
 }
 .app-shell .search-form:focus-within {
   border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
