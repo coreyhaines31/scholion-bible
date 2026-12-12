@@ -127,6 +127,29 @@ export default function About() {
           Sources, licenses & edition notes
         </a>
       </section>
+      <section className="about-section" id="more-from-corey">
+        <h2>More from Corey.</h2>
+        <p>
+          I&apos;m Corey Haines. I run Conversion Factory, a marketing agency
+          for B2B SaaS companies, and I write Swipe Files, a newsletter where I
+          break down real-world marketing strategies. I build software products
+          on the side because I can&apos;t help myself.
+        </p>
+        <p>
+          A few other things I&apos;ve made for churches and Bible readers:{" "}
+          <a href="https://biblehistorychart.org/">Bible History Chart</a>, an
+          interactive Bible timeline;{" "}
+          <a href="https://knowmygifts.com/">Spiritual Gifts</a>, custom
+          spiritual gifts tests for churches; and{" "}
+          <a href="https://milestonemeter.com/">Milestone Meter</a>, live
+          fundraising progress for churches.
+        </p>
+        <p>
+          You can read more about me at <a href="https://corey.co/">corey.co</a>{" "}
+          or see{" "}
+          <a href="https://corey.co/projects">everything I&apos;m building</a>.
+        </p>
+      </section>
     </main>
   );
 }
