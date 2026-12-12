@@ -334,7 +334,9 @@ export function Footer() {
       </div>
       {/* Corey's other church & Bible tools and the corey.co hub. Plain followed links, same tab. */}
       <nav className="footer-family" aria-label="More church & Bible tools">
-        <span className="footer-family-heading">More church &amp; Bible tools</span>
+        <span className="footer-family-heading">
+          More church &amp; Bible tools
+        </span>
         <div className="footer-links">
           <a href="https://knowmygifts.com/">Spiritual Gifts</a>
           <a href="https://milestonemeter.com/">Milestone Meter</a>
@@ -343,7 +345,9 @@ export function Footer() {
         </div>
         <div className="footer-links">
           <a href="https://corey.co/">Built by Corey Haines</a>
-          <a href="https://corey.co/projects#church-bible-tools">More of my projects</a>
+          <a href="https://corey.co/projects#church-bible-tools">
+            More of my projects
+          </a>
         </div>
       </nav>
     </footer>

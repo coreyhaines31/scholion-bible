@@ -145,8 +145,8 @@ export default function About() {
           fundraising progress for churches.
         </p>
         <p>
-          You can read more about me at{" "}
-          <a href="https://corey.co/">corey.co</a> or see{" "}
+          You can read more about me at <a href="https://corey.co/">corey.co</a>{" "}
+          or see{" "}
           <a href="https://corey.co/projects">everything I&apos;m building</a>.
         </p>
       </section>
