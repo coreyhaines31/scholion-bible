@@ -132,22 +132,14 @@ export default function About() {
         <p>
           I&apos;m Corey Haines. I run Conversion Factory, a marketing agency
           for B2B SaaS companies, and I write Swipe Files, a newsletter where I
-          break down real-world marketing strategies. I build software products
-          on the side because I can&apos;t help myself.
+          break down real-world marketing strategies. I also build software, and
+          my faith shows up in what I build, like Scholion. You can read more
+          about me at <a href="https://corey.co/">corey.co</a>, along with{" "}
+          <a href="https://corey.co/projects">everything I&apos;ve built</a>.
         </p>
         <p>
-          A few other things I&apos;ve made for churches and Bible readers:{" "}
-          <a href="https://biblehistorychart.org/">Bible History Chart</a>, an
-          interactive Bible timeline;{" "}
-          <a href="https://knowmygifts.com/">Spiritual Gifts</a>, custom
-          spiritual gifts tests for churches; and{" "}
-          <a href="https://milestonemeter.com/">Milestone Meter</a>, live
-          fundraising progress for churches.
-        </p>
-        <p>
-          You can read more about me at <a href="https://corey.co/">corey.co</a>{" "}
-          or see{" "}
-          <a href="https://corey.co/projects">everything I&apos;m building</a>.
+          If I can make a full-time living building tools that help churches
+          expand the Kingdom of God, that&apos;s mission accomplished for me.
         </p>
       </section>
     </main>
