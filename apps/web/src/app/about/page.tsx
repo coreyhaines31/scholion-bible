@@ -127,6 +127,21 @@ export default function About() {
           Sources, licenses & edition notes
         </a>
       </section>
+      <section className="about-section" id="more-from-corey">
+        <h2>More from Corey.</h2>
+        <p>
+          I&apos;m Corey Haines. I run Conversion Factory, a marketing agency
+          for B2B SaaS companies, and I write Swipe Files, a newsletter where I
+          break down real-world marketing strategies. I also build software, and
+          my faith shows up in what I build, like Scholion. You can read more
+          about me at <a href="https://corey.co/">corey.co</a>, along with{" "}
+          <a href="https://corey.co/projects">everything I&apos;ve built</a>.
+        </p>
+        <p>
+          If I can make a full-time living building tools that help churches
+          expand the Kingdom of God, that&apos;s mission accomplished for me.
+        </p>
+      </section>
     </main>
   );
 }
