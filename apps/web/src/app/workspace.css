@@ -1224,7 +1224,9 @@
   outline-offset: -2px;
 }
 @media (hover: hover) {
-  .navigation-body > nav:not(.book-navigation) a:not([aria-current]):not(:active):hover {
+  .navigation-body
+    > nav:not(.book-navigation)
+    a:not([aria-current]):not(:active):hover {
     background: var(--subtle);
     color: var(--ink);
   }
@@ -1234,7 +1236,10 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .navigation-body > nav a > svg {
-    transition: color 140ms ease-out, scale 160ms ease-out, rotate 160ms ease-out;
+    transition:
+      color 140ms ease-out,
+      scale 160ms ease-out,
+      rotate 160ms ease-out;
   }
   @media (hover: hover) {
     .navigation-body > nav a:hover > svg {
