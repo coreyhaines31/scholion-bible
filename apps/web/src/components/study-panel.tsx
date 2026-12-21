@@ -88,6 +88,10 @@ export function StudyPanel({
   useEffect(() => {
     if (focusOnOpen) close.current?.focus({ preventScroll: true });
   }, [focusOnOpen]);
+  // A different tool starts at its top, not where the last one was scrolled.
+  useEffect(() => {
+    panel.current?.scrollTo({ top: 0 });
+  }, [tab]);
   const tokens =
       language.verses.find((verse) => verse.verse === selected.verse)?.tokens ??
       [],

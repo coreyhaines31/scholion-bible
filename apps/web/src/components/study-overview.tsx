@@ -52,8 +52,16 @@ function excerpt(data: CommentaryChapter, verse: number) {
   const section = data.sections.find(
     (item) => item.startVerse <= verse && item.endVerse >= verse,
   );
-  const text = section?.paragraphs.find((paragraph) => paragraph.length > 60);
-  if (!section || !text) return null;
+  if (!section) return null;
+  // Henry quotes the passage ("1 In the beginning…") before commenting on it;
+  // what follows the quotation is about these verses, not the book.
+  const quoted = section.paragraphs.findIndex((item) => /^\d+\s/.test(item));
+  const prose = (from: number) =>
+    section.paragraphs
+      .slice(from)
+      .find((item) => item.length > 60 && !/^\d+\s/.test(item));
+  const text = (quoted >= 0 && prose(quoted + 1)) || prose(0);
+  if (!text) return null;
   return {
     title: section.title,
     text:
