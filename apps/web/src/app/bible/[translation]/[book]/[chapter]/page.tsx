@@ -9,7 +9,11 @@ import {
   type Translation,
   studyAvailable,
 } from "@/lib/model";
-import { getChapter, getLanguage } from "@/lib/data.server";
+import {
+  getChapter,
+  getChapterPlaceNames,
+  getLanguage,
+} from "@/lib/data.server";
 import { canonicalBible } from "@/lib/canonical";
 import { seoMetadata } from "@/lib/seo.server";
 type Props = {
@@ -48,11 +52,12 @@ export default async function ChapterPage({ params }: Props) {
     permanentRedirect(canonical.path);
   const { book, chapter, translation } = canonical,
     supported = studyAvailable(translation, book.slug),
-    [primary, language] = await Promise.all([
+    [primary, language, places] = await Promise.all([
       getChapter(translation, book.slug, chapter),
       supported
         ? getLanguage(book.slug, chapter)
         : Promise.resolve({ book: book.slug, chapter, verses: [] }),
+      supported ? getChapterPlaceNames(book.slug, chapter) : [],
     ]);
   return (
     <>
@@ -64,6 +69,7 @@ export default async function ChapterPage({ params }: Props) {
         translation={translation}
         language={language}
         chapters={{ [translation]: primary }}
+        places={places}
         context={
           supported ? (
             <ChapterContext

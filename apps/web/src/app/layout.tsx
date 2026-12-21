@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./workspace.css";
+import "./study.css";
 import { OfflineRegistration } from "@/components/offline-registration";
 import { AppShell } from "@/components/shell";
 import { appearanceScript } from "@/components/appearance";
