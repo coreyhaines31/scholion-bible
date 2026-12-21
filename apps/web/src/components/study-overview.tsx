@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { passageHeading } from "@/lib/commentary";
+import { overviewWords } from "@/lib/interlinear";
 import {
   books,
   chapterHref,
@@ -155,15 +156,9 @@ export function StudyOverview({
     alternate ? () => loadChapter(alternate, book, chapter) : null,
     `${alternate}:${book}.${chapter}`,
   );
-  // Each lexical entry once, in original-language order.
-  const words = [...tokens]
-    .filter((token) => token[2] && lexicalId(token))
-    .sort((a, b) => a[1] - b[1] || a[0] - b[0])
-    .filter(
-      (token, index, all) =>
-        all.findIndex((other) => lexicalId(other) === lexicalId(token)) ===
-        index,
-    );
+  const [expanded, setExpanded] = useState(false);
+  const { all, preview } = overviewWords(tokens);
+  const words = expanded ? all : preview;
   const [references, commentary] = sources.value ?? [];
   const rows = references?.verses[String(verse)] ?? [],
     henry = commentary ? excerpt(commentary, verse) : null,
@@ -189,6 +184,7 @@ export function StudyOverview({
               <li key={token[0]}>
                 <button
                   className="word-chip"
+                  title={`Strong’s ${lexicalId(token)}`}
                   onClick={() => onWord(token)}
                   aria-label={`Study ${token[2]}, ${lexicalId(token)}: ${token[6] || token[3]}`}
                 >
@@ -199,10 +195,9 @@ export function StudyOverview({
                   >
                     {token[2]}
                   </span>
-                  <span className="word-chip-id">{lexicalId(token)}</span>
-                  {token[6] && (
-                    <span className="word-chip-gloss">{token[6]}</span>
-                  )}
+                  <span className="word-chip-gloss">
+                    {token[6] || token[3]}
+                  </span>
                 </button>
               </li>
             ))}
@@ -211,6 +206,15 @@ export function StudyOverview({
           <p className="quiet-note">
             No original-language words are aligned to this verse.
           </p>
+        )}
+        {all.length > preview.length && (
+          <button
+            className="text-link"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? "Show fewer words" : `Show all ${all.length} words`}
+          </button>
         )}
       </section>
 
@@ -239,10 +243,10 @@ export function StudyOverview({
       </section>
 
       {alternate && (
-        <section aria-labelledby="overview-compare">
-          <h4 id="overview-compare">
-            In the {translations[alternate].replace(/^The /, "")}
-          </h4>
+        <details className="overview-edition">
+          <summary>
+            Compare with {translations[alternate].replace(/^The /, "")}
+          </summary>
           {compared.error ? (
             <p className="quiet-note">{compared.error}</p>
           ) : !compared.value ? (
@@ -261,7 +265,7 @@ export function StudyOverview({
               Compare the chapter side by side
             </button>
           )}
-        </section>
+        </details>
       )}
 
       <section aria-labelledby="overview-references">
@@ -273,7 +277,7 @@ export function StudyOverview({
         ) : rows.length ? (
           <>
             <ul className="overview-references">
-              {rows.slice(0, 5).map((row, index) => (
+              {rows.slice(0, 3).map((row, index) => (
                 <TopReference
                   key={index}
                   row={row}
@@ -283,7 +287,9 @@ export function StudyOverview({
               ))}
             </ul>
             <button className="text-link" onClick={() => onTab("references")}>
-              See all {rows.length} references
+              {rows.length > 3
+                ? `See all ${rows.length} references`
+                : "Open References"}
             </button>
           </>
         ) : (

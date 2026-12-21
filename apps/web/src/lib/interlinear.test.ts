@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { interlinearVerse } from "./interlinear";
+import { interlinearVerse, overviewWords } from "./interlinear";
 import type { LanguageChapter } from "./model";
 
 const chapter = (book: string, number: number) =>
@@ -15,6 +15,29 @@ const chapter = (book: string, number: number) =>
   ) as LanguageChapter;
 
 describe("interlinear order", () => {
+  it("previews distinct content words and preserves the full word list", () => {
+    const { preview, all } = overviewWords(chapter("john", 1).verses[0].tokens);
+    expect(preview.map((token) => token[6])).toEqual([
+      "the beginning",
+      "was",
+      "Word",
+      "God",
+    ]);
+    expect(all).toHaveLength(8);
+    expect(all[0][6]).toBe("In");
+    expect(
+      overviewWords(chapter("genesis", 1).verses[0].tokens).preview.map(
+        (token) => token[6],
+      ),
+    ).toEqual([
+      "In the beginning",
+      "created",
+      "God",
+      "the heavens",
+      "the earth",
+    ]);
+  });
+
   it("reads Hebrew in source order, right to left, not in English alignment order", () => {
     const verse = interlinearVerse(chapter("genesis", 1).verses[0].tokens);
     expect(verse.direction).toBe("rtl");
