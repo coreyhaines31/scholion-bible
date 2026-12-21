@@ -57,7 +57,7 @@ export function WordStudy({
         {id && reference && reference.verse > 0 && (
           <CollectButton
             className="text-link collect-inline"
-            label="Collect"
+            label="Add to collection"
             item={{
               kind: "word",
               lexicalId: id.toUpperCase(),

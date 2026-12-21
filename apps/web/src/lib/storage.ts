@@ -155,6 +155,10 @@ export async function updateCollection(
   const current = await tx.store.get(id);
   if (!current || current.type !== "collection")
     throw new Error("This collection is no longer available.");
+  if (current.archived)
+    throw new Error(
+      "This collection is archived. Restore it in the library first.",
+    );
   const next = update(current);
   if (next.items.length > MAX_COLLECTION_ITEMS)
     throw new Error(`A collection holds up to ${MAX_COLLECTION_ITEMS} items.`);

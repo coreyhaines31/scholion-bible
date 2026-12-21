@@ -1,5 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import "./collections.css";
+import { AppLink } from "./app-link";
 import {
   Archive,
   Check,
@@ -32,10 +34,12 @@ import {
 export function CollectionCard({
   collection,
   archived,
+  selected,
   onMessage,
 }: {
   collection: CollectionRecord;
   archived: boolean;
+  selected: boolean;
   onMessage: (message: string) => void;
 }) {
   const [renaming, setRenaming] = useState(false),
@@ -53,7 +57,10 @@ export function CollectionCard({
     }
   }
   return (
-    <article className="library-item collection-card">
+    <article
+      className="library-item collection-card"
+      aria-current={selected || undefined}
+    >
       <div>
         <p className="eyebrow">
           Collection · {collection.items.length}{" "}
@@ -245,58 +252,58 @@ export function NewCollection({
 export function CollectButton({
   item,
   label,
+  bookmark,
   className = "icon-button",
   onDone,
 }: {
   item: NewCollectionItem;
   label?: string;
+  bookmark?: ReactNode;
   className?: string;
   onDone?: () => void;
 }) {
   const { id, trigger, content, position } = usePopover("center");
   const { records, error } = useRecords<CollectionRecord>("collection"),
     [name, setName] = useState(""),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState<ReactNode>(null);
   const collections = [...records].sort((a, b) =>
     b.modifiedAt.localeCompare(a.modifiedAt),
   );
   const saved = collections.filter((collection) => hasItem(collection, item));
   const what = itemLabel(item);
-  async function toggle(collection: CollectionRecord) {
+  const action = bookmark ? "Save" : "Add to collection";
+  async function toggle(collection?: CollectionRecord) {
     try {
-      const present = hasItem(collection, item);
-      await updateCollection(collection.id, (current) => {
-        const existing = current.items.find(
-          (entry) => itemKey(entry) === itemKey(item),
-        );
+      const target = collection ?? (await createCollection(name));
+      const existing = target.items.find(
+        (entry) => itemKey(entry) === itemKey(item),
+      );
+      await updateCollection(target.id, (current) => {
         return existing
           ? removeItem(current, existing.id)
           : addItem(current, item);
       });
+      if (!collection) setName("");
       setMessage(
-        present
-          ? `Removed from ${collection.name}.`
-          : `Added to ${collection.name}.`,
+        existing ? (
+          `Removed from ${target.name}.`
+        ) : (
+          <>
+            Saved to {target.name} ·{" "}
+            <AppLink
+              className="text-link"
+              href={`/library?collection=${encodeURIComponent(target.id)}`}
+            >
+              View
+            </AppLink>
+          </>
+        ),
       );
     } catch (error) {
       setMessage(
         error instanceof Error
           ? error.message
           : "The collection couldn’t be updated.",
-      );
-    }
-  }
-  async function create() {
-    try {
-      const created = await createCollection(name);
-      await updateCollection(created.id, (current) => addItem(current, item));
-      setName("");
-      setMessage(`Added to ${created.name}.`);
-    } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "The collection couldn’t be created.",
       );
     }
   }
@@ -307,11 +314,11 @@ export function CollectButton({
         type="button"
         className={className}
         popoverTarget={id}
-        aria-label={`Add ${what} to a collection`}
+        aria-label={`${action}: ${what}`}
         title={
           saved.length
             ? `In ${saved.length} collection${saved.length === 1 ? "" : "s"}`
-            : "Add to a collection"
+            : action
         }
         data-saved={saved.length > 0 || undefined}
       >
@@ -323,7 +330,7 @@ export function CollectButton({
         ref={content}
         popover="auto"
         role="dialog"
-        aria-label="Add to a collection"
+        aria-label={action}
         className="reader-popover collect-popover"
         onToggle={(event) => {
           position();
@@ -333,8 +340,19 @@ export function CollectButton({
           }
         }}
       >
-        <p className="eyebrow">Collect</p>
         <p className="collect-subject">{what}</p>
+        {bookmark && (
+          <div className="collect-bookmark">
+            {bookmark}
+            <p className="collect-hint">
+              Find this verse under Bookmarks in your library.
+            </p>
+          </div>
+        )}
+        <p className="eyebrow">Add to collection</p>
+        <p className="collect-hint">
+          Group verses, words, notes and trails by topic.
+        </p>
         {error ? (
           <p className="form-message" role="status">
             {error}
@@ -386,7 +404,7 @@ export function CollectButton({
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     event.preventDefault();
-                    if (name.trim()) create();
+                    if (name.trim()) toggle();
                   }
                 }}
               />
@@ -396,14 +414,14 @@ export function CollectButton({
                 aria-label="Create collection and add"
                 title="Create and add"
                 disabled={!name.trim()}
-                onClick={create}
+                onClick={() => toggle()}
               >
                 <Plus size={17} />
               </button>
             </div>
           </>
         )}
-        <p className="form-message" role="status">
+        <p className="form-message collect-status" role="status">
           {message}
         </p>
       </div>
