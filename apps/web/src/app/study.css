@@ -202,10 +202,12 @@
   }
 }
 
-/* Floating verse toolbar */
+/* Reserve space below the reader so actions never obscure neighboring lines. */
 .verse-toolbar {
-  position: fixed;
-  z-index: 40;
+  flex: none;
+  align-self: center;
+  max-width: calc(100% - 16px);
+  margin: 8px 0 calc(12px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -223,10 +225,18 @@
     transform: translateY(4px);
   }
 }
+.toolbar-reference {
+  padding: 0 0.75rem;
+  border-right: 1px solid var(--line);
+  color: var(--muted);
+  font: 0.8125rem var(--sans);
+}
 .verse-toolbar-row,
 .highlight-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 2px;
 }
 .verse-toolbar-row > button,
@@ -273,13 +283,9 @@
 }
 @media (max-width: 760px) {
   .verse-toolbar {
-    left: 50% !important;
-    top: auto !important;
-    bottom: calc(14px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    max-width: calc(100vw - 16px);
     animation: none;
   }
+  .toolbar-reference,
   .verse-toolbar[data-panel] {
     display: none;
   }

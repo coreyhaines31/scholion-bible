@@ -339,11 +339,7 @@ export function TrailBar({
   );
 }
 
-/**
- * Highlight, note, copy, study and collect for the selected verse. It sits
- * just above the verse (below it near the top of the screen), and becomes a
- * bottom bar on phones. Arrow keys move between actions; Esc closes it.
- */
+/** Verse actions sit outside the scrolling passage. */
 export function VerseToolbar({
   anchor,
   verse,
@@ -382,39 +378,8 @@ export function VerseToolbar({
     [status, setStatus] = useState("");
   const name = `${findBook(book, translation)?.name ?? book} ${chapter}:${label}`;
   useLayoutEffect(() => {
-    function place() {
-      const element = document.getElementById(`v${anchor}`),
-        toolbar = bar.current;
-      if (!element || !toolbar) return;
-      if (window.matchMedia("(max-width: 760px)").matches) {
-        toolbar.style.top = toolbar.style.left = "";
-        return;
-      }
-      const rects = Array.from(element.getClientRects()),
-        first = rects[0],
-        last = rects.at(-1);
-      if (!first || !last) return;
-      const height = toolbar.offsetHeight,
-        width = toolbar.offsetWidth,
-        header = 72;
-      const top =
-        first.top - height - 10 > header
-          ? first.top - height - 10
-          : last.bottom + 10;
-      toolbar.style.top = `${Math.max(header, Math.min(top, window.innerHeight - height - 12))}px`;
-      toolbar.style.left = `${Math.max(12, Math.min(first.left - 8, window.innerWidth - width - 12))}px`;
-    }
-    place();
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    const observer = new ResizeObserver(place);
-    if (bar.current) observer.observe(bar.current);
-    return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-      observer.disconnect();
-    };
-  }, [anchor, colors]);
+    document.getElementById(`v${anchor}`)?.scrollIntoView({ block: "nearest" });
+  }, [anchor]);
   useEffect(() => {
     if (focusOnOpen)
       bar.current?.querySelector("button")?.focus({ preventScroll: true });
@@ -480,6 +445,7 @@ export function VerseToolbar({
       }}
     >
       <div className="verse-toolbar-row">
+        <span className="toolbar-reference">{name}</span>
         {colors ? (
           <span
             className="highlight-row"
