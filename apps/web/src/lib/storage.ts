@@ -39,8 +39,22 @@ export type BookmarkRecord = {
   translation: Translation;
   modifiedAt: string;
 };
+type PassageReference = { book: string; chapter: number; verse: number };
+export type CollectionItem = { id: string; addedAt: string } & (
+  | ({ kind: "verse" } & PassageReference & EditionReference)
+  | ({ kind: "word"; lexicalId: string; word: string } & PassageReference)
+  | ({ kind: "note"; noteId: string } & PassageReference & EditionReference)
+  | { kind: "trail"; stops: PassageReference[] }
+);
+export type CollectionRecord = {
+  id: string;
+  type: "collection";
+  name: string;
+  items: CollectionItem[];
+  modifiedAt: string;
+};
 export type StudyRecord = (
-  SavedPlan | NoteRecord | HighlightRecord | BookmarkRecord
+  SavedPlan | NoteRecord | HighlightRecord | BookmarkRecord | CollectionRecord
 ) & { archived?: boolean };
 type StudyDatabase = DBSchema & {
   entries: { key: string; value: StudyRecord; indexes: { type: string } };
@@ -130,6 +144,35 @@ export async function updateSavedPlan(
   await tx.store.put(update(current));
   await tx.done;
   notifyDataChanged();
+}
+export const MAX_COLLECTION_ITEMS = 500;
+export async function updateCollection(
+  id: string,
+  update: (collection: CollectionRecord) => CollectionRecord,
+) {
+  const db = await database(),
+    tx = db.transaction("entries", "readwrite");
+  const current = await tx.store.get(id);
+  if (!current || current.type !== "collection")
+    throw new Error("This collection is no longer available.");
+  const next = update(current);
+  if (next.items.length > MAX_COLLECTION_ITEMS)
+    throw new Error(`A collection holds up to ${MAX_COLLECTION_ITEMS} items.`);
+  await tx.store.put({ ...next, modifiedAt: new Date().toISOString() });
+  await tx.done;
+  notifyDataChanged();
+}
+export async function createCollection(name: string) {
+  const record: CollectionRecord = {
+    id: `collection:${crypto.randomUUID()}`,
+    type: "collection",
+    name: name.trim().slice(0, 80),
+    items: [],
+    modifiedAt: new Date().toISOString(),
+  };
+  if (!record.name) throw new Error("Name the collection first.");
+  await putRecord(record);
+  return record;
 }
 export async function saveNote(note: NoteRecord, expectedModifiedAt?: string) {
   const db = await database(),
