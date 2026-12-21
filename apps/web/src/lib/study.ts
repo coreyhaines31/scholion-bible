@@ -1,5 +1,10 @@
 import type { LexiconGroup, PackedToken } from "./model";
 
+export function languageName(token: PackedToken) {
+  const language = token[12];
+  return language.charAt(0).toUpperCase() + language.slice(1);
+}
+
 const chunks = new Map<string, Promise<Record<string, LexiconGroup>>>();
 export function lexicalId(token: PackedToken) {
   return token[5][0] ?? token[9][0]?.replace(/[a-z]+$/i, "");

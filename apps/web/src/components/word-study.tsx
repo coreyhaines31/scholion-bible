@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { lexicalId, loadLexicon } from "@/lib/study";
+import { languageName, lexicalId, loadLexicon } from "@/lib/study";
 import {
   referenceHref,
   referenceLabel,
@@ -76,7 +76,7 @@ export function WordStudy({
       <dl className="word-facts">
         <div>
           <dt>Language</dt>
-          <dd>{token[12]}</dd>
+          <dd>{languageName(token)}</dd>
         </div>
         <div>
           <dt>Morphology</dt>

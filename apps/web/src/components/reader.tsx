@@ -41,7 +41,7 @@ import {
   type PackedToken,
 } from "@/lib/model";
 
-import { alignedSegments, lexicalId } from "@/lib/study";
+import { alignedSegments, languageName, lexicalId } from "@/lib/study";
 import {
   clearsSelection,
   isCurrentStudy,
@@ -130,8 +130,13 @@ export function Reader({
   const article = useRef<HTMLElement>(null);
   const interlinear =
     useStored(readingModeKey, "scholion-reading-mode") === "interlinear";
-  const hasWords =
-    supported && language.verses.some((row) => row.tokens.length > 0);
+  const languages = useMemo(() => {
+    const names = new Set<string>();
+    for (const row of language.verses)
+      for (const token of row.tokens) names.add(languageName(token));
+    return [...names].join(" or ");
+  }, [language]);
+  const hasWords = supported && !!languages;
   const interlinearReady = interlinear && hasWords;
   const matchers = useMemo(
     () => placeMatchers(supported ? (places ?? []) : []),
@@ -700,8 +705,7 @@ export function Reader({
             )}
             {supported && !parallel && (
               <ReaderLegend
-                testament={book.testament}
-                words={hasWords && translation === "bsb"}
+                language={translation === "bsb" ? languages : ""}
                 interlinear={interlinearReady}
               />
             )}

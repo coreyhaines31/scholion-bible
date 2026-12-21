@@ -96,24 +96,23 @@ export function learnedAction(action: "word" | "verse") {
 }
 /** One quiet line telling readers what the words do; dismissible. */
 export function ReaderLegend({
-  testament,
-  words,
+  language,
   interlinear,
 }: {
-  testament: string;
-  words: boolean;
+  language: string;
   interlinear: boolean;
 }) {
   const learned = useStored(hintKey, "scholion-hints");
   if (
     learned === "dismissed" ||
-    (learned === "verse" && !words && !interlinear)
+    (learned === "verse" && !language && !interlinear)
   )
     return null;
-  const language = testament === "OT" ? "Hebrew" : "Greek";
   const tips = [
     learned !== "word" &&
-      (interlinear ? "a word to study it" : words && `a word for ${language}`),
+      (interlinear
+        ? "a word to study it"
+        : language && `a word for ${language}`),
     learned !== "verse" && "a verse number for tools",
   ]
     .filter(Boolean)

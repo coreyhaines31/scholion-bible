@@ -26,6 +26,7 @@ import {
 import morphology from "../../../../data/packs/language/morphology.json";
 import { ChoiceSelect } from "./choice-select";
 import { isDismissSwipe } from "@/lib/study-selection";
+import { languageName } from "@/lib/study";
 
 export type Selection = {
   verse: number;
@@ -158,6 +159,11 @@ export function StudyPanel({
       language.verses.find((verse) => verse.verse === selected.verse)?.tokens ??
       [],
     token = selected.token;
+  const labels = {
+    study: "Overview",
+    word: token ? languageName(token) : "Language",
+    notes: "Notes",
+  };
   const current = available.find(
       (verse) =>
         verseAnchor(verse) === (selected.anchor ?? String(selected.verse)),
@@ -272,7 +278,7 @@ export function StudyPanel({
                 aria-pressed={tab === value}
                 onClick={() => navigate(value)}
               >
-                {value[0].toUpperCase() + value.slice(1)}
+                {labels[value]}
               </button>
             ))}
             <button
@@ -283,7 +289,7 @@ export function StudyPanel({
               }
               data-active={!!tool || undefined}
             >
-              {tool?.label ?? "More"} <ChevronDown size={14} />
+              More <ChevronDown size={14} />
             </button>
             <div
               ref={content}
@@ -317,7 +323,7 @@ export function StudyPanel({
             className="text-link study-back"
             onClick={() => navigate("study")}
           >
-            <ArrowLeft size={14} /> Back to Study
+            <ArrowLeft size={14} /> Back to Overview
           </button>
         )}
         {(tab === "study" || origin?.anchor === anchor) && (
@@ -403,6 +409,10 @@ export function StudyPanel({
           <>
             {token ? (
               <>
+                <p className="quiet-note">
+                  Select a word to explore its meaning and how it’s used in
+                  Scripture.
+                </p>
                 <WordStudy
                   key={token[0]}
                   token={token}
