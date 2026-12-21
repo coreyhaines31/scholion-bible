@@ -1,4 +1,12 @@
-import type { CommentaryChapter } from "./model";
+import type { CommentaryChapter, CommentarySection } from "./model";
+
+export function passageHeading(section: CommentarySection) {
+  // Opening sections can also contain the book title and contributor credits.
+  const quote = section.paragraphs.findIndex((line) => /^\d+\s/.test(line));
+  const heading = section.paragraphs[quote - 1];
+  return section.headings.includes(heading) ? heading : section.title;
+}
+
 export function commentaryExcerpt(commentary: CommentaryChapter) {
   for (const section of commentary.sections) {
     const text = section.paragraphs.find(

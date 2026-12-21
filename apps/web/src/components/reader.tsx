@@ -6,7 +6,9 @@ import {
   useEffect,
   useLayoutEffect,
   useCallback,
+  useMemo,
   type ReactNode,
+  type MouseEvent,
   Fragment,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -18,6 +20,7 @@ import {
   BookOpen,
   Ellipsis,
   Shuffle,
+  Languages,
 } from "lucide-react";
 import {
   chapterHref,
@@ -35,9 +38,10 @@ import {
   verseAnchor,
   verseLabel,
   findBook,
+  type PackedToken,
 } from "@/lib/model";
 
-import { alignedSegments, lexicalId } from "@/lib/study";
+import { alignedSegments, languageName, lexicalId } from "@/lib/study";
 import {
   clearsSelection,
   isCurrentStudy,
@@ -48,7 +52,25 @@ import { StudyPanel, type Selection, type StudyTab } from "./study-panel";
 import { AppearanceControls } from "./appearance";
 import { BookmarkButton } from "./personal-study";
 import { useRecords } from "@/lib/use-records";
-import type { HighlightRecord } from "@/lib/storage";
+import type { HighlightRecord, NoteRecord } from "@/lib/storage";
+import {
+  findPlaceMentions,
+  groupPlaces,
+  markPlaces,
+  placeMatchers,
+  type ChapterPlace,
+} from "@/lib/place-names";
+import { interlinearVerse } from "@/lib/interlinear";
+import { writePosition } from "@/lib/reading-position";
+import { store, useStored } from "@/lib/use-stored";
+import {
+  ChapterActivity,
+  ContinueReading,
+  learnedAction,
+  NoteMarks,
+  ReaderLegend,
+  VerseToolbar,
+} from "./reader-extras";
 import { useWorkspace } from "./workspace-context";
 import { PassagePicker } from "./passage-picker";
 import { AppLink } from "./app-link";
@@ -69,7 +91,10 @@ export type ReaderProps = {
   offlineMode?: boolean;
   context?: ReactNode;
   availableTranslations?: Translation[];
+  /** Place names this chapter's verses mention, for quiet map links. */
+  places?: ChapterPlace[];
 };
+const readingModeKey = "scholion.reading-mode.v1";
 export function Reader({
   book,
   chapter,
@@ -81,6 +106,7 @@ export function Reader({
   offlineMode = false,
   context,
   availableTranslations,
+  places,
 }: ReaderProps) {
   const supported = studyAvailable(translation, book.slug);
   const scope = annotationScope(translation, book.slug);
@@ -95,7 +121,47 @@ export function Reader({
   const [parallel, setParallel] = useState<Translation | "">("");
   const scriptureScroll = useRef<HTMLDivElement>(null);
   const comparisonAnchor = useRef<string | null>(null);
-  const [tab, setTab] = useState<StudyTab>("word");
+  const [tab, setTab] = useState<StudyTab>("study");
+  const [place, setPlace] = useState<string | undefined>();
+  const [toolbar, setToolbar] = useState<{
+    anchor: string;
+    focus: boolean;
+  } | null>(null);
+  const article = useRef<HTMLElement>(null);
+  const interlinear =
+    useStored(readingModeKey, "scholion-reading-mode") === "interlinear";
+  const languages = useMemo(() => {
+    const names = new Set<string>();
+    for (const row of language.verses)
+      for (const token of row.tokens) names.add(languageName(token));
+    return [...names].join(" or ");
+  }, [language]);
+  const hasWords = supported && !!languages;
+  const interlinearReady = interlinear && hasWords;
+  const matchers = useMemo(
+    () => placeMatchers(supported ? (places ?? []) : []),
+    [places, supported],
+  );
+  const { records: notes } = useRecords<NoteRecord>("note");
+  const noted = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const note of notes)
+      if (
+        note.book === book.slug &&
+        note.chapter === chapter &&
+        note.translation === scope
+      ) {
+        const anchor = note.anchor ?? String(note.verse);
+        counts.set(anchor, (counts.get(anchor) ?? 0) + 1);
+      }
+    return primary.verses.flatMap((verse) => {
+      const count = counts.get(verseAnchor(verse));
+      return count
+        ? [{ anchor: verseAnchor(verse), verse: verse.verse, count }]
+        : [];
+    });
+  }, [notes, book.slug, chapter, scope, primary.verses]);
+  const noteCounts = new Map(noted.map((note) => [note.anchor, note.count]));
   const { records: highlights } = useRecords<HighlightRecord>("highlight");
   const highlight = (verse: Verse) =>
     highlights.find(
@@ -108,6 +174,48 @@ export function Reader({
   const [selected, setSelected] = useState<Selection | null>(null);
   const [focusStudy, setFocusStudy] = useState(false);
   const studyVisible = !!selected && pane === "study";
+  const selectedAnchor = selected
+    ? (selected.anchor ?? String(selected.verse))
+    : null;
+  const marked = (verse: Verse) =>
+    (studyVisible || !!toolbar) && selectedAnchor === verseAnchor(verse);
+  useEffect(() => {
+    if (homeMode) return;
+    const surfaces = ".verse-span, .parallel-verse, .interlinear-verse";
+    const initial = window.location.hash.match(
+      /^#(?:v|notes-)(\d+[a-z]*(?:-\d+[a-z]*)?)$/,
+    )?.[1];
+    writePosition({
+      book: book.slug,
+      chapter,
+      translation,
+      ...(initial ? { anchor: initial } : {}),
+    });
+    let timer: number | undefined;
+    function save() {
+      const rows = Array.from(document.querySelectorAll<HTMLElement>(surfaces));
+      const top = rows.find((row) => row.getBoundingClientRect().bottom > 140);
+      const anchor = top?.id.slice(1);
+      writePosition({
+        book: book.slug,
+        chapter,
+        translation,
+        ...(anchor && top !== rows[0] ? { anchor } : {}),
+      });
+    }
+    function scrolled() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(save, 600);
+    }
+    window.addEventListener("scroll", scrolled, {
+      capture: true,
+      passive: true,
+    });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", scrolled, { capture: true });
+    };
+  }, [homeMode, book.slug, chapter, translation]);
   useLayoutEffect(() => {
     if (studyVisible && selected)
       document
@@ -116,6 +224,7 @@ export function Reader({
   }, [studyVisible, selected]);
   const wordTrigger = useRef<HTMLElement | null>(null);
   function closeStudy() {
+    setToolbar(null);
     setPane(null);
     wordTrigger.current?.focus({ preventScroll: true });
   }
@@ -193,6 +302,7 @@ export function Reader({
     options.current?.scrollTo(0, 0);
   }, [menuView, options]);
   function showStudy(trigger: HTMLElement | null, focus = false) {
+    setToolbar(null);
     wordTrigger.current = trigger;
     setFocusStudy(focus);
     if (selected) {
@@ -212,8 +322,13 @@ export function Reader({
     const token = verse?.tokens.find((token) => lexicalId(token));
     if (!verse || !token) return false;
     setPane("study");
-    setTab("word");
-    setSelected({ verse: verse.verse, token });
+    setTab("study");
+    setSelected({
+      verse: verse.verse,
+      anchor: String(verse.verse),
+      label: String(verse.verse),
+      token,
+    });
     return true;
   }
   const previous = neighborChapter(book, chapter, -1, translation),
@@ -232,7 +347,7 @@ export function Reader({
       )
     : [];
   const alternate = comparable[0];
-  function changeComparison(value: Translation | "") {
+  function rememberReadingAnchor() {
     const surface = scriptureScroll.current;
     if (surface) {
       const bounds = surface.getBoundingClientRect();
@@ -252,11 +367,25 @@ export function Reader({
           ? focused
           : Array.from(
               surface.querySelectorAll<HTMLElement>(
-                ".verse-span, .parallel-verse",
+                ".verse-span, .parallel-verse, .interlinear-verse",
               ),
             ).find(visible);
       comparisonAnchor.current = anchor?.id ?? null;
     }
+  }
+  function toggleInterlinear() {
+    rememberReadingAnchor();
+    store(
+      readingModeKey,
+      interlinear && !parallel ? null : "interlinear",
+      "scholion-reading-mode",
+    );
+    setParallel("");
+    setToolbar(null);
+    options.current?.hidePopover();
+  }
+  function changeComparison(value: Translation | "") {
+    rememberReadingAnchor();
     setComparisonError("");
     setParallel(value);
   }
@@ -265,7 +394,7 @@ export function Reader({
       document
         .getElementById(comparisonAnchor.current)
         ?.scrollIntoView({ block: "nearest" });
-  }, [parallel, comparisons]);
+  }, [parallel, comparisons, interlinear]);
   useEffect(() => {
     if (!parallel || comparisons[parallel]) return;
     const controller = new AbortController();
@@ -288,59 +417,151 @@ export function Reader({
       });
     return () => controller.abort();
   }, [parallel, comparisons, book.slug, chapter]);
+  function studyWord(
+    event: MouseEvent<HTMLElement>,
+    verse: number,
+    token: PackedToken,
+  ) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    // A drag or double-click that selected text is not a toggle.
+    if (!window.getSelection()?.isCollapsed) return;
+    if (toggledOff({ kind: "word", token }, event.currentTarget)) return;
+    learnedAction("word");
+    wordTrigger.current = event.currentTarget;
+    setFocusStudy(event.detail === 0);
+    setToolbar(null);
+    setPane("study");
+    setTab("word");
+    setSelected({ verse, token });
+  }
+  function chooseVerse(event: MouseEvent<HTMLAnchorElement>, verse: Verse) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    const anchor = verseAnchor(verse);
+    if (toggledOff({ kind: "verse", anchor }, event.currentTarget)) {
+      setToolbar(null);
+      return;
+    }
+    if (!studyVisible && toolbar?.anchor === anchor) {
+      setToolbar(null);
+      return;
+    }
+    if (!homeMode)
+      window.history.replaceState(window.history.state, "", `#v${anchor}`);
+    learnedAction("verse");
+    wordTrigger.current = event.currentTarget;
+    setSelected({
+      verse: verse.verse,
+      anchor,
+      label: verseLabel(verse),
+      token:
+        language.verses.find((row) => row.verse === verse.verse)?.tokens[0] ??
+        null,
+    });
+    if (!supported) setTab("notes");
+    else if (studyVisible && tab === "word") setTab("study");
+    setToolbar(
+      studyVisible && window.matchMedia("(max-width: 760px)").matches
+        ? null
+        : { anchor, focus: event.detail === 0 },
+    );
+  }
+  function openPlace(
+    event: MouseEvent<HTMLButtonElement>,
+    verse: Verse,
+    id: string,
+    token?: PackedToken,
+  ) {
+    if (!window.getSelection()?.isCollapsed) return;
+    wordTrigger.current = event.currentTarget;
+    setFocusStudy(event.detail === 0);
+    setToolbar(null);
+    setPlace(id);
+    setPane("study");
+    setTab("places");
+    setSelected({
+      verse: verse.verse,
+      anchor: verseAnchor(verse),
+      label: verseLabel(verse),
+      token:
+        token ??
+        language.verses.find((row) => row.verse === verse.verse)?.tokens[0] ??
+        null,
+    });
+  }
+  function verseNumberLabel(verse: Verse) {
+    const count = noteCounts.get(verseAnchor(verse));
+    return `Verse ${verseLabel(verse)}${count ? `, ${count === 1 ? "has a note" : `has ${count} notes`}` : ""}: verse actions`;
+  }
   function verseText(verse: Verse) {
+    const segments = !verse.text
+      ? []
+      : translation === "bsb"
+        ? alignedSegments(
+            verse.text,
+            language.verses.find((row) => row.verse === verse.verse)?.tokens ??
+              [],
+          )
+        : [{ text: verse.text }];
+    const mentions =
+      verse.text && matchers.length
+        ? findPlaceMentions(verse.text, verse.verse, matchers)
+        : [];
+    const groups = groupPlaces(markPlaces(segments, mentions));
     return (
       <>
-        {(verse.text && translation === "bsb"
-          ? alignedSegments(
-              verse.text,
-              language.verses.find((row) => row.verse === verse.verse)
-                ?.tokens ?? [],
-            ).map((segment, index) => {
-              const id = segment.token && lexicalId(segment.token);
-              const active =
-                !!segment.token &&
-                isCurrentStudy(current, { kind: "word", token: segment.token });
-              return segment.token && id ? (
-                <a
-                  key={index}
-                  className={`study-word ${active ? "selected" : ""}`}
-                  href={`/strongs/${id.toLowerCase()}`}
-                  aria-label={`Study ${segment.text}: ${segment.token[2]}`}
-                  aria-current={active || undefined}
-                  title={active ? "Select again to clear" : undefined}
-                  onClick={(event) => {
-                    if (
-                      event.metaKey ||
-                      event.ctrlKey ||
-                      event.shiftKey ||
-                      event.altKey
-                    )
-                      return;
-                    event.preventDefault();
-                    // A drag or double-click that selected text is not a toggle.
-                    if (!window.getSelection()?.isCollapsed) return;
-                    if (
-                      toggledOff(
-                        { kind: "word", token: segment.token! },
-                        event.currentTarget,
-                      )
-                    )
-                      return;
-                    wordTrigger.current = event.currentTarget;
-                    setFocusStudy(event.detail === 0);
-                    setPane("study");
-                    setTab("word");
-                    setSelected({ verse: verse.verse, token: segment.token! });
-                  }}
-                >
-                  {segment.text}
-                </a>
-              ) : (
-                <span key={index}>{segment.text}</span>
-              );
-            })
-          : verse.text) || (
+        {(segments.length > 0 &&
+          (translation !== "bsb" && !mentions.length
+            ? verse.text
+            : groups.map((group, index) => {
+                if (group.kind === "place") {
+                  const name =
+                    places?.find((item) => item.id === group.place)?.name ??
+                    group.text;
+                  return (
+                    <button
+                      type="button"
+                      key={index}
+                      className="place-name"
+                      title={`${name.replace(/\s+\d+$/, "")} · place · open on the map`}
+                      aria-label={`${group.text}, place: open on the map`}
+                      onClick={(event) =>
+                        openPlace(event, verse, group.place, group.token)
+                      }
+                    >
+                      {group.text}
+                    </button>
+                  );
+                }
+                const segment = group.piece;
+                const id = segment.token && lexicalId(segment.token);
+                const active =
+                  !!segment.token &&
+                  isCurrentStudy(current, {
+                    kind: "word",
+                    token: segment.token,
+                  });
+                return segment.token && id ? (
+                  <a
+                    key={index}
+                    className={`study-word ${active ? "selected" : ""}`}
+                    href={`/strongs/${id.toLowerCase()}`}
+                    aria-label={`Study ${segment.text}: ${segment.token[2]}`}
+                    aria-current={active || undefined}
+                    title={active ? "Select again to clear" : undefined}
+                    onClick={(event) =>
+                      studyWord(event, verse.verse, segment.token!)
+                    }
+                  >
+                    {segment.text}
+                  </a>
+                ) : (
+                  <span key={index}>{segment.text}</span>
+                );
+              }))) || (
           <span className="source-gap">
             No text at this verse position in {translation.toUpperCase()}.
           </span>
@@ -452,16 +673,21 @@ export function Reader({
           ref={scriptureScroll}
           onClick={(event) => {
             if (
-              studyVisible &&
-              clearsSelection(
+              !clearsSelection(
                 event.target as Element,
                 !window.getSelection()?.isCollapsed,
               )
             )
-              closeStudy();
+              return;
+            if (studyVisible) closeStudy();
+            setToolbar(null);
           }}
         >
-          <article className={`scripture ${parallel ? "is-parallel" : ""}`}>
+          <article
+            ref={article}
+            className={`scripture ${parallel ? "is-parallel" : ""}`}
+          >
+            {homeMode && <ContinueReading />}
             <h1>
               {book.name} {chapter}
             </h1>
@@ -477,6 +703,47 @@ export function Reader({
                 </a>
               </p>
             )}
+            {supported && !parallel && (
+              <ReaderLegend
+                language={translation === "bsb" ? languages : ""}
+                interlinear={interlinearReady}
+              />
+            )}
+            {interlinear && !parallel && (
+              <div className="reading-mode-status">
+                <Languages size={16} /> Interlinear{" "}
+                <button className="text-link" onClick={toggleInterlinear}>
+                  Return to text
+                </button>
+              </div>
+            )}
+            {interlinear && !interlinearReady && !parallel && (
+              <p className="quiet-note interlinear-fallback">
+                Interlinear view needs original-language data, which this{" "}
+                {supported ? "chapter" : "edition"} doesn’t have. Showing the
+                text.
+              </p>
+            )}
+            <ChapterActivity
+              supported={supported}
+              book={book.slug}
+              chapter={chapter}
+              translation={translation}
+              notes={noted}
+              onOpen={(verse, anchor) => {
+                setToolbar(null);
+                wordTrigger.current = null;
+                openTool("notes", verse, anchor);
+              }}
+            />
+            <NoteMarks
+              article={article}
+              notes={noted}
+              onOpen={(verse, anchor) => {
+                setToolbar(null);
+                openTool("notes", verse, anchor);
+              }}
+            />
             {parallel ? (
               <>
                 <div className="parallel-heading">
@@ -498,9 +765,7 @@ export function Reader({
                       key={verse.verse}
                       id={`v${verse.verse}`}
                       data-highlight={highlight(verse)}
-                      data-study-selected={
-                        studyVisible && selected.verse === verse.verse
-                      }
+                      data-study-selected={marked(verse)}
                     >
                       <p className="verse-paragraph">
                         <sup className="verse-number">{verse.verse}</sup>
@@ -523,6 +788,91 @@ export function Reader({
                   ))}
                 </div>
               </>
+            ) : interlinearReady ? (
+              <div className="interlinear-chapter">
+                {primary.verses.map((verse) => {
+                  const row = interlinearVerse(
+                    language.verses.find((item) => item.verse === verse.verse)
+                      ?.tokens ?? [],
+                  );
+                  return (
+                    <div
+                      className="interlinear-verse"
+                      key={verseAnchor(verse)}
+                      id={`v${verseAnchor(verse)}`}
+                      data-highlight={highlight(verse)}
+                      data-study-selected={marked(verse)}
+                    >
+                      {verse.verse > 0 ? (
+                        <a
+                          className="verse-number"
+                          href={`#v${verseAnchor(verse)}`}
+                          aria-label={verseNumberLabel(verse)}
+                          onClick={(event) => chooseVerse(event, verse)}
+                        >
+                          {verseLabel(verse)}
+                        </a>
+                      ) : (
+                        <span className="verse-number">
+                          {verseLabel(verse)}
+                        </span>
+                      )}
+                      {row.words.length ? (
+                        <ol
+                          className="interlinear-words"
+                          dir={row.direction}
+                          aria-label={`Verse ${verseLabel(verse)} in ${row.lang === "grc" ? "Greek" : "Hebrew"}`}
+                        >
+                          {row.words.map((word) => {
+                            const active = isCurrentStudy(current, {
+                              kind: "word",
+                              token: word.token,
+                            });
+                            return (
+                              <li key={word.token[0]}>
+                                <button
+                                  type="button"
+                                  className="interlinear-word"
+                                  aria-pressed={active}
+                                  aria-label={`${word.original}, ${word.transliteration}${word.gloss ? `: ${word.gloss}` : ""}${word.strongs ? `, ${word.strongs}` : ""}`}
+                                  onClick={(event) =>
+                                    studyWord(event, verse.verse, word.token)
+                                  }
+                                >
+                                  <span
+                                    className="il-original"
+                                    lang={row.lang}
+                                    dir={row.direction}
+                                  >
+                                    {word.original}
+                                  </span>
+                                  <span className="il-translit" dir="ltr">
+                                    {word.transliteration}
+                                  </span>
+                                  <span className="il-gloss" dir="ltr">
+                                    {word.gloss || "—"}
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ol>
+                      ) : (
+                        <p className="quiet-note">
+                          No original-language words are aligned here.
+                        </p>
+                      )}
+                      <p className="interlinear-english">
+                        {verse.text || (
+                          <span className="source-gap">
+                            No text at this verse position.
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
             ) : (
               <div className={book.slug === "psalms" ? "poetry" : ""}>
                 {Array.from(
@@ -542,11 +892,7 @@ export function Reader({
                               className="verse-span"
                               id={`v${verseAnchor(verse)}`}
                               data-highlight={highlight(verse)}
-                              data-study-selected={
-                                studyVisible &&
-                                (selected.anchor ?? String(selected.verse)) ===
-                                  verseAnchor(verse)
-                              }
+                              data-study-selected={marked(verse)}
                             >
                               {verse.verse > 0 ? (
                                 <a
@@ -567,40 +913,8 @@ export function Reader({
                                         )
                                       : `#v${verseAnchor(verse)}`
                                   }
-                                  aria-label={`Verse ${verseLabel(verse)}, notes and highlights`}
-                                  onClick={(event) => {
-                                    if (
-                                      event.metaKey ||
-                                      event.ctrlKey ||
-                                      event.shiftKey ||
-                                      event.altKey
-                                    )
-                                      return;
-                                    event.preventDefault();
-                                    if (
-                                      toggledOff(
-                                        {
-                                          kind: "verse",
-                                          anchor: verseAnchor(verse),
-                                        },
-                                        event.currentTarget,
-                                      )
-                                    )
-                                      return;
-                                    if (!homeMode)
-                                      window.history.replaceState(
-                                        window.history.state,
-                                        "",
-                                        `#v${verseAnchor(verse)}`,
-                                      );
-                                    wordTrigger.current = event.currentTarget;
-                                    setFocusStudy(event.detail === 0);
-                                    openTool(
-                                      "notes",
-                                      verse.verse,
-                                      verseAnchor(verse),
-                                    );
-                                  }}
+                                  aria-label={verseNumberLabel(verse)}
+                                  onClick={(event) => chooseVerse(event, verse)}
                                 >
                                   {verseLabel(verse)}
                                 </a>
@@ -696,13 +1010,16 @@ export function Reader({
           data-open={studyVisible}
           inert={!studyVisible}
         >
-          {selected && (
+          {selected && studyVisible && (
             <StudyPanel
               book={book.slug}
               chapter={chapter}
               translation={translation}
               tab={tab}
-              onTab={setTab}
+              onTab={(next) => {
+                setToolbar(null);
+                setTab(next);
+              }}
               reference={`${book.name} ${chapter}`}
               language={language}
               selected={selected}
@@ -710,10 +1027,70 @@ export function Reader({
               onClose={closeStudy}
               focusOnOpen={studyVisible && focusStudy}
               verses={primary.verses}
+              alternate={alternate}
+              onInterlinear={
+                hasWords && (!interlinear || parallel)
+                  ? () => {
+                      toggleInterlinear();
+                      closeStudy();
+                    }
+                  : undefined
+              }
+              onCompare={
+                alternate && !parallel
+                  ? () => {
+                      changeComparison(alternate);
+                      closeStudy();
+                    }
+                  : undefined
+              }
+              place={place}
             />
           )}
         </div>
       </div>
+      {toolbar &&
+        selected &&
+        selectedAnchor === toolbar.anchor &&
+        (() => {
+          const verse = primary.verses.find(
+            (row) => verseAnchor(row) === toolbar.anchor,
+          );
+          if (!verse) return null;
+          return (
+            <VerseToolbar
+              key={toolbar.anchor}
+              anchor={toolbar.anchor}
+              verse={verse.verse}
+              label={verseLabel(verse)}
+              book={book.slug}
+              chapter={chapter}
+              translation={translation}
+              scope={scope}
+              text={verse.text}
+              color={highlight(verse)}
+              supported={supported}
+              focusOnOpen={toolbar.focus}
+              panelOpen={studyVisible}
+              onNote={() => {
+                setFocusStudy(toolbar.focus);
+                setToolbar(null);
+                setPane("study");
+                setTab("notes");
+              }}
+              onStudy={() => {
+                setFocusStudy(toolbar.focus);
+                setToolbar(null);
+                setPane("study");
+                setTab("study");
+              }}
+              onClose={() => {
+                setToolbar(null);
+                wordTrigger.current?.focus({ preventScroll: true });
+              }}
+            />
+          );
+        })()}
       <div
         id={menuId}
         ref={options}
@@ -771,6 +1148,24 @@ export function Reader({
             >
               <Columns2 size={18} />
               {parallel ? "Close comparison" : "Compare translations"}
+            </button>
+            <button
+              className="reader-menu-action"
+              aria-pressed={interlinear && !parallel}
+              title="Original words with transliteration and gloss, verse by verse"
+              onClick={toggleInterlinear}
+            >
+              <Languages size={18} />
+              <span>
+                {interlinear && !parallel
+                  ? "Return to text"
+                  : "Interlinear view"}
+                <small className="mode-hint">
+                  {interlinear && !parallel
+                    ? "Leave interlinear view"
+                    : "Original words with transliteration and meaning"}
+                </small>
+              </span>
             </button>
             <AppLink
               className="reader-menu-action"

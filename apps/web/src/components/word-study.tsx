@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { lexicalId, loadLexicon } from "@/lib/study";
+import { languageName, lexicalId, loadLexicon } from "@/lib/study";
 import {
   referenceHref,
   referenceLabel,
@@ -9,8 +9,15 @@ import {
   type PackedToken,
 } from "@/lib/model";
 import { useWorkspace } from "./workspace-context";
+import { CollectButton } from "./collections";
 
-export function WordStudy({ token }: { token: PackedToken }) {
+export function WordStudy({
+  token,
+  reference,
+}: {
+  token: PackedToken;
+  reference?: { book: string; chapter: number; verse: number };
+}) {
   const { setPane, setSearch } = useWorkspace();
   const [result, setResult] = useState<{
     group?: LexiconGroup;
@@ -47,13 +54,29 @@ export function WordStudy({ token }: { token: PackedToken }) {
         <span>{token[3]}</span>
         <span>·</span>
         {id && <a href={`/strongs/${id.toLowerCase()}`}>{id}</a>}
+        {id && reference && reference.verse > 0 && (
+          <CollectButton
+            className="text-link collect-inline"
+            label="Add to collection"
+            item={{
+              kind: "word",
+              lexicalId: id.toUpperCase(),
+              // Cantillation marks have no glyphs in the interface font.
+              word:
+                token[2]
+                  .replace(/[\u0591-\u05AF\u05BD\u05C0\u05C3]/g, "")
+                  .slice(0, 80) || id,
+              ...reference,
+            }}
+          />
+        )}
       </div>
       <p className="lexicon-meaning">{entries[0]?.gloss || token[6]}</p>
       <p className="lexicon-prose">Selected in this verse: “{token[6]}”</p>
       <dl className="word-facts">
         <div>
           <dt>Language</dt>
-          <dd>{token[12]}</dd>
+          <dd>{languageName(token)}</dd>
         </div>
         <div>
           <dt>Morphology</dt>

@@ -52,6 +52,10 @@ it("only toggles what the panel shows", () => {
   const notes = { ...word, tab: "notes" };
   expect(isCurrentStudy(notes, { kind: "verse", anchor: "6" })).toBe(true);
   expect(isCurrentStudy(notes, { kind: "verse", anchor: "7" })).toBe(false);
+  // The Study overview is also a verse view.
+  const overview = { ...word, tab: "study" };
+  expect(isCurrentStudy(overview, { kind: "verse", anchor: "6" })).toBe(true);
+  expect(isCurrentStudy(overview, { kind: "verse", anchor: "7" })).toBe(false);
   // The word view toggles by token, so the same token on the notes view opens words.
   expect(isCurrentStudy(notes, { kind: "word", token: token(40) })).toBe(false);
   // Split verses compare by anchor, not by number.

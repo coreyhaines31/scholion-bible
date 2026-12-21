@@ -11,8 +11,8 @@ export default function LibraryPage() {
         <div>
           <h1>Library</h1>
           <p className="muted">
-            Notes, highlights, bookmarks, and reading progress kept in this
-            browser.
+            Notes, highlights, bookmarks, collections, and reading progress kept
+            in this browser.
           </p>
         </div>
         <a className="text-link" href="/settings">

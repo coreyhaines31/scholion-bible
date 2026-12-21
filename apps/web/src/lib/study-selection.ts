@@ -21,7 +21,7 @@ export function isCurrentStudy(
   if (!current?.visible) return false;
   return target.kind === "word"
     ? current.tab === "word" && current.token?.[0] === target.token[0]
-    : current.tab === "notes" &&
+    : (current.tab === "notes" || current.tab === "study") &&
         (current.anchor ?? String(current.verse)) === target.anchor;
 }
 

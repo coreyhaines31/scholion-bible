@@ -14,6 +14,7 @@ import type {
   Translation,
 } from "./model";
 import { findBook } from "./model";
+import type { ChapterPlace } from "./place-names";
 
 const root = resolve(process.cwd(), "server-data");
 export const readPack = cache(async <T>(path: string): Promise<T> => {
@@ -75,6 +76,23 @@ export async function getChapterPlaces(slug: string, chapter: number) {
   ]);
   const ids = new Set(index[`${slug}.${chapter}`] ?? []);
   return places.filter((place) => ids.has(place.id));
+}
+/** Only what the reader needs to underline place names in a chapter. */
+export async function getChapterPlaceNames(
+  slug: string,
+  chapter: number,
+): Promise<ChapterPlace[]> {
+  return (await getChapterPlaces(slug, chapter)).map((place) => ({
+    id: place.id,
+    name: place.name,
+    verses: [
+      ...new Set(
+        place.references
+          .filter((ref) => ref.bookSlug === slug && ref.chapter === chapter)
+          .map((ref) => ref.verse),
+      ),
+    ],
+  }));
 }
 export const getLexicon = cache(async (language: "greek" | "hebrew") =>
   readPack<Record<string, LexiconGroup>>(`lexicon/${language}.json`),

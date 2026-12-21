@@ -1,18 +1,120 @@
 "use client";
 import { useState } from "react";
-import { chapterHref, findBook, type Basemap, type Place } from "@/lib/model";
+import {
+  chapterHref,
+  findBook,
+  referenceTranslation,
+  type Basemap,
+  type Place,
+  type Translation,
+} from "@/lib/model";
+
+/** The most detailed basemap that contains a place, if any. */
+function containingMap(maps: Basemap[], place: Place | undefined) {
+  if (!place || place.longitude === null || place.latitude === null)
+    return undefined;
+  return [...maps]
+    .reverse()
+    .find(
+      (item) =>
+        place.longitude! >= item.bounds.west &&
+        place.longitude! <= item.bounds.east &&
+        place.latitude! >= item.bounds.south &&
+        place.latitude! <= item.bounds.north,
+    );
+}
+
+function PlaceProfile({
+  place,
+  translation,
+}: {
+  place: Place;
+  translation: Translation;
+}) {
+  const [all, setAll] = useState(false);
+  const references = place.references,
+    shown = all ? references : references.slice(0, 8);
+  const approximate = place.confidence.label !== "high";
+  return (
+    <div className="map-place-card" aria-live="polite">
+      <h3>{place.name.replace(/\s+\d+$/, "")}</h3>
+      <dl className="place-facts">
+        {place.modernName &&
+          place.modernName !== place.name.replace(/\s+\d+$/, "") && (
+            <div>
+              <dt>Modern name</dt>
+              <dd>{place.modernName}</dd>
+            </div>
+          )}
+        {place.types?.length ? (
+          <div>
+            <dt>Type</dt>
+            <dd>{place.types.join(", ")}</dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>Identification</dt>
+          <dd>
+            {place.latitude === null
+              ? "Location unresolved"
+              : approximate
+                ? `Approximate · ${place.confidence.label} confidence`
+                : "High confidence"}
+          </dd>
+        </div>
+      </dl>
+      <p className="place-scripture">
+        In Scripture: {references.length}{" "}
+        {references.length === 1 ? "passage" : "passages"}
+      </p>
+      <div className="lexical-links">
+        {shown.map((ref, i) => (
+          <a
+            className="text-link"
+            key={i}
+            href={chapterHref(
+              ref.bookSlug,
+              ref.chapter,
+              referenceTranslation(translation, ref.bookSlug, ref.chapter),
+              ref.verse,
+            )}
+          >
+            {findBook(ref.bookSlug)?.name} {ref.chapter}:{ref.verse}
+          </a>
+        ))}
+      </div>
+      <p className="place-card-footer">
+        {references.length > shown.length && (
+          <button className="text-link" onClick={() => setAll(true)}>
+            Show all {references.length}
+          </button>
+        )}
+        <a className="source-credit" href={place.sourceUrl}>
+          Source record ↗
+        </a>
+      </p>
+    </div>
+  );
+}
 
 export function MapView({
   maps,
   places,
   compact = false,
+  focus,
+  translation = "bsb",
 }: {
   maps: Basemap[];
   places: Place[];
   compact?: boolean;
+  focus?: string;
+  translation?: Translation;
 }) {
-  const [region, setRegion] = useState(maps[0].id),
-    [selected, setSelected] = useState<string | null>(null),
+  const focused = places.find((place) => place.id === focus);
+  const [region, setRegion] = useState(
+      containingMap(maps, focused)?.id ?? maps[0].id,
+    ),
+    [selected, setSelected] = useState<string | null>(focused?.id ?? null),
     [query, setQuery] = useState("");
   const map = maps.find((item) => item.id === region)!,
     bounds = map.bounds;
@@ -65,6 +167,13 @@ export function MapView({
           </label>
         )}
       </div>
+      {active && compact && (
+        <PlaceProfile
+          key={active.id}
+          place={active}
+          translation={translation}
+        />
+      )}
       <div
         className="geographic-map"
         style={{ aspectRatio: `${map.width}/${map.height}` }}
@@ -92,27 +201,12 @@ export function MapView({
           </button>
         ))}
       </div>
-      {active && (
-        <div className="map-place-card" aria-live="polite">
-          <h3>{active.name}</h3>
-          <p className="muted">
-            Approximate site · {active.confidence.label} source association
-          </p>
-          <div className="lexical-links">
-            {active.references.slice(0, 6).map((ref, i) => (
-              <a
-                className="text-link"
-                key={i}
-                href={chapterHref(ref.bookSlug, ref.chapter, "bsb", ref.verse)}
-              >
-                {findBook(ref.bookSlug)?.name} {ref.chapter}:{ref.verse}
-              </a>
-            ))}
-          </div>
-          <a className="source-credit" href={active.sourceUrl}>
-            Source record ↗
-          </a>
-        </div>
+      {active && !compact && (
+        <PlaceProfile
+          key={active.id}
+          place={active}
+          translation={translation}
+        />
       )}
       <p className="source-credit">
         {visible.length} mapped {visible.length === 1 ? "place" : "places"}{" "}
@@ -136,20 +230,11 @@ export function MapView({
               onClick={() => {
                 setSelected(place.id);
                 if (!visible.some((item) => item.id === place.id)) {
-                  const containing = [...maps]
-                    .reverse()
-                    .find(
-                      (item) =>
-                        place.longitude !== null &&
-                        place.latitude !== null &&
-                        place.longitude >= item.bounds.west &&
-                        place.longitude <= item.bounds.east &&
-                        place.latitude >= item.bounds.south &&
-                        place.latitude <= item.bounds.north,
-                    );
+                  const containing = containingMap(maps, place);
                   if (containing) setRegion(containing.id);
                 }
               }}
+              aria-pressed={selected === place.id}
             >
               {place.name}
             </button>

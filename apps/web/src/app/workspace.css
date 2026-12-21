@@ -417,15 +417,7 @@
   width: 32px;
   height: 32px;
 }
-.panel-hint {
-  margin: 0 8px 0 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: 400 0.6875rem var(--sans);
-  color: var(--muted);
-}
+.reader-page .sheet-size,
 .hint-touch,
 .sheet-handle {
   display: none;
@@ -441,27 +433,68 @@
 .study-tool-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 3px;
 }
-.study-tool-select {
-  width: 140px;
+.study-tool-row > button {
+  display: inline-flex;
+  flex: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: transparent;
+  font: 400 0.8125rem var(--sans);
+  color: var(--muted);
+}
+.study-tool-row > button:hover,
+.study-tool-row:has(:popover-open) > button[popovertarget],
+.study-more button[aria-pressed="true"] {
+  background: var(--subtle);
+  color: var(--ink);
+}
+.study-tool-row > button:is([aria-pressed="true"], [data-active]) {
+  background: var(--accent-soft);
+  font-weight: 600;
+  color: var(--accent);
+}
+.reader-popover.study-more {
+  width: 180px;
+  padding: 6px;
+}
+.study-back.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  background: transparent;
+  font: 400 0.8125rem var(--sans);
 }
 .reader-page .panel-verse-select {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0;
+  gap: 0;
+  margin: 0 auto 0 0;
   font-size: 0.75rem;
 }
-.reader-page .panel-verse-select .choice-select {
-  min-width: 68px;
+.panel-verse-select .choice-select.compact .choice-trigger {
+  padding: 0 6px 0 2px;
+  min-height: 34px;
+  gap: 5px;
+  font: inherit;
+  color: var(--accent);
 }
 .reader-page .panel-content {
   padding: 20px;
 }
 .personal-study-actions {
   display: flex;
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 16px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -485,7 +518,7 @@
   max-width: 100%;
   text-overflow: ellipsis;
 }
-.panel-content .passage-note-form {
+.panel-content select + .passage-note-form {
   margin-top: 16px;
 }
 .panel-content .passage-note-form textarea {
@@ -991,7 +1024,6 @@
   width: 185px;
   max-width: 68%;
 }
-.study-tool-select select,
 .panel-verse-select select,
 .parallel-heading select,
 .appearance-typeface select,
@@ -1127,7 +1159,33 @@
   }
   .reader-page .reader-workspace.with-panel {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) 46%;
+    grid-template-rows: minmax(0, 1fr) 50%;
+  }
+  .reader-page .reader-workspace.with-panel:has(.study-panel[data-expanded]) {
+    grid-template-rows: minmax(0, 1fr) 90%;
+  }
+  .reader-page .panel-heading .sheet-size {
+    display: inline-flex;
+    margin-inline: 8px;
+  }
+  .reader-page .note-form-footer {
+    position: sticky;
+    bottom: 0;
+    margin-top: 4px;
+    padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+    background: var(--surface);
+  }
+  .reader-page .panel-content .passage-note-form textarea {
+    min-height: 80px;
+    height: clamp(90px, 14dvh, 130px);
+    scroll-margin: 114px 0 68px;
+  }
+  .reader-page .study-panel[data-expanded] .passage-note-form textarea {
+    height: clamp(
+      100px,
+      calc(32dvh - var(--keyboard-inset, 0px) * 0.45),
+      300px
+    );
   }
   .reader-page .reader-workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -1142,7 +1200,7 @@
     grid-column: 1;
     grid-row: 2;
     width: 100%;
-    height: 100%;
+    height: calc(100% - var(--keyboard-inset, 0px));
     border-left: 0;
     border-top: 1px solid var(--line);
   }
@@ -1158,9 +1216,17 @@
   }
   .sheet-handle {
     display: block;
+    width: 100%;
+    padding: 10px 0;
+    margin: -6px auto -4px;
+    background: transparent;
+  }
+  .sheet-handle::before {
+    content: "";
+    display: block;
     width: 36px;
     height: 4px;
-    margin: 0 auto 4px;
+    margin: auto;
     border-radius: 2px;
     background: var(--line);
   }

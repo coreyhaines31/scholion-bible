@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { Download, Upload, Archive, RotateCcw } from "lucide-react";
 import { useRecords } from "@/lib/use-records";
+import { useUrlParameter } from "@/lib/use-url-parameter";
 import { archiveRecord, type StudyRecord } from "@/lib/storage";
 import {
   exportBackup,
@@ -12,22 +13,33 @@ import {
 } from "@/lib/backup";
 import { chapterHref, findBook } from "@/lib/model";
 import { AppLink } from "./app-link";
+import { CollectionCard, NewCollection } from "./collections";
 
 export function Library() {
+  const collectionId = useUrlParameter("collection");
   const { records, error, loaded } = useRecords<StudyRecord>("all", true),
-    [filter, setFilter] = useState("all"),
-    [showArchived, setShowArchived] = useState(false),
+    [chosenFilter, setFilter] = useState<string>(),
+    [chosenArchive, setShowArchived] = useState<boolean>(),
     [message, setMessage] = useState(""),
     [pending, setPending] = useState<Backup | null>(null),
     [busy, setBusy] = useState(false),
     file = useRef<HTMLInputElement>(null);
+  const selected = records.find(
+    (record) => record.type === "collection" && record.id === collectionId,
+  );
+  const filter = chosenFilter ?? (collectionId ? "collection" : "all");
+  const showArchived = chosenArchive ?? Boolean(selected?.archived);
   const shown = records
     .filter(
       (record) =>
         Boolean(record.archived) === showArchived &&
         (filter === "all" || record.type === filter),
     )
-    .sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
+    .sort(
+      (a, b) =>
+        Number(b === selected) - Number(a === selected) ||
+        b.modifiedAt.localeCompare(a.modifiedAt),
+    );
   async function download(format: "json" | "markdown") {
     try {
       const text = await exportBackup(format),
@@ -104,8 +116,8 @@ export function Library() {
           />
         </div>
         <p className="source-credit">
-          Backups include your notes, bookmarks, highlights, archived items, and
-          plan progress. Keep a copy somewhere you control.
+          Backups include your notes, bookmarks, highlights, collections,
+          archived items, and plan progress. Keep a copy somewhere you control.
         </p>
         {pending && (
           <section className="import-preview">
@@ -113,9 +125,9 @@ export function Library() {
             <h2>{pending.records.length} saved items</h2>
             <p className="muted">
               Exported {new Date(pending.exportedAt).toLocaleDateString()}.
-              Import merges plan progress, preserves current highlights and
-              bookmarks, and keeps conflicting notes or plans as separate
-              copies.
+              Import merges plan progress and collection items, preserves
+              current highlights and bookmarks, and keeps conflicting notes or
+              plans as separate copies.
             </p>
             <div className="hero-actions">
               <button
@@ -127,7 +139,7 @@ export function Library() {
                     const result = await importBackup(pending);
                     setPending(null);
                     setMessage(
-                      `Imported ${result.added} new items; merged ${result.merged} plans; preserved ${result.copies} separate copies; kept ${result.kept} existing items.`,
+                      `Imported ${result.added} new items; merged ${result.merged} plans or collections; preserved ${result.copies} separate copies; kept ${result.kept} existing items.`,
                     );
                   } catch {
                     setMessage(
@@ -164,6 +176,7 @@ export function Library() {
             ["highlight", "Highlights"],
             ["bookmark", "Bookmarks"],
             ["plan", "Plans"],
+            ["collection", "Collections"],
           ].map(([type, label]) => (
             <button
               className="button"
@@ -184,6 +197,18 @@ export function Library() {
           {showArchived ? "Show current items" : "Archive"}
         </button>
       </div>
+      {filter === "collection" && !showArchived && loaded && !error && (
+        <NewCollection onMessage={setMessage} />
+      )}
+      {filter === "collection" &&
+        collectionId &&
+        loaded &&
+        !error &&
+        !selected && (
+          <p role="status" className="form-message">
+            This collection is no longer available in this browser.
+          </p>
+        )}
       {!loaded ? (
         <p className="muted" role="status">
           Opening your library…
@@ -195,12 +220,14 @@ export function Library() {
               ? "No archived items"
               : filter === "all"
                 ? "Your library is empty"
-                : `No ${filter === "note" ? "notes" : filter === "highlight" ? "highlights" : filter === "bookmark" ? "bookmarks" : "plans"} yet`}
+                : `No ${filter === "note" ? "notes" : filter === "highlight" ? "highlights" : filter === "bookmark" ? "bookmarks" : filter === "collection" ? "collections" : "plans"} yet`}
           </h2>
           <p className="muted">
             {showArchived
-              ? "Archived notes and plans appear here. They stay in your backups and can be restored."
-              : "Save a verse, highlight a line, or keep a note beside the passage. Your study will be here when you return."}
+              ? "Archived notes, plans and collections appear here. They stay in your backups and can be restored."
+              : filter === "collection"
+                ? "Name a collection above, or select a verse number in the reader and choose Save, then Add to collection."
+                : "Save a verse, highlight a line, or keep a note beside the passage. Your study will be here when you return."}
           </p>
           <AppLink
             className="button primary"
@@ -212,6 +239,16 @@ export function Library() {
       ) : (
         <div className="library-list">
           {shown.map((record) => {
+            if (record.type === "collection")
+              return (
+                <CollectionCard
+                  key={record.id}
+                  collection={record}
+                  archived={showArchived}
+                  selected={record === selected}
+                  onMessage={setMessage}
+                />
+              );
             const title =
               record.type === "plan"
                 ? record.spec.name

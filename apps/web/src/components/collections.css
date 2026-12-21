@@ -1,0 +1,31 @@
+.collect-bookmark {
+  margin-bottom: 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+.collect-bookmark .reader-menu-action {
+  background: var(--subtle);
+  margin-bottom: 0.35rem;
+}
+.collect-bookmark .reader-menu-action:is(:hover, .is-active) {
+  background: var(--accent-soft);
+}
+.collect-popover .collect-hint {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font: 400 0.8125rem/1.4 var(--sans);
+}
+.collect-status:not(:empty) {
+  position: sticky;
+  bottom: 0;
+  margin: 0.5rem 0 0;
+  padding-block: 0.5rem;
+  background: var(--paper);
+  font: 400 0.875rem/1.4 var(--sans);
+}
+.collect-status a {
+  text-decoration: underline;
+}
+.collection-card[aria-current="true"] {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 1rem;
+}
