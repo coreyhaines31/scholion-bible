@@ -82,7 +82,7 @@ describe("study collections", () => {
   it("labels and links every kind of item back to its source", () => {
     expect(prayer.items.map(itemLabel)).toEqual([
       "Matthew 6:9",
-      "προσεύχεσθε · G4336 · Matthew 6:9",
+      "G4336 προσεύχεσθε · Matthew 6:9",
       "Note on John 1:1",
       "John 1:1 → Genesis 1:1",
     ]);

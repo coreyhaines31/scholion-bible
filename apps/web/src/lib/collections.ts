@@ -64,7 +64,8 @@ export function itemLabel(item: NewCollectionItem) {
     case "verse":
       return `${passage(item.book, item.chapter, item.anchor ?? item.verse)}${item.translation ? ` · ${item.translation.toUpperCase()}` : ""}`;
     case "word":
-      return `${item.word} · ${item.lexicalId} · ${passage(item.book, item.chapter, item.verse)}`;
+      // Leading with the Strong's number keeps mixed Hebrew labels left to right.
+      return `${item.lexicalId} ${item.word} · ${passage(item.book, item.chapter, item.verse)}`;
     case "note":
       return `Note on ${passage(item.book, item.chapter, item.anchor ?? item.verse)}${item.translation ? ` · ${item.translation.toUpperCase()}` : ""}`;
     case "trail":
