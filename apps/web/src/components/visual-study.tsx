@@ -2,16 +2,22 @@
 import { useEffect, useState } from "react";
 import { MapView } from "./map-view";
 import { ArtGallery } from "./art-gallery";
-import type { Art, Basemap, Place } from "@/lib/model";
+import type { Art, Basemap, Place, Translation } from "@/lib/model";
 
 export function VisualStudy({
   book,
   chapter,
   tab,
+  focus,
+  translation = "bsb",
+  word,
 }: {
   book: string;
   chapter: number;
   tab: "places" | "art";
+  focus?: string;
+  translation?: Translation;
+  word?: { text: string; onStudy: () => void };
 }) {
   const [data, setData] = useState<{
       art: Art[];
@@ -80,7 +86,24 @@ export function VisualStudy({
       <p className="eyebrow">Places & the passage</p>
       <h3>Find your bearings.</h3>
       {places.length ? (
-        <MapView compact maps={data.maps} places={places} />
+        <>
+          <MapView
+            key={focus ?? "chapter"}
+            compact
+            maps={data.maps}
+            places={places}
+            focus={focus}
+            translation={translation}
+          />
+          {focus && word && (
+            <p className="source-credit">
+              The word in the verse:{" "}
+              <button className="text-link" onClick={word.onStudy}>
+                study {word.text}
+              </button>
+            </p>
+          )}
+        </>
       ) : (
         <>
           <p className="muted">
