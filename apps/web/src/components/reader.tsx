@@ -64,11 +64,11 @@ import { interlinearVerse } from "@/lib/interlinear";
 import { writePosition } from "@/lib/reading-position";
 import { store, useStored } from "@/lib/use-stored";
 import {
-  ChapterNotesBar,
+  ChapterActivity,
   ContinueReading,
+  learnedAction,
   NoteMarks,
   ReaderLegend,
-  TrailBar,
   VerseToolbar,
 } from "./reader-extras";
 import { useWorkspace } from "./workspace-context";
@@ -130,10 +130,9 @@ export function Reader({
   const article = useRef<HTMLElement>(null);
   const interlinear =
     useStored(readingModeKey, "scholion-reading-mode") === "interlinear";
-  const interlinearReady =
-    interlinear &&
-    supported &&
-    language.verses.some((row) => row.tokens.length > 0);
+  const hasWords =
+    supported && language.verses.some((row) => row.tokens.length > 0);
+  const interlinearReady = interlinear && hasWords;
   const matchers = useMemo(
     () => placeMatchers(supported ? (places ?? []) : []),
     [places, supported],
@@ -220,6 +219,7 @@ export function Reader({
   }, [studyVisible, selected]);
   const wordTrigger = useRef<HTMLElement | null>(null);
   function closeStudy() {
+    setToolbar(null);
     setPane(null);
     wordTrigger.current?.focus({ preventScroll: true });
   }
@@ -297,6 +297,7 @@ export function Reader({
     options.current?.scrollTo(0, 0);
   }, [menuView, options]);
   function showStudy(trigger: HTMLElement | null, focus = false) {
+    setToolbar(null);
     wordTrigger.current = trigger;
     setFocusStudy(focus);
     if (selected) {
@@ -341,7 +342,7 @@ export function Reader({
       )
     : [];
   const alternate = comparable[0];
-  function changeComparison(value: Translation | "") {
+  function rememberReadingAnchor() {
     const surface = scriptureScroll.current;
     if (surface) {
       const bounds = surface.getBoundingClientRect();
@@ -361,11 +362,25 @@ export function Reader({
           ? focused
           : Array.from(
               surface.querySelectorAll<HTMLElement>(
-                ".verse-span, .parallel-verse",
+                ".verse-span, .parallel-verse, .interlinear-verse",
               ),
             ).find(visible);
       comparisonAnchor.current = anchor?.id ?? null;
     }
+  }
+  function toggleInterlinear() {
+    rememberReadingAnchor();
+    store(
+      readingModeKey,
+      interlinear && !parallel ? null : "interlinear",
+      "scholion-reading-mode",
+    );
+    setParallel("");
+    setToolbar(null);
+    options.current?.hidePopover();
+  }
+  function changeComparison(value: Translation | "") {
+    rememberReadingAnchor();
     setComparisonError("");
     setParallel(value);
   }
@@ -374,7 +389,7 @@ export function Reader({
       document
         .getElementById(comparisonAnchor.current)
         ?.scrollIntoView({ block: "nearest" });
-  }, [parallel, comparisons]);
+  }, [parallel, comparisons, interlinear]);
   useEffect(() => {
     if (!parallel || comparisons[parallel]) return;
     const controller = new AbortController();
@@ -408,6 +423,7 @@ export function Reader({
     // A drag or double-click that selected text is not a toggle.
     if (!window.getSelection()?.isCollapsed) return;
     if (toggledOff({ kind: "word", token }, event.currentTarget)) return;
+    learnedAction("word");
     wordTrigger.current = event.currentTarget;
     setFocusStudy(event.detail === 0);
     setToolbar(null);
@@ -430,6 +446,7 @@ export function Reader({
     }
     if (!homeMode)
       window.history.replaceState(window.history.state, "", `#v${anchor}`);
+    learnedAction("verse");
     wordTrigger.current = event.currentTarget;
     setSelected({
       verse: verse.verse,
@@ -441,7 +458,11 @@ export function Reader({
     });
     if (!supported) setTab("notes");
     else if (studyVisible && tab === "word") setTab("study");
-    setToolbar({ anchor, focus: event.detail === 0 });
+    setToolbar(
+      studyVisible && window.matchMedia("(max-width: 760px)").matches
+        ? null
+        : { anchor, focus: event.detail === 0 },
+    );
   }
   function openPlace(
     event: MouseEvent<HTMLButtonElement>,
@@ -677,12 +698,20 @@ export function Reader({
                 </a>
               </p>
             )}
-            {supported && (
+            {supported && !parallel && (
               <ReaderLegend
                 testament={book.testament}
-                words={translation === "bsb"}
-                interlinear={interlinearReady && !parallel}
+                words={hasWords && translation === "bsb"}
+                interlinear={interlinearReady}
               />
+            )}
+            {interlinear && !parallel && (
+              <div className="reading-mode-status">
+                <Languages size={16} /> Interlinear{" "}
+                <button className="text-link" onClick={toggleInterlinear}>
+                  Return to text
+                </button>
+              </div>
             )}
             {interlinear && !interlinearReady && !parallel && (
               <p className="quiet-note interlinear-fallback">
@@ -691,7 +720,11 @@ export function Reader({
                 text.
               </p>
             )}
-            <ChapterNotesBar
+            <ChapterActivity
+              supported={supported}
+              book={book.slug}
+              chapter={chapter}
+              translation={translation}
               notes={noted}
               onOpen={(verse, anchor) => {
                 setToolbar(null);
@@ -699,13 +732,6 @@ export function Reader({
                 openTool("notes", verse, anchor);
               }}
             />
-            {supported && (
-              <TrailBar
-                book={book.slug}
-                chapter={chapter}
-                translation={translation}
-              />
-            )}
             <NoteMarks
               article={article}
               notes={noted}
@@ -980,13 +1006,16 @@ export function Reader({
           data-open={studyVisible}
           inert={!studyVisible}
         >
-          {selected && (
+          {selected && studyVisible && (
             <StudyPanel
               book={book.slug}
               chapter={chapter}
               translation={translation}
               tab={tab}
-              onTab={setTab}
+              onTab={(next) => {
+                setToolbar(null);
+                setTab(next);
+              }}
               reference={`${book.name} ${chapter}`}
               language={language}
               selected={selected}
@@ -995,6 +1024,14 @@ export function Reader({
               focusOnOpen={studyVisible && focusStudy}
               verses={primary.verses}
               alternate={alternate}
+              onInterlinear={
+                hasWords && (!interlinear || parallel)
+                  ? () => {
+                      toggleInterlinear();
+                      closeStudy();
+                    }
+                  : undefined
+              }
               onCompare={
                 alternate && !parallel
                   ? () => {
@@ -1110,20 +1147,21 @@ export function Reader({
             </button>
             <button
               className="reader-menu-action"
-              aria-pressed={interlinear}
+              aria-pressed={interlinear && !parallel}
               title="Original words with transliteration and gloss, verse by verse"
-              onClick={() => {
-                store(
-                  readingModeKey,
-                  interlinear ? null : "interlinear",
-                  "scholion-reading-mode",
-                );
-                setParallel("");
-                options.current?.hidePopover();
-              }}
+              onClick={toggleInterlinear}
             >
               <Languages size={18} />
-              {interlinear ? "Close interlinear view" : "Interlinear view"}
+              <span>
+                {interlinear && !parallel
+                  ? "Return to text"
+                  : "Interlinear view"}
+                <small className="mode-hint">
+                  {interlinear && !parallel
+                    ? "Leave interlinear view"
+                    : "Original words with transliteration and meaning"}
+                </small>
+              </span>
             </button>
             <AppLink
               className="reader-menu-action"

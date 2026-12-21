@@ -5,7 +5,10 @@
 ## Corrected behavior
 
 - Verse selection is explicit reader state, so opening Notes marks the entire verse immediately. Saved highlight colors retain their own background. Wrapped lines use cloned decorations. Hash targets no longer add a second colored halo.
-- Translation, study tool, verse, comparison translation, and typeface share an anchored selection control. It supports arrow keys, Home/End, typing a label, Enter/Space, Escape, Tab, and click-away dismissal. Escape closes a nested menu before its containing study panel.
+- Translation, verse, comparison translation, and typeface share an anchored selection control. It supports arrow keys, Home/End, typing a label, Enter/Space, Escape, Tab, and click-away dismissal. Escape closes a nested menu before its containing study panel.
+- Study, Word, and Notes are visible buttons. More opens References, Commentary, Places, and Art. When following a word, commentary, or reference list from Study, Back to Study restores the previous position and focused control. Editions without aligned study tools still open Notes only.
+- On phones, swipe up on the handle to expand the panel. Swipe down to return to half height, then down again to dismiss. The handle and arrow button also toggle the size. Check that focusing the note expands the sheet and that Save note remains reachable with the keyboard open.
+- Choose a verse number, then Save. Bookmark saves the verse in the current edition; a named collection groups related study items. The View link opens that collection in the library. The chapter’s note and trail counts reveal their links on demand.
 - Passage selection changes between book search and a chapter grid inside one popover. There is no native book select overlaid on a second panel.
 - Popovers reposition after content/trigger resizing, viewport resizing, or scrolling. Menus choose the available space above or below their trigger.
 - Appearance typeface and size controls align to the same column. Theme selection stays within the swatch border. Search uses a contained, subtle focus treatment; keyboard focus remains visible.

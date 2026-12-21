@@ -9,6 +9,7 @@ import {
 import {
   BookOpen,
   Check,
+  ChevronDown,
   Copy,
   Highlighter,
   NotebookPen,
@@ -38,6 +39,7 @@ import { readRecords, saveNote, type NoteRecord } from "@/lib/storage";
 import { AppLink } from "./app-link";
 import { CollectButton } from "./collections";
 import {
+  BookmarkButton,
   highlightColors,
   setVerseHighlight,
   type HighlightColor,
@@ -83,6 +85,15 @@ export function ContinueReading() {
 }
 
 const hintKey = "scholion.hints.v1";
+export function learnedAction(action: "word" | "verse") {
+  try {
+    const previous = localStorage.getItem(hintKey);
+    if (previous === "dismissed" || previous === action) return;
+    store(hintKey, previous ? "dismissed" : action, "scholion-hints");
+  } catch {
+    // The tip remains available when storage is blocked.
+  }
+}
 /** One quiet line telling readers what the words do; dismissible. */
 export function ReaderLegend({
   testament,
@@ -93,19 +104,24 @@ export function ReaderLegend({
   words: boolean;
   interlinear: boolean;
 }) {
-  const dismissed = useStored(hintKey, "scholion-hints") === "dismissed";
-  if (dismissed) return null;
+  const learned = useStored(hintKey, "scholion-hints");
+  if (
+    learned === "dismissed" ||
+    (learned === "verse" && !words && !interlinear)
+  )
+    return null;
   const language = testament === "OT" ? "Hebrew" : "Greek";
-  const pointer = interlinear
-      ? "Select a word to study it · select a verse number for its tools"
-      : words
-        ? `Select a word for its ${language} · select a verse number for its tools`
-        : "Select a verse number for study tools and notes",
-    touch = pointer.replaceAll("Select", "Tap").replaceAll("select", "tap");
+  const tips = [
+    learned !== "word" &&
+      (interlinear ? "a word to study it" : words && `a word for ${language}`),
+    learned !== "verse" && "a verse number for tools",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <p className="reader-legend">
-      <span className="hint-pointer">{pointer}</span>
-      <span className="hint-touch">{touch}</span>
+      <span className="hint-pointer">Select {tips}</span>
+      <span className="hint-touch">Tap {tips}</span>
       <button
         className="icon-button"
         aria-label="Hide this tip"
@@ -118,33 +134,75 @@ export function ReaderLegend({
   );
 }
 
-/** "In 2 of your notes" chips at the top of a chapter. */
-export function ChapterNotesBar({
+export function ChapterActivity({
+  book,
+  chapter,
+  translation,
+  supported,
   notes,
   onOpen,
 }: {
+  book: string;
+  chapter: number;
+  translation: Translation;
+  supported: boolean;
   notes: { anchor: string; verse: number; count: number }[];
   onOpen: (verse: number, anchor: string) => void;
 }) {
-  if (!notes.length) return null;
+  const [open, setOpen] = useState<"notes" | "trail" | null>(null);
+  const trail = parseTrail(useStored(trailKey, "scholion-trail", "session"));
+  const hasTrail =
+    supported &&
+    trail.length > 1 &&
+    trail.some((stop) => stop.book === book && stop.chapter === chapter);
+  if (!notes.length && !hasTrail) return null;
   const total = notes.reduce((sum, note) => sum + note.count, 0);
   return (
-    <nav className="chapter-chips" aria-label="Your notes in this chapter">
-      <span className="chapter-chips-label">
-        {total === 1 ? "In one of your notes" : `In ${total} of your notes`}
-      </span>
-      {notes.map((note) => (
-        <button
-          key={note.anchor}
-          className="chip"
-          onClick={() => onOpen(note.verse, note.anchor)}
-          aria-label={`Open ${note.count === 1 ? "your note" : `${note.count} notes`} on verse ${note.anchor}`}
-        >
-          v. {note.anchor}
-          {note.count > 1 && <small>×{note.count}</small>}
-        </button>
-      ))}
-    </nav>
+    <div className="chapter-activity">
+      <div className="activity-row">
+        {total > 0 && (
+          <button
+            aria-expanded={open === "notes"}
+            onClick={() => setOpen(open === "notes" ? null : "notes")}
+          >
+            {total === 1 ? "1 note" : `${total} notes`}{" "}
+            <ChevronDown size={14} />
+          </button>
+        )}
+        {hasTrail && (
+          <button
+            aria-expanded={open === "trail"}
+            onClick={() => setOpen(open === "trail" ? null : "trail")}
+          >
+            {trail.length} passages in your trail <ChevronDown size={14} />
+          </button>
+        )}
+      </div>
+      {open === "notes" && total > 0 && (
+        <nav className="chapter-chips" aria-label="Your notes in this chapter">
+          {notes.map((note) => (
+            <button
+              key={note.anchor}
+              className="chip"
+              onClick={() => onOpen(note.verse, note.anchor)}
+              aria-label={`Open ${note.count === 1 ? "your note" : `${note.count} notes`} on verse ${note.anchor}`}
+            >
+              v. {note.anchor}
+              {note.count > 1 && <small>×{note.count}</small>}
+            </button>
+          ))}
+        </nav>
+      )}
+      {open === "trail" && hasTrail && (
+        <TrailBar
+          trail={trail}
+          book={book}
+          chapter={chapter}
+          translation={translation}
+          onClear={() => setOpen(null)}
+        />
+      )}
+    </div>
   );
 }
 
@@ -233,22 +291,20 @@ export function NoteMarks({
 }
 
 /** The session trail of followed cross-references, shown on its passages. */
-export function TrailBar({
+function TrailBar({
+  trail,
+  onClear,
   book,
   chapter,
   translation,
 }: {
+  trail: TrailStop[];
+  onClear: () => void;
   book: string;
   chapter: number;
   translation: Translation;
 }) {
-  const trail = parseTrail(useStored(trailKey, "scholion-trail", "session"));
   const [message, setMessage] = useState("");
-  if (
-    trail.length < 2 ||
-    !trail.some((stop) => stop.book === book && stop.chapter === chapter)
-  )
-    return null;
   const href = (stop: TrailStop) =>
     chapterHref(
       stop.book,
@@ -288,7 +344,9 @@ export function TrailBar({
   }
   return (
     <nav className="chapter-chips trail-bar" aria-label="Reference trail">
-      <span className="chapter-chips-label">Your trail</span>
+      <span className="trail-caption">
+        This tab only · Save to keep the trail in your library.
+      </span>
       <ol>
         {trail.map((stop, index) => {
           const here = stop.book === book && stop.chapter === chapter;
@@ -309,19 +367,23 @@ export function TrailBar({
         })}
       </ol>
       <span className="trail-actions">
-        <button className="text-link" onClick={saveToNote}>
+        <button
+          className="text-link"
+          title={`Append to the note on ${stopLabel(trail[0])}`}
+          onClick={saveToNote}
+        >
           Save to note
         </button>
         <CollectButton
           className="text-link collect-inline"
-          label="Collect"
+          label="Add to collection"
           item={{ kind: "trail", stops: trail }}
         />
         <button
           className="text-link"
           onClick={() => {
             writeTrail([]);
-            setMessage("");
+            onClear();
           }}
         >
           Clear
@@ -516,7 +578,17 @@ export function VerseToolbar({
             )}
             <CollectButton
               className="toolbar-collect"
-              label="Collect"
+              label="Save"
+              bookmark={
+                <BookmarkButton
+                  book={book}
+                  chapter={chapter}
+                  translation={translation}
+                  verse={verse}
+                  anchor={anchor}
+                  label="Bookmark"
+                />
+              }
               item={{
                 kind: "verse",
                 book,
