@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { Download, Upload, Archive, RotateCcw } from "lucide-react";
 import { useRecords } from "@/lib/use-records";
+import { useUrlParameter } from "@/lib/use-url-parameter";
 import { archiveRecord, type StudyRecord } from "@/lib/storage";
 import {
   exportBackup,
@@ -15,20 +16,30 @@ import { AppLink } from "./app-link";
 import { CollectionCard, NewCollection } from "./collections";
 
 export function Library() {
+  const collectionId = useUrlParameter("collection");
   const { records, error, loaded } = useRecords<StudyRecord>("all", true),
-    [filter, setFilter] = useState("all"),
-    [showArchived, setShowArchived] = useState(false),
+    [chosenFilter, setFilter] = useState<string>(),
+    [chosenArchive, setShowArchived] = useState<boolean>(),
     [message, setMessage] = useState(""),
     [pending, setPending] = useState<Backup | null>(null),
     [busy, setBusy] = useState(false),
     file = useRef<HTMLInputElement>(null);
+  const selected = records.find(
+    (record) => record.type === "collection" && record.id === collectionId,
+  );
+  const filter = chosenFilter ?? (collectionId ? "collection" : "all");
+  const showArchived = chosenArchive ?? Boolean(selected?.archived);
   const shown = records
     .filter(
       (record) =>
         Boolean(record.archived) === showArchived &&
         (filter === "all" || record.type === filter),
     )
-    .sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
+    .sort(
+      (a, b) =>
+        Number(b === selected) - Number(a === selected) ||
+        b.modifiedAt.localeCompare(a.modifiedAt),
+    );
   async function download(format: "json" | "markdown") {
     try {
       const text = await exportBackup(format),
@@ -189,6 +200,15 @@ export function Library() {
       {filter === "collection" && !showArchived && loaded && !error && (
         <NewCollection onMessage={setMessage} />
       )}
+      {filter === "collection" &&
+        collectionId &&
+        loaded &&
+        !error &&
+        !selected && (
+          <p role="status" className="form-message">
+            This collection is no longer available in this browser.
+          </p>
+        )}
       {!loaded ? (
         <p className="muted" role="status">
           Opening your library…
@@ -206,7 +226,7 @@ export function Library() {
             {showArchived
               ? "Archived notes, plans and collections appear here. They stay in your backups and can be restored."
               : filter === "collection"
-                ? "Name a collection above, or select a verse number in the reader and choose Collect."
+                ? "Name a collection above, or select a verse number in the reader and choose Save, then Add to collection."
                 : "Save a verse, highlight a line, or keep a note beside the passage. Your study will be here when you return."}
           </p>
           <AppLink
@@ -225,6 +245,7 @@ export function Library() {
                   key={record.id}
                   collection={record}
                   archived={showArchived}
+                  selected={record === selected}
                   onMessage={setMessage}
                 />
               );

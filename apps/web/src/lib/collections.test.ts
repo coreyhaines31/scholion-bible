@@ -9,6 +9,7 @@ import {
 } from "./backup";
 import { addItem, itemHref, itemLabel, removeItem } from "./collections";
 import {
+  archiveRecord,
   createCollection,
   getRecord,
   updateCollection,
@@ -165,6 +166,20 @@ describe("study collections", () => {
       "d",
       "e",
     ]);
+  });
+
+  it("rejects a save when another tab archived the collection", async () => {
+    const created = await createCollection("John");
+    await archiveRecord(created.id, true);
+    await expect(
+      updateCollection(created.id, (current) =>
+        addItem(current, prayer.items[0]),
+      ),
+    ).rejects.toThrow(/archived/);
+    expect(await getRecord(created.id)).toMatchObject({
+      archived: true,
+      items: [],
+    });
   });
 
   it("stores collections in IndexedDB and survives an import round trip", async () => {

@@ -65,12 +65,54 @@
 }
 
 /* Notes and trail chips at the top of a chapter */
+.chapter-activity,
+.reading-mode-status {
+  margin: -0.85rem 0 1.25rem;
+  font: 400 0.8125rem/1.5 var(--sans);
+  color: var(--muted);
+}
+.activity-row,
+.activity-row button,
+.reading-mode-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.activity-row button,
+.reading-mode-status button {
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+.activity-row button {
+  gap: 4px;
+  color: inherit;
+}
+.activity-row button + button::before {
+  content: "·";
+  margin-right: 4px;
+}
+.activity-row button:hover,
+.activity-row button[aria-expanded="true"] {
+  color: var(--accent);
+}
+.activity-row button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.mode-hint {
+  display: block;
+  color: var(--muted);
+  margin-top: 3px;
+  font-size: 0.75rem;
+}
 .chapter-chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
-  margin: 0 0 1.25rem;
+  margin: 0.5rem 0 0;
   font: 400 0.8125rem var(--sans);
   color: var(--muted);
 }
@@ -87,8 +129,8 @@
   margin-right: 0.4rem;
   color: var(--muted);
 }
-.chapter-chips-label {
-  margin-right: 0.15rem;
+.trail-caption {
+  flex-basis: 100%;
 }
 .chip {
   display: inline-flex;
@@ -127,6 +169,7 @@
 }
 .trail-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
   margin-left: 0.35rem;
 }
@@ -202,10 +245,12 @@
   }
 }
 
-/* Floating verse toolbar */
+/* Reserve space below the reader so actions never obscure neighboring lines. */
 .verse-toolbar {
-  position: fixed;
-  z-index: 40;
+  flex: none;
+  align-self: center;
+  max-width: calc(100% - 16px);
+  margin: 8px 0 calc(12px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -223,10 +268,18 @@
     transform: translateY(4px);
   }
 }
+.toolbar-reference {
+  padding: 0 0.75rem;
+  border-right: 1px solid var(--line);
+  color: var(--muted);
+  font: 0.8125rem var(--sans);
+}
 .verse-toolbar-row,
 .highlight-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 2px;
 }
 .verse-toolbar-row > button,
@@ -273,13 +326,9 @@
 }
 @media (max-width: 760px) {
   .verse-toolbar {
-    left: 50% !important;
-    top: auto !important;
-    bottom: calc(14px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    max-width: calc(100vw - 16px);
     animation: none;
   }
+  .toolbar-reference,
   .verse-toolbar[data-panel] {
     display: none;
   }
@@ -295,10 +344,20 @@
 }
 
 /* Study overview tab */
-.study-overview section {
-  padding: 0 0 1.1rem;
-  margin: 0 0 1.1rem;
+.study-overview section,
+.overview-edition {
+  padding: 0 0 0.9rem;
+  margin: 0 0 0.9rem;
   border-bottom: 1px solid var(--line);
+}
+.overview-edition summary {
+  cursor: pointer;
+  color: var(--muted);
+  font: 400 0.8125rem/1.5 var(--sans);
+}
+.overview-edition[open] summary,
+.word-chips:has(+ button) {
+  margin-bottom: 0.5rem;
 }
 .study-overview h4 {
   margin: 0 0 0.55rem;
@@ -327,6 +386,10 @@
   margin-bottom: 0.4rem;
 }
 .overview-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   margin: 0 0 0.4rem;
   font: 400 0.95rem/1.65 var(--reading-font);
 }
@@ -361,9 +424,6 @@
 }
 .word-chip-original[lang="he"] {
   font-family: NotoHebrew, serif;
-}
-.word-chip-id {
-  color: var(--accent);
 }
 .overview-references {
   margin: 0 0 0.4rem;

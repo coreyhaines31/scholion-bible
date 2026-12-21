@@ -1,6 +1,24 @@
 import type { PackedToken } from "./model";
 import { lexicalId } from "./study";
 
+/** Favor nouns, verbs and adjectives, but keep the source's reading order. */
+export function overviewWords(tokens: PackedToken[]) {
+  const seen = new Set<string>();
+  const all = interlinearVerse(tokens).words.flatMap(({ token, strongs }) => {
+    if (!strongs || seen.has(strongs)) return [];
+    seen.add(strongs);
+    return [token];
+  });
+  const preview = all.filter(
+    (token) => token[6] && /(?:^|\| )(?:N|V|Adj|A)-/.test(token[4]),
+  );
+  for (const token of all) {
+    if (preview.length >= 3) break;
+    if (!preview.includes(token)) preview.push(token);
+  }
+  return { all, preview: preview.slice(0, 5).sort((a, b) => a[1] - b[1]) };
+}
+
 export type InterlinearWord = {
   token: PackedToken;
   original: string;
