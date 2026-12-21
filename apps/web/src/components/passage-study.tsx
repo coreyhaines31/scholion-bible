@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { passageHeading } from "@/lib/commentary";
 import {
   books,
   chapterHref,
@@ -161,7 +162,7 @@ export function Commentary({
           open={index === 0}
         >
           <summary>
-            {section.title}
+            {passageHeading(section)}
             <small>
               Verses {section.startVerse}–{section.endVerse}
             </small>

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { passageHeading } from "@/lib/commentary";
 import {
   books,
   chapterHref,
@@ -63,7 +64,7 @@ function excerpt(data: CommentaryChapter, verse: number) {
   const text = (quoted >= 0 && prose(quoted + 1)) || prose(0);
   if (!text) return null;
   return {
-    title: section.title,
+    title: passageHeading(section),
     text:
       text.length > 320
         ? `${text.slice(0, 317).replace(/\s+\S*$/, "")}…`
@@ -224,7 +225,7 @@ export function StudyOverview({
         ) : henry ? (
           <>
             <p className="overview-excerpt">
-              <em>{henry.title}.</em> {henry.text}
+              <em>{henry.title}</em> {henry.text}
             </p>
             <button className="text-link" onClick={() => onTab("commentary")}>
               Read full commentary
