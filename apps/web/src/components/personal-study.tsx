@@ -12,7 +12,41 @@ import {
   type BookmarkRecord,
   type HighlightRecord,
 } from "@/lib/storage";
+import { CollectButton } from "./collections";
 
+export const highlightColors = ["gold", "rose", "sage", "blue"] as const;
+export type HighlightColor = (typeof highlightColors)[number];
+/** Sets or clears the whole-verse highlight; shared by Notes and the verse toolbar. */
+export async function setVerseHighlight(
+  {
+    book,
+    chapter,
+    verse,
+    scope,
+    anchor,
+  }: {
+    book: string;
+    chapter: number;
+    verse: number;
+    scope?: Translation;
+    anchor?: string;
+  },
+  color: HighlightColor | null,
+) {
+  const id = `highlight:${annotationKey(book, chapter, verse, scope, anchor)}`;
+  if (!color) return deleteRecord(id);
+  return putRecord({
+    id,
+    type: "highlight",
+    book,
+    chapter,
+    verse,
+    ...(scope ? { translation: scope } : {}),
+    ...(anchor ? { anchor } : {}),
+    color,
+    modifiedAt: new Date().toISOString(),
+  });
+}
 export function BookmarkButton({
   book,
   chapter,
@@ -169,22 +203,35 @@ function NoteForm({
           {busy ? "Saving…" : "Save note"}
         </button>
         {initial && (
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Archive this note"
-            title="Archive note"
-            onClick={async () => {
-              try {
-                await archiveRecord(initial.id, true);
-                onSaved("new", "Note moved to the archive.");
-              } catch {
-                setMessage("The note couldn’t be archived.");
-              }
-            }}
-          >
-            <Archive size={18} />
-          </button>
+          <span className="note-form-tools">
+            <CollectButton
+              item={{
+                kind: "note",
+                noteId: initial.id,
+                book,
+                chapter,
+                verse,
+                ...(translation ? { translation } : {}),
+                ...(anchor ? { anchor } : {}),
+              }}
+            />
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Archive this note"
+              title="Archive note"
+              onClick={async () => {
+                try {
+                  await archiveRecord(initial.id, true);
+                  onSaved("new", "Note moved to the archive.");
+                } catch {
+                  setMessage("The note couldn’t be archived.");
+                }
+              }}
+            >
+              <Archive size={18} />
+            </button>
+          </span>
         )}
       </div>
       <p className="form-message" role="status">
@@ -235,7 +282,7 @@ export function PassageNotes({
       <div className="personal-study-actions">
         <fieldset className="highlight-choices">
           <legend>Highlight the verse</legend>
-          {(["gold", "rose", "sage", "blue"] as const).map((value) => (
+          {highlightColors.map((value) => (
             <button
               className="highlight-choice"
               type="button"
@@ -245,17 +292,10 @@ export function PassageNotes({
               aria-pressed={color === value}
               onClick={async () => {
                 try {
-                  await putRecord({
-                    id: highlightId,
-                    type: "highlight",
-                    book,
-                    chapter,
-                    verse,
-                    ...(scope ? { translation: scope } : {}),
-                    ...(anchor ? { anchor } : {}),
-                    color: value,
-                    modifiedAt: new Date().toISOString(),
-                  });
+                  await setVerseHighlight(
+                    { book, chapter, verse, scope, anchor },
+                    value,
+                  );
                   setMessage("");
                 } catch {
                   setMessage("The highlight couldn’t be saved.");
@@ -270,7 +310,10 @@ export function PassageNotes({
               className="text-link"
               onClick={async () => {
                 try {
-                  await deleteRecord(highlightId);
+                  await setVerseHighlight(
+                    { book, chapter, verse, scope, anchor },
+                    null,
+                  );
                 } catch {
                   setMessage("The highlight couldn’t be removed.");
                 }

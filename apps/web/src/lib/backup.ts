@@ -12,8 +12,10 @@ import {
   allRecords,
   database,
   notifyDataChanged,
+  MAX_COLLECTION_ITEMS,
   type StudyRecord,
 } from "./storage";
+import { itemKey, itemLabel } from "./collections";
 
 export const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
 const id = z
@@ -122,8 +124,80 @@ const plan = z.strictObject({
     .max(100)
     .optional(),
 });
+const itemBase = {
+  id: z
+    .string()
+    .min(1)
+    .max(80)
+    .regex(/^[a-zA-Z0-9_.:-]+$/),
+  addedAt: modifiedAt,
+};
+const collectionItem = z.discriminatedUnion("kind", [
+  z.strictObject({
+    ...itemBase,
+    kind: z.literal("verse"),
+    ...reference,
+    ...sourceReference,
+  }),
+  z.strictObject({
+    ...itemBase,
+    kind: z.literal("word"),
+    ...reference,
+    lexicalId: z.string().regex(/^[GH][1-9]\d{0,5}$/),
+    word: z.string().min(1).max(80),
+  }),
+  z.strictObject({
+    ...itemBase,
+    kind: z.literal("note"),
+    ...reference,
+    ...sourceReference,
+    noteId: id.refine((value) => value.startsWith("note:")),
+  }),
+  z.strictObject({
+    ...itemBase,
+    kind: z.literal("trail"),
+    stops: z.array(z.strictObject(reference)).min(1).max(12),
+  }),
+]);
+const collection = z.strictObject({
+  id,
+  type: z.literal("collection"),
+  name: z.string().trim().min(1).max(80),
+  items: z.array(collectionItem).max(MAX_COLLECTION_ITEMS),
+  modifiedAt,
+  archived,
+});
+type Reference = {
+  book: string;
+  chapter: number;
+  verse?: number;
+  translation?: Translation;
+  anchor?: string;
+};
+/** Shared passage checks for annotations and collection items. */
+function referenceProblem(record: Reference) {
+  const book = findBook(record.book, record.translation ?? "bsb"),
+    max = book?.verseCounts[record.chapter - 1];
+  if (!max || (record.verse !== undefined && record.verse > max))
+    return "Annotation reference is outside the Bible";
+  if (
+    record.anchor &&
+    (!record.verse ||
+      Number.parseInt(record.anchor, 10) !== record.verse ||
+      (!record.translation && record.anchor !== String(record.verse)))
+  )
+    return "Verse anchor does not match its edition reference";
+  if (
+    record.anchor &&
+    (book?.anchors?.[String(record.chapter)]
+      ? !book.anchors[String(record.chapter)].includes(record.anchor)
+      : record.anchor !== String(record.verse))
+  )
+    return "Unknown source verse anchor";
+  return null;
+}
 export const recordSchema = z
-  .discriminatedUnion("type", [note, highlight, bookmark, plan])
+  .discriminatedUnion("type", [note, highlight, bookmark, plan, collection])
   .superRefine((record, context) => {
     function invalid(message: string) {
       context.addIssue({ code: "custom", message });
@@ -150,25 +224,22 @@ export const recordSchema = z
       } catch {
         invalid("Invalid reading plan definition");
       }
+    } else if (record.type === "collection") {
+      for (const item of record.items) {
+        const problem =
+          item.kind === "trail"
+            ? item.stops.map(referenceProblem).find(Boolean)
+            : referenceProblem(item);
+        if (problem) invalid(`Collection item: ${problem}`);
+      }
+      if (
+        new Set(record.items.map((item) => item.id)).size !==
+        record.items.length
+      )
+        invalid("Collection contains duplicate items");
     } else {
-      const book = findBook(record.book, record.translation ?? "bsb"),
-        max = book?.verseCounts[record.chapter - 1];
-      if (!max || (record.verse !== undefined && record.verse > max))
-        invalid("Annotation reference is outside the Bible");
-      if (
-        record.anchor &&
-        (!record.verse ||
-          Number.parseInt(record.anchor, 10) !== record.verse ||
-          (!record.translation && record.anchor !== String(record.verse)))
-      )
-        invalid("Verse anchor does not match its edition reference");
-      if (
-        record.anchor &&
-        (book?.anchors?.[String(record.chapter)]
-          ? !book.anchors[String(record.chapter)].includes(record.anchor)
-          : record.anchor !== String(record.verse))
-      )
-        invalid("Unknown source verse anchor");
+      const problem = referenceProblem(record);
+      if (problem) invalid(problem);
       if (
         record.type === "highlight" &&
         record.id !==
@@ -230,7 +301,7 @@ export function serializeBackup(backup: Backup, format: "json" | "markdown") {
     "",
     `Exported ${backup.exportedAt}`,
     "",
-    "Notes, highlights, bookmarks and reading progress. The restore block at the end keeps this Markdown file importable.",
+    "Notes, highlights, bookmarks, collections and reading progress. The restore block at the end keeps this Markdown file importable.",
     "",
   ];
   for (const record of backup.records) {
@@ -239,6 +310,15 @@ export function serializeBackup(backup: Backup, format: "json" | "markdown") {
         `## ${record.spec.name}`,
         "",
         `${record.completed.length} of ${record.days.length} readings complete.`,
+        "",
+      );
+    } else if (record.type === "collection") {
+      lines.push(
+        `## Collection: ${record.name}`,
+        "",
+        ...(record.items.length
+          ? record.items.map((item) => `- ${itemLabel(item)}`)
+          : ["No items yet."]),
         "",
       );
     } else {
@@ -345,6 +425,32 @@ export function mergeRecords(
       current.verse === record.verse
     ) {
       counts.kept++;
+    } else if (current.type === "collection" && record.type === "collection") {
+      // Collections combine: every item from either side is kept once.
+      const keys = new Set(current.items.map(itemKey));
+      records.set(record.id, {
+        ...current,
+        items: [
+          ...current.items,
+          ...record.items.filter((item) => {
+            const key = itemKey(item);
+            if (keys.has(key)) return false;
+            keys.add(key);
+            return true;
+          }),
+        ]
+          .slice(0, MAX_COLLECTION_ITEMS)
+          .map((item, index, items) =>
+            items.findIndex((other) => other.id === item.id) === index
+              ? item
+              : { ...item, id: `${item.id}-${newId()}`.slice(0, 80) },
+          ),
+        modifiedAt:
+          current.modifiedAt > record.modifiedAt
+            ? current.modifiedAt
+            : record.modifiedAt,
+      });
+      counts.merged++;
     } else if (record.type === "note" || record.type === "plan") {
       const copy = { ...record, id: `${record.type}:import-${newId()}` };
       records.set(copy.id, copy);

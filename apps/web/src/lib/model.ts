@@ -178,6 +178,8 @@ export type Place = {
   latitude: number | null;
   longitude: number | null;
   confidence: { label: string };
+  modernName?: string;
+  types?: string[];
   sourceUrl: string;
   osmDerivedFields?: string[];
   references: { bookSlug: string; chapter: number; verse: number }[];

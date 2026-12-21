@@ -12,6 +12,7 @@ import {
 } from "@/lib/backup";
 import { chapterHref, findBook } from "@/lib/model";
 import { AppLink } from "./app-link";
+import { CollectionCard, NewCollection } from "./collections";
 
 export function Library() {
   const { records, error, loaded } = useRecords<StudyRecord>("all", true),
@@ -104,8 +105,8 @@ export function Library() {
           />
         </div>
         <p className="source-credit">
-          Backups include your notes, bookmarks, highlights, archived items, and
-          plan progress. Keep a copy somewhere you control.
+          Backups include your notes, bookmarks, highlights, collections,
+          archived items, and plan progress. Keep a copy somewhere you control.
         </p>
         {pending && (
           <section className="import-preview">
@@ -113,9 +114,9 @@ export function Library() {
             <h2>{pending.records.length} saved items</h2>
             <p className="muted">
               Exported {new Date(pending.exportedAt).toLocaleDateString()}.
-              Import merges plan progress, preserves current highlights and
-              bookmarks, and keeps conflicting notes or plans as separate
-              copies.
+              Import merges plan progress and collection items, preserves
+              current highlights and bookmarks, and keeps conflicting notes or
+              plans as separate copies.
             </p>
             <div className="hero-actions">
               <button
@@ -127,7 +128,7 @@ export function Library() {
                     const result = await importBackup(pending);
                     setPending(null);
                     setMessage(
-                      `Imported ${result.added} new items; merged ${result.merged} plans; preserved ${result.copies} separate copies; kept ${result.kept} existing items.`,
+                      `Imported ${result.added} new items; merged ${result.merged} plans or collections; preserved ${result.copies} separate copies; kept ${result.kept} existing items.`,
                     );
                   } catch {
                     setMessage(
@@ -164,6 +165,7 @@ export function Library() {
             ["highlight", "Highlights"],
             ["bookmark", "Bookmarks"],
             ["plan", "Plans"],
+            ["collection", "Collections"],
           ].map(([type, label]) => (
             <button
               className="button"
@@ -184,6 +186,9 @@ export function Library() {
           {showArchived ? "Show current items" : "Archive"}
         </button>
       </div>
+      {filter === "collection" && !showArchived && loaded && !error && (
+        <NewCollection onMessage={setMessage} />
+      )}
       {!loaded ? (
         <p className="muted" role="status">
           Opening your library…
@@ -195,12 +200,14 @@ export function Library() {
               ? "No archived items"
               : filter === "all"
                 ? "Your library is empty"
-                : `No ${filter === "note" ? "notes" : filter === "highlight" ? "highlights" : filter === "bookmark" ? "bookmarks" : "plans"} yet`}
+                : `No ${filter === "note" ? "notes" : filter === "highlight" ? "highlights" : filter === "bookmark" ? "bookmarks" : filter === "collection" ? "collections" : "plans"} yet`}
           </h2>
           <p className="muted">
             {showArchived
-              ? "Archived notes and plans appear here. They stay in your backups and can be restored."
-              : "Save a verse, highlight a line, or keep a note beside the passage. Your study will be here when you return."}
+              ? "Archived notes, plans and collections appear here. They stay in your backups and can be restored."
+              : filter === "collection"
+                ? "Name a collection above, or select a verse number in the reader and choose Collect."
+                : "Save a verse, highlight a line, or keep a note beside the passage. Your study will be here when you return."}
           </p>
           <AppLink
             className="button primary"
@@ -212,6 +219,15 @@ export function Library() {
       ) : (
         <div className="library-list">
           {shown.map((record) => {
+            if (record.type === "collection")
+              return (
+                <CollectionCard
+                  key={record.id}
+                  collection={record}
+                  archived={showArchived}
+                  onMessage={setMessage}
+                />
+              );
             const title =
               record.type === "plan"
                 ? record.spec.name
