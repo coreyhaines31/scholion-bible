@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { WordStudy } from "./word-study";
 import { PassageStudy } from "./passage-study";
 import { VisualStudy } from "./visual-study";
+import { StudyOverview } from "./study-overview";
 import { PassageNotes } from "./personal-study";
 import {
   studyAvailable,
@@ -25,8 +26,9 @@ export type Selection = {
   token: PackedToken | null;
 };
 export type StudyTab =
-  "word" | "references" | "commentary" | "places" | "art" | "notes";
+  "study" | "word" | "references" | "commentary" | "places" | "art" | "notes";
 const tabs: { value: StudyTab; label: string }[] = [
+  { value: "study", label: "Study" },
   { value: "word", label: "Word" },
   { value: "references", label: "References" },
   { value: "commentary", label: "Commentary" },
@@ -47,6 +49,9 @@ export function StudyPanel({
   onClose,
   focusOnOpen = false,
   verses,
+  alternate,
+  onCompare,
+  place,
 }: {
   book: string;
   chapter: number;
@@ -60,6 +65,9 @@ export function StudyPanel({
   onClose: () => void;
   focusOnOpen?: boolean;
   verses?: Verse[];
+  alternate?: Translation;
+  onCompare?: () => void;
+  place?: string;
 }) {
   const supported = studyAvailable(translation, book);
   const available: Verse[] =
@@ -84,11 +92,11 @@ export function StudyPanel({
       language.verses.find((verse) => verse.verse === selected.verse)?.tokens ??
       [],
     token = selected.token;
-  const sourceNotes =
-    available.find(
+  const current = available.find(
       (verse) =>
         verseAnchor(verse) === (selected.anchor ?? String(selected.verse)),
-    )?.footnotes ?? [];
+    ),
+    sourceNotes = current?.footnotes ?? [];
   return (
     <aside
       id="study-panel"
@@ -181,7 +189,25 @@ export function StudyPanel({
         </div>
       </div>
       <div className="panel-content">
-        {tab === "notes" ? (
+        {tab === "study" ? (
+          <StudyOverview
+            book={book}
+            chapter={chapter}
+            verse={selected.verse}
+            label={selected.label ?? selected.anchor ?? String(selected.verse)}
+            reference={reference}
+            translation={translation}
+            text={current}
+            tokens={tokens}
+            alternate={alternate}
+            onTab={onTab}
+            onWord={(item) => {
+              onSelect({ ...selected, token: item });
+              onTab("word");
+            }}
+            onCompare={onCompare}
+          />
+        ) : tab === "notes" ? (
           <>
             {sourceNotes.length > 0 && (
               <section
@@ -213,19 +239,38 @@ export function StudyPanel({
             )}
           </>
         ) : tab === "places" || tab === "art" ? (
-          <VisualStudy book={book} chapter={chapter} tab={tab} />
+          <VisualStudy
+            book={book}
+            chapter={chapter}
+            tab={tab}
+            focus={tab === "places" ? place : undefined}
+            translation={translation}
+            word={
+              token && tab === "places" && place
+                ? {
+                    text: token[2],
+                    onStudy: () => onTab("word"),
+                  }
+                : undefined
+            }
+          />
         ) : tab !== "word" ? (
           <PassageStudy
             book={book}
             chapter={chapter}
             verse={selected.verse}
             tab={tab}
+            translation={translation}
           />
         ) : (
           <>
             {token ? (
               <>
-                <WordStudy key={token[0]} token={token} />
+                <WordStudy
+                  key={token[0]}
+                  token={token}
+                  reference={{ book, chapter, verse: selected.verse }}
+                />
                 <p className="source-credit">
                   {
                     (morphology as Record<string, string>)[
